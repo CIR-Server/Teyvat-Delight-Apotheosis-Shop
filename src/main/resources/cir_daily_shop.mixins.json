@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "cir.dailyshop.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "ShopBookMixin",
+    "ShopDefaultsMixin",
+    "GemStackMixin",
+    "GemIngredientMixin",
+    "WanderingTraderMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

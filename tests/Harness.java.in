@@ -1,0 +1,209 @@
+import java.util.*;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
+import java.nio.file.*;
+import com.google.gson.*;
+import java.util.logging.*;
+
+record ResourceLocation(String value) {
+ static ResourceLocation parse(String key) { return new ResourceLocation(key.contains(":") ? key : "minecraft:"+key); }
+ static ResourceLocation withDefaultNamespace(String key){return parse(key);}
+ String getPath(){return value.split(":")[1];}
+ public String toString(){return value;}
+}
+class LoggerFactory {static FakeLog getLogger(String ignored){return new FakeLog();}}
+class FakeLog {void error(String id,String offer,Throwable error) { throw new AssertionError(offer,error); }}
+class ModList {static ModList get(){return new ModList();}boolean isLoaded(String id){return true;}}
+class Registries {static final int ITEM=1;}
+record TagKey<T>(ResourceLocation location) {static TagKey<Item> create(int registry, ResourceLocation key){return new TagKey<>(key);}}
+enum Purity {CRACKED,CHIPPED,FLAWED,NORMAL,FLAWLESS,PERFECT;
+ public String getSerializedName(){return name().toLowerCase(Locale.ROOT);}
+ public boolean isAtLeast(Purity p){return ordinal()>=p.ordinal();}
+}
+class RandomSource extends Random {RandomSource(){super(7712026L);}}
+class ServerPlayer {final RandomSource random=new RandomSource();RandomSource getRandom(){return random;}}
+record Constraints(Set<String> dimensions){}
+record Gem(ResourceLocation getId, Purity getMinPurity, Constraints constraints) {
+ ItemStack toStack(Purity purity) {
+  assert purity.isAtLeast(getMinPurity);
+  ItemStack stack=new ItemStack(Apoth.Items.GEM);
+  stack.gem=GemRegistry.INSTANCE.holder(getId);stack.purity=purity;return stack;
+ }
+}
+record DynamicHolder<T>(T get) {boolean isBound(){return get!=null;}}
+class GemRegistry {
+ static final GemRegistry INSTANCE=new GemRegistry();
+ Map<ResourceLocation,Gem> gems=new LinkedHashMap<>();
+ Collection<Gem> getValues(){return gems.values();}
+ DynamicHolder<Gem> holder(ResourceLocation id){return new DynamicHolder<>(gems.get(id));}
+}
+class Item {String id;Item(String id){this.id=id;}}
+class GemItem extends Item {GemItem(){super("apotheosis:gem");}}
+class TieredItem extends Item {TieredItem(){super("tool");} Tiers getTier(){return Tiers.NETHERITE;}}
+enum Tiers {NETHERITE}
+enum ArmorMaterials {NETHERITE}
+class ArmorItem extends Item {ArmorItem(){super("armor");} ArmorItem getMaterial(){return this;}boolean is(ArmorMaterials mat){return true;}}
+class Apoth {static class Items {static final GemItem GEM=new GemItem();}static class Components {static final int GEM=0,PURITY=1;}}
+class Items {static final Item EMERALD=new Item("minecraft:emerald");}
+class BuiltInRegistries {
+ static final BuiltInRegistries ITEM=new BuiltInRegistries();
+ final Set<String> present=new HashSet<>(List.of("teyvatdelight:mora"));
+ boolean containsKey(ResourceLocation id){return present.contains(id.toString());}
+ Optional<Item> getOptional(ResourceLocation key){return containsKey(key)?Optional.of(new Item(key.toString())):Optional.empty();}
+ ResourceLocation getKey(Item i){return ResourceLocation.parse(i.id);}
+ Optional<BuiltInRegistries> getTag(TagKey<Item> tag){return Optional.of(this);}
+ Optional<BuiltInRegistries> getRandomElement(RandomSource r){return Optional.of(this);}
+ Item value(){return new Item("minecraft:diamond_sword");}
+}
+class ItemStack extends GemStackMixin {
+ final Item item; int count=1; DynamicHolder<Gem> gem; Purity purity; LootRarity tier;
+ ItemStack(Item item){this.item=item;}
+ boolean isEmpty(){return count==0;}
+ Item getItem(){return item;}
+ ItemStack copyWithCount(int n){ItemStack c=new ItemStack(item);c.count=n;c.gem=gem;c.purity=purity;return c;}
+ @SuppressWarnings("unchecked") <T>T get(int key){return (T)(key==0?(Object)gem:purity);}
+ Stream<TagKey<Item>> getTags(){return cir$listGemPurity(Stream.of(new TagKey<>(ResourceLocation.parse("c:gems"))));}
+ boolean is(TagKey<Item> key){return cir$testGemPurity(key.location().toString().equals("c:gems")||key.location().getPath().endsWith("_gear"),key);}
+}
+class DataComponentPredicate {
+ final Map<Integer,Object> props=new HashMap<>();
+ static DataComponentPredicate builder(){return new DataComponentPredicate();}
+ DataComponentPredicate expect(int key,Object value){props.put(key,value);return this;}
+ DataComponentPredicate build(){return this;}
+}
+class Ingredient {
+ interface Value {}
+ record TagValue(TagKey<Item> tag) implements Value {}
+ final java.util.function.Predicate<ItemStack> test;
+ private Value[] values;
+ Ingredient(java.util.function.Predicate<ItemStack> f){test=f;}
+ boolean isCustom(){return values==null;}
+ Value[] getValues(){return values;}
+ static Ingredient fromValues(Stream<Value> values){
+  Ingredient r=new Ingredient(s->false);r.values=values.toArray(Value[]::new);
+  return GemIngredientMixin.cir$expandGemTags(r);
+ }
+}
+class CompoundIngredient {static Ingredient of(Ingredient... parts){return new Ingredient(s->Arrays.stream(parts).anyMatch(i->i.test.test(s)));}}
+class DataComponentIngredient {static Ingredient of(boolean strict,DataComponentPredicate p,Item item){
+ assert !strict;return new Ingredient(s->s.item==item && s.gem!=null && s.gem.equals(p.props.get(0)) && s.purity==p.props.get(1));}}
+class LootCategory {static LootCategory forItem(ItemStack i){return new LootCategory();}boolean isNone(){return false;}}
+record LootRarity(ResourceLocation getId) {}
+class RarityRegistry {static RarityRegistry INSTANCE=new RarityRegistry();LootRarity getValue(ResourceLocation id){return new LootRarity(id);}}
+class GenContext {static GenContext forPlayer(ServerPlayer ignored){return new GenContext();}}
+class LootController {static ItemStack createLootItem(ItemStack stack,LootRarity tier,GenContext context){stack.tier=tier;return stack;}}
+class AffixHelper {static boolean hasAffixes(ItemStack s){return s.tier!=null;}static LootRarity getRarity(ItemStack s){return s.tier;}}
+class Level {static String OVERWORLD="minecraft:overworld";boolean isClientSide(){return false;}}
+record ItemCost(Item item,int count){}
+record MerchantOffer(ItemCost cost, ItemStack product,int uses,int xp,float multiplier){}
+class MerchantOffers extends ArrayList<MerchantOffer>{}
+class WanderingTrader extends ServerPlayer {
+ final MerchantOffers offers=new MerchantOffers();
+ Level level(){return new Level();}
+ MerchantOffers getOffers(){return offers;}
+}
+
+class Harness {
+ static JsonObject load(String path) throws Exception {return JsonParser.parseString(Files.readString(Path.of(path))).getAsJsonObject();}
+ static TagKey<Item> tag(String id){return TagKey.create(Registries.ITEM,ResourceLocation.parse(id));}
+ public static void main(String[] args) throws Exception {
+  JsonObject gems=load(args[0]);
+  for(String key:gems.keySet()){
+   ResourceLocation id=ResourceLocation.parse(key);
+   JsonArray gem=gems.getAsJsonArray(key);
+   String dim=gem.get(1).getAsString();
+   GemRegistry.INSTANCE.gems.put(id,new Gem(id,Purity.valueOf(gem.get(0).getAsString()),new Constraints(dim.isEmpty()?Set.of():Set.of(dim))));
+  }
+  int checks=0,variants=0;
+  JsonObject manifest=load(args[1]);
+  for(Purity p:Purity.values()) {
+   Set<String> fallback=new TreeSet<>();
+   GemCatalog.forEach(p,id->fallback.add(id.toString()));
+   JsonArray expected=manifest.getAsJsonArray("#apothgem/"+p.getSerializedName());
+   assert expected.size()==fallback.size();
+   expected.forEach(v->{assert fallback.contains(v.getAsString());});
+  }
+  for(Gem g:GemRegistry.INSTANCE.getValues())for(Purity p:Purity.values()){
+   if(!p.isAtLeast(g.getMinPurity()))continue;
+   ItemStack stack=g.toStack(p);variants++;
+   List<TagKey<Item>> keys=stack.getTags().toList();
+   assert keys.size()==2 && keys.get(0).equals(tag("c:gems"));
+   String saved=keys.get(1).location().toString();
+   assert saved.equals("minecraft:apothgem/"+p.getSerializedName());
+   TagKey<Item> restored=tag(saved);
+   assert stack.is(restored);
+   for(Purity filter:Purity.values()){
+    TagKey<Item> f=tag("apothgem/"+filter.getSerializedName());
+    Ingredient ingredient=Ingredient.fromValues(Stream.of(new Ingredient.TagValue(f)));
+    assert stack.is(f)==(p==filter);
+    assert ingredient.test.test(stack)==(p==filter);
+    assert !new ItemStack(Items.EMERALD).is(f);
+    assert !new ItemStack(Apoth.Items.GEM).is(f);
+    assert !stack.is(tag("external:apothgem/"+filter.getSerializedName()));
+    checks++;
+   }
+   for(Gem other:GemRegistry.INSTANCE.getValues()) for(Purity otherP:Purity.values()){
+    if(!otherP.isAtLeast(other.getMinPurity())) continue;
+    ItemStack candidate=other.toStack(otherP);
+    assert candidate.is(restored)==(p==otherP);
+    assert !candidate.is(restored)==(p!=otherP);
+   }
+  }
+  assert variants==115;
+  ItemStack bad=new ItemStack(Apoth.Items.GEM);bad.purity=Purity.FLAWED;bad.gem=GemRegistry.INSTANCE.holder(ResourceLocation.parse("apotheosis:the_end/endersurge"));
+  assert !bad.is(tag("apothgem/flawed")) && bad.getTags().count()==1;
+  System.out.println("Create tag simulation: "+variants+" legal stacks, "+(variants*variants)+" stored tag comparisons, "+checks+" ingredient pairs");
+  WanderingTrader trader=new WanderingTrader();int mora=0,gemTotal=0,both=0;
+  int[][] stats=new int[2][2];Set<String> types=new HashSet<>();
+  int trials=500000;
+  for(int i=0;i<trials;i++){
+   trader.offers.clear();TraderOffers.append(trader);assert trader.offers.size()<=2;
+   if(trader.offers.size()==2)both++;
+   for(MerchantOffer offer:trader.offers){
+    assert offer.cost().item()==Items.EMERALD && offer.product().count==1 && offer.multiplier()==0;
+    ItemStack s=offer.product();
+    if(s.item.id.equals("teyvatdelight:mora")){mora++;assert offer.cost().count()==32 && offer.uses()==5;continue;}
+    assert offer.uses()==1;gemTotal++;
+    assert (s.purity==Purity.NORMAL && offer.cost().count()==64)||(s.purity==Purity.FLAWED && offer.cost().count()==32);
+    Gem g=s.gem.get();types.add(g.getId().toString());
+    int away=g.constraints().dimensions().isEmpty()||g.constraints().dimensions().contains(Level.OVERWORLD)?0:1;
+    stats[s.purity==Purity.NORMAL?1:0][away]++;
+   }
+  }
+  assert types.size()==22 && types.contains("apotheosis:the_end/mageslayer") && !types.contains("apotheosis:the_end/endersurge");
+  assert Math.abs(mora-50000)<1200&&Math.abs(gemTotal-50000)<1200&&Math.abs(both-5000)<350;
+  for(int[] row:stats)for(int x:row)assert Math.abs(x-12500)<550;
+  System.out.println("Mock traders "+trials+" mora="+mora+" gem="+gemTotal+" both="+both+" flawed / normal [home,away] "+Arrays.deepToString(stats));
+  JsonObject vanilla=load(args[2]), configured=load(args[3]);
+  for(int mask=0;mask<4;mask++){
+   Set<String> items=BuiltInRegistries.ITEM.present;items.clear();
+   if((mask & 1)!=0)items.add(ShopDefaults.CERTUS);
+   if((mask & 2)!=0)items.add(ShopDefaults.REINFORCED);
+   for(JsonObject initial:List.of(vanilla,configured)){
+    JsonObject changed=ShopDefaults.prepare("teyvatdelight:daily_shop",initial.deepCopy());
+    JsonArray a=changed.getAsJsonArray("offers");
+    assert a.size()==6;
+    for(int i=0;i<3;i++){
+     JsonObject entry=a.get(i).getAsJsonObject(), ref=configured.getAsJsonArray("offers").get(i).getAsJsonObject();
+     assert entry.get("dailyLimit").equals(ref.get("dailyLimit"))&&entry.get("cost").equals(ref.get("cost"));
+     if(i==2&&mask!=3){assert entry.get("id").getAsString().equals("cir_diamond_gear") && !entry.toString().contains("kubejs:");}
+     else {assert entry.get("id").equals(ref.get("id"))&&entry.get("source").equals(ref.get("source"));}
+    }
+    for(int i=3;i<6;i++)assert initial.getAsJsonArray("offers").get(i).equals(a.get(i));
+    assert ShopDefaults.prepare("custom:daily_shop",initial.deepCopy()).equals(initial);
+   }
+  }
+  ServerPlayer player=new ServerPlayer();Set<String> rarities=new HashSet<>();
+  for(int i=0;i<4000;i++){
+   List<ItemStack> rolled=List.of(new ItemStack(new Item("minecraft:diamond_sword")));
+   ItemStack gem=DailyShop.finish(rolled,player,"cir_apotheosis_gem").getFirst();
+   assert gem.purity==Purity.NORMAL || gem.purity==Purity.FLAWLESS;
+   assert "mythic".equals(DailyShop.finish(rolled,player,"cir_mythic_gear").getFirst().tier.getId().getPath());
+   rarities.add(DailyShop.finish(rolled,player,"cir_diamond_gear").getFirst().tier.getId().getPath());
+  }
+  for(String id:List.of(ShopDefaults.CERTUS,ShopDefaults.REINFORCED))
+   assert DailyShop.finish(List.of(new ItemStack(new Item(id))),player,"cir_certus_or_reinforced").getFirst().count==(id.equals(ShopDefaults.CERTUS)?1:16);
+  assert rarities.equals(Set.of("common","uncommon","rare","epic"));
+  System.out.println("Shop: 2 config types x 4 item availability states, 4000 rarity rolls, quantities passed");
+ }
+}

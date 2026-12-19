@@ -1,0 +1,93 @@
+[
+  {
+    "id": "cir_apotheosis_gem",
+    "name": "",
+    "enabled": true,
+    "type": "random",
+    "source": "apotheosis:gem",
+    "drawCount": 1,
+    "count": 1,
+    "repeat": false,
+    "enchantEquipment": false,
+    "cost": [
+      {
+        "item": "teyvatdelight:primogem",
+        "count": 32
+      },
+      {
+        "item": "teyvatdelight:mora",
+        "count": 10
+      }
+    ],
+    "dailyLimit": 2,
+    "conditions": [
+      {
+        "type": "mod_loaded",
+        "id": "cir_daily_shop"
+      }
+    ],
+    "lockedDisplay": "hide",
+    "artifactStars": 0
+  },
+  {
+    "id": "cir_mythic_gear",
+    "name": "",
+    "enabled": true,
+    "type": "random",
+    "source": "#cir_daily_shop:mythic_gear",
+    "drawCount": 1,
+    "count": 1,
+    "repeat": false,
+    "enchantEquipment": false,
+    "cost": [
+      {
+        "item": "teyvatdelight:primogem",
+        "count": 16
+      }
+    ],
+    "dailyLimit": 1,
+    "conditions": [
+      {
+        "type": "mod_loaded",
+        "id": "cir_daily_shop"
+      }
+    ],
+    "lockedDisplay": "hide",
+    "artifactStars": 0
+  },
+  {
+    "id": "cir_certus_or_reinforced",
+    "name": "",
+    "enabled": true,
+    "type": "random",
+    "source": {
+      "include": [
+        "kubejs:eternal_certus_gem",
+        "kubejs:redstone_reinforce_gem"
+      ]
+    },
+    "drawCount": 1,
+    "count": 1,
+    "repeat": false,
+    "enchantEquipment": false,
+    "cost": [
+      {
+        "item": "teyvatdelight:primogem",
+        "count": 16
+      },
+      {
+        "item": "teyvatdelight:mora",
+        "count": 10
+      }
+    ],
+    "dailyLimit": 2,
+    "conditions": [
+      {
+        "type": "mod_loaded",
+        "id": "cir_daily_shop"
+      }
+    ],
+    "lockedDisplay": "hide",
+    "artifactStars": 0
+  }
+]

@@ -1,0 +1,76 @@
+package cir.dailyshop;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+
+/** Transform an in-memory, validated copy, before Teyvat resolves the item pools. */
+public final class ShopDefaults {
+    public static final String CERTUS = "kubejs:eternal_certus_gem";
+    public static final String REINFORCED = "kubejs:redstone_reinforce_gem";
+
+    private ShopDefaults() {}
+
+    public static JsonObject prepare(String resource, JsonObject shop) {
+        if (!"teyvatdelight:daily_shop".equals(resource) && !"daily_shop".equals(resource)) return shop;
+        JsonArray offers = shop.getAsJsonArray("offers");
+        if (offers == null || offers.size() < 3) return shop;
+        if (stock(offers, 0, "gold") && stock(offers, 1, "iron") && stock(offers, 2, "diamond")) {
+            offers.set(0, offer("cir_apotheosis_gem", "\"apotheosis:gem\"", 32, 10, 2));
+            offers.set(1, offer("cir_mythic_gear", "\"#cir_daily_shop:mythic_gear\"", 16, 0, 1));
+            offers.set(2, offer("cir_certus_or_reinforced",
+                "{\"include\":[\"" + CERTUS + "\",\"" + REINFORCED + "\"]}", 16, 10, 2));
+        }
+        JsonObject third = offers.get(2).getAsJsonObject();
+        if (third.has("id") && "cir_certus_or_reinforced".equals(third.get("id").getAsString())
+                && (!present(CERTUS) || !present(REINFORCED))) {
+            // A distinct entry ID prevents yesterday's saved materials being reused as equipment.
+            third.addProperty("id", "cir_diamond_gear");
+            third.addProperty("source", "#cir_daily_shop:diamond_gear");
+            third.addProperty("enchantEquipment", false);
+        }
+        return shop;
+    }
+
+    private static boolean present(String key) {
+        return BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(key));
+    }
+
+    private static boolean stock(JsonArray offers, int pos, String id) {
+        JsonObject entry = offers.get(pos).getAsJsonObject();
+        if (!entry.has("id") || !id.equals(entry.get("id").getAsString()) || !entry.has("source")
+                || !entry.get("source").isJsonObject() || (entry.has("enabled") && !entry.get("enabled").getAsBoolean())) {
+            return false;
+        }
+        JsonObject source = entry.getAsJsonObject("source");
+        return source.has("pool") && ("teyvatdelight:" + id + "_equipment").equals(source.get("pool").getAsString());
+    }
+
+    private static JsonObject offer(String id, String source, int primogems, int mora, int limit) {
+        JsonObject entry = new JsonObject();
+        entry.addProperty("id", id);
+        entry.addProperty("name", "");
+        entry.addProperty("enabled", true);
+        entry.addProperty("type", "random");
+        entry.add("source", JsonParser.parseString(source));
+        entry.addProperty("drawCount", 1);
+        entry.addProperty("count", 1);
+        entry.addProperty("repeat", false);
+        entry.addProperty("enchantEquipment", false);
+        JsonArray costs = new JsonArray();
+        costs.add(cost("teyvatdelight:primogem", primogems));
+        if (mora > 0) costs.add(cost("teyvatdelight:mora", mora));
+        entry.add("cost", costs);
+        entry.addProperty("dailyLimit", limit);
+        return entry;
+    }
+
+    private static JsonObject cost(String id, int count) {
+        JsonObject item = new JsonObject();
+        item.addProperty("item", id);
+        item.addProperty("count", count);
+        return item;
+    }
+}
