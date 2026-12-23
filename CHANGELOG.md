@@ -1,3 +1,57 @@
+# 1.2.0beta-2
+
+## English
+
+**Upgrade notice.** The first load clears old Katheryne commissions, shop stock, limits, wish records and beta weekly progress for all players, including offline players. Player inventories and other world data stay intact.
+
+- The four standard tabs fit on one page. Switching back from Weekly Missions no longer depends on a reward claim or an unrelated inventory update.
+- Claim each weekly mission reward in the menu. Completed objectives still count toward the weekly total. Active time uses `min` in every language.
+- The weekly progress bar now labels its three rewards. The Daily Shop countdown updates while the menu stays open. Setting the world clock back preserves current purchases and no longer prevents the next daily restock.
+- Apotheosis invaders can wear survival armor from Minecraft, Twilight Forest, Deeper and Darker and Cataclysm. Technology and creative-only armor are excluded. All six Traveller pieces are excluded from both invaders and the shop.
+- The Daily Shop now includes 54 Twilight Forest weapons, tools and armor pieces. Without Deeper and Darker, the Warden slot becomes a standard four-socket item for 24 Primogems.
+- Half of newly dropped Apotheosis Netherite affix gear becomes matching diamond gear, retaining enchantments, affixes and sockets. This applies to mob equipment drops and new Apotheosis loot rolls. Shop stock, existing gear and reforging are unaffected.
+- Primogems use the rainbow name color and Mora uses Mythic gold.
+- The first Daily Shop slot rolls Normal (49%), Flawless (49%) or Perfect (2%) gems. Normal and Flawless gems still cost 32 Primogems and 10 Mora each, with two purchases per day.
+- Perfect gems cost 64 Primogems and 4 Stella Quantum Gems, or 4 Netherite Ingots in place of the Stella Quantum Gems when that item is absent. Each offer allows one purchase. The lock prevents rerolls until the gem is visible for two seconds. Then its own 10-minute game timer starts. Expiry rerolls just this slot across all three purities and resets its purchase limit.
+- The third daily slot can offer 16 Degeneration Gems at the Redstone Reinforcement Gem price, or 8 Ancient Debris Dust at the Eternal Certus Gem price. Missing gems are replaced by 8 Ghast Tears and missing dust by 8 Netherite Scrap. Both offers cost 16 Primogems and 10 Mora per purchase, with a limit of two per refresh.
+- The second Daily Shop offer reveals its name, price and equipment after 40 ticks. The question mark flashes every 10 ticks. Reopening the tab replays the reveal and keeps the same offer.
+
+| Chance | Mythic gear with empty sockets | Price |
+| --- | --- | --- |
+| 58% | Standard, 1–3 sockets | 16 Primogems |
+| 30% | Standard, 4 sockets | 24 Primogems |
+| 7.5% | Netherite gear, 4 sockets | 48 Primogems |
+| 2.5% | Warden gear, 4 sockets | 48 Primogems |
+| 2% | Mace, 4 sockets | 64 Primogems and 1 Heavy Core |
+
+With Apothic Enchanting installed, the shop uses one level 100 table roll with 100% Quanta, 100% Arcana, stability and treasure enchantments enabled. Curses are excluded. The shop then rolls Mythic affixes. Maces always include critical chance, critical damage and entity interaction range, with random values. The pool excludes Cataclysm and technology mods.
+
+## 简体中文
+
+**升级提醒**　首次加载时一次性重置所有玩家的旧委托、商店商品、限购记录、祈愿记录及测试版每周任务进度，包含离线玩家。玩家背包和其他世界数据保留。
+
+- 四个默认页签同屏显示。修复从每周任务切回每日商店时，背包同步或过期回复可能导致切页失效的问题。
+- 每周子任务达成后计分，原石在任务界面逐项领取。各语言的活跃时长统一使用 `min`。
+- 每周任务顶部增加「奖励：」标识。每日商店打开时同步倒计时。回拨游戏时间保留已购记录，下一次到达刷新点时正常补货。
+- 神化入侵者可穿戴原版、暮色森林、幽邃黑暗和灾变的生存盔甲，排除科技模组和创造、指令专属盔甲。旅行者六件不加入入侵者装备池，也不在商店出售。
+- 每日商店可抽到 54 件暮色森林武器、工具和盔甲。未安装幽邃黑暗时，监守者档改为 24 原石的普通四孔装备。
+- 神化生物掉落及神化额外战利品中的下界合金词条装备有一半改为对应钻石装备，保留附魔、词条和镶孔。商店抽取、现有装备和重铸不受影响。
+- 原石名称使用动态彩虹色，摩拉名称使用神话品质金色。
+- 每日商店第一格按普通 49%、无瑕 49%、完美 2% 抽取宝石。普通和无瑕每颗 32 原石加 10 摩拉，限购 2 颗。
+- 完美宝石每轮限购 1 颗，售价 64 原石加 4 颗星辉量子宝石。未注册星辉量子宝石时，改为 64 原石加 4 个下界合金锭。挂锁只防止刷新，仍可购买。连续看到该行 2 秒后，挂锁消失并开始 10 分钟游戏时间倒计时。到期只重抽第一格，三种纯度都有机会出现，限购次数重置。
+- 每日商店第三格新增 16 颗退化宝石，与红石强化石同价，缺失时改售 8 个恶魂之泪。另新增 8 份远古残骸粉，与永恒赛特斯宝石同价，缺失时改售 8 个下界合金碎片。每份售价 16 原石加 10 摩拉，每轮限购 2 份。
+- 打开每日商店或看到商品刷新后，第二格显示闪烁的像素问号，装备名和价格暂时混淆。每 10 刻切换亮度，40 刻后揭晓并开放购买。重开页面只重播动画，商品不变。
+
+| 概率 | 神话品质装备 | 价格 |
+| --- | --- | --- |
+| 58% | 普通装备，1–3 个空镶孔 | 16 原石 |
+| 30% | 普通装备，4 个空镶孔 | 24 原石 |
+| 7.5% | 下界合金装备，4 个空镶孔 | 48 原石 |
+| 2.5% | 监守者装备，4 个空镶孔 | 48 原石 |
+| 2% | 重锤，4 个空镶孔 | 64 原石和 1 个沉重核心 |
+
+安装神化附魔后，先使用满级附魔台随机附魔一次，再生成神话词条。量子化和阿卡娜均为 100%，启用稳定效果，允许宝藏附魔，排除诅咒。重锤固定带有暴击率、暴击伤害和实体交互距离，数值随机。装备池排除灾变和科技模组。
+
 # 1.2.0-beta.1
 
 ## English

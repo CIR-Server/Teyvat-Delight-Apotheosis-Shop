@@ -16,6 +16,7 @@
   "commission.cir_daily_shop.enchanting.book": "僅含一條原版魔咒的附魔書",
   "stat.cir_daily_shop.interact_with_cooking_pot": "與廚鍋互動次數",
   "stat.cir_daily_shop.online_time": "活躍在線榜",
+  "gui.cir_daily_shop.weekly.rewards": "獎勵：",
   "gui.cir_daily_shop.weekly.tab": "每週任務",
   "gui.cir_daily_shop.weekly.bonus": "領取每日全清獎勵",
   "gui.cir_daily_shop.weekly.pots": "與廚鍋互動",
@@ -23,7 +24,7 @@
   "gui.cir_daily_shop.weekly.specialty": "提交%s",
   "gui.cir_daily_shop.weekly.invaders": "擊敗神化入侵者",
   "gui.cir_daily_shop.weekly.online": "活躍在線 %s 小時",
-  "gui.cir_daily_shop.weekly.minutes": "分",
+  "gui.cir_daily_shop.weekly.collect": "領取",
   "gui.cir_daily_shop.weekly.submit": "提交",
   "gui.cir_daily_shop.weekly.complete": "已完成",
   "gui.cir_daily_shop.weekly.in_progress": "進行中",
@@ -38,7 +39,7 @@
   "gui.cir_daily_shop.weekly.bonus_tip": "在每日委託頁面頂端領取全部委託完成獎勵 5 次。每次領取計 1 次。",
   "gui.cir_daily_shop.weekly.pots_tip": "打開農夫樂事的廚鍋或從中取餐，累計 10 次。",
   "gui.cir_daily_shop.weekly.points_tip": "滿 %s 分可領取 %s 原石、%s 摩拉和 %s 個同種隨機特產。",
-  "gui.cir_daily_shop.weekly.online_tip": "本週累計活躍 %s 分鐘。兩項任務共用同一份時數，依現實時間累計。連續 10 分鐘未移動且未互動後暫停計時。旁觀模式和 Carpet 的 shadow 假人不計時。",
+  "gui.cir_daily_shop.weekly.online_tip": "本週累計活躍 %s min。兩項共用計時。\n依現實時間累計，閒置 10 min 後暫停。\n旁觀、假人與接管狀態不計時。",
   "gui.cir_daily_shop.weekly.item.salt": "鹽",
   "gui.cir_daily_shop.weekly.item.pepper": "胡椒",
   "gui.cir_daily_shop.weekly.item.cheese": "乳酪",
@@ -64,6 +65,7 @@
   "gui.cir_daily_shop.weekly.item.valberry": "落落莓",
   "gui.cir_daily_shop.weekly.item.fluorescent_fungus": "幽燈蕈",
   "gui.cir_daily_shop.weekly.item.frostlamp_flower": "霜盞花",
-  "gui.cir_daily_shop.weekly.earn": "完成後立即獲得 %s 原石",
-  "gui.cir_daily_shop.weekly.earned": "已發放 %s 原石"
+  "gui.cir_daily_shop.weekly.earn": "達標後可領取 %s 原石",
+  "gui.cir_daily_shop.weekly.ready": "點擊領取 %s 原石",
+  "gui.cir_daily_shop.weekly.earned": "已領取 %s 原石"
 }

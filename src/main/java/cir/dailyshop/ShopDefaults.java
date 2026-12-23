@@ -10,6 +10,10 @@ import net.minecraft.resources.ResourceLocation;
 public final class ShopDefaults {
     public static final String CERTUS = "kubejs:eternal_certus_gem";
     public static final String REINFORCED = "kubejs:redstone_reinforce_gem";
+    public static final String DEGENERATION = "kubejs:degeneration_gem";
+    public static final String GHAST_TEAR = "minecraft:ghast_tear";
+    public static final String DEBRIS_DUST = "kubejs:ancient_debris_dust";
+    public static final String NETHERITE_SCRAP = "minecraft:netherite_scrap";
 
     private ShopDefaults() {}
 
@@ -32,12 +36,21 @@ public final class ShopDefaults {
         if (stock(offers, 0, "gold") && stock(offers, 1, "iron") && stock(offers, 2, "diamond")) {
             offers.set(0, offer("cir_apotheosis_gem", "\"apotheosis:gem\"", 32, 10, 2));
             offers.set(1, offer("cir_mythic_gear", "\"#cir_daily_shop:mythic_gear\"", 16, 0, 1));
-            offers.set(2, offer("cir_certus_or_reinforced",
-                "{\"include\":[\"" + CERTUS + "\",\"" + REINFORCED + "\"]}", 16, 10, 2));
+            offers.set(2, offer("cir_certus_or_reinforced", "{}", 16, 10, 2));
         }
         JsonObject third = offers.get(2).getAsJsonObject();
-        if (third.has("id") && "cir_certus_or_reinforced".equals(third.get("id").getAsString())
-                && (!present(CERTUS) || !present(REINFORCED))) {
+        if (!third.has("id") || !"cir_certus_or_reinforced".equals(third.get("id").getAsString())) return shop;
+        if (present(CERTUS) && present(REINFORCED)) {
+            // Rebuild the pool for both new shops and packs with the old two-item entry.
+            JsonArray items = new JsonArray();
+            items.add(CERTUS);
+            items.add(REINFORCED);
+            items.add(present(DEGENERATION) ? DEGENERATION : GHAST_TEAR);
+            items.add(present(DEBRIS_DUST) ? DEBRIS_DUST : NETHERITE_SCRAP);
+            JsonObject source = new JsonObject();
+            source.add("include", items);
+            third.add("source", source);
+        } else {
             // A distinct entry ID prevents yesterday's saved materials being reused as equipment.
             third.addProperty("id", "cir_diamond_gear");
             third.addProperty("source", "#cir_daily_shop:diamond_gear");

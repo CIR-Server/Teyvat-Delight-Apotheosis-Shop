@@ -37,7 +37,8 @@ public final class WeeklyTasks extends SavedData {
     private static final Factory<WeeklyTasks> FACTORY = new Factory<>(WeeklyTasks::new, WeeklyTasks::load);
     private static final String FILE = "cir_daily_shop_weekly";
     private static final LocalTime RESET = LocalTime.of(4, 0);
-    private static final long TWO_HOURS = 7_200_000L, SIX_HOURS = 21_600_000L;
+    private static final long SIX_HOURS = 21_600_000L;
+    private static final int FORMAT = 1;
     private static final List<String> MATERIALS = List.of("salt", "pepper", "cheese", "sausage", "jam");
     // Only direct world harvests. The broader specialty tag also contains processed ingredients.
     private static final List<String> HARVESTS = List.of("starconch", "yeboshi", "shipo", "coral_pearl",
@@ -45,7 +46,7 @@ public final class WeeklyTasks extends SavedData {
         "glaze_lily", "cecilia", "wolfhook", "valberry", "fluorescent_fungus", "frostlamp_flower");
 
     private static final class Progress {
-        int bonuses, pots, invaders;
+        int bonuses, pots, invaders, earnedMask;
         boolean materialPaid, specialtyPaid, claimed;
         long onlineMs;
         String specialty, material;
@@ -115,12 +116,6 @@ public final class WeeklyTasks extends SavedData {
         return CommissionConfig.drawChoices(player, choices, 1, false).getFirst();
     }
 
-    // Vanilla syncs changed slots and drops overflow, including when a creative inventory is full.
-    private static void award(ServerPlayer player, int row) {
-        int amount = WeeklyView.award(row) * WeeklyView.GEMS_PER_POINT;
-        player.getInventory().placeItemBackInInventory(new ItemStack(item("primogem"), amount), true);
-    }
-
     private Progress progress(ServerPlayer player, long now) {
         refresh(now);
         return players.computeIfAbsent(player.getUUID(), unused -> {
@@ -140,11 +135,8 @@ public final class WeeklyTasks extends SavedData {
         if (p.onlineMs >= SIX_HOURS) return;
         long credit = Math.min(duration, wall - tasks.period.start() - endedAgo);
         if (credit <= 0) return;
-        long previous = p.onlineMs;
-        p.onlineMs = Math.min(SIX_HOURS, previous + credit);
+        p.onlineMs = Math.min(SIX_HOURS, p.onlineMs + credit);
         tasks.setDirty();
-        if (previous < TWO_HOURS && p.onlineMs >= TWO_HOURS) award(player, WeeklyView.TWO_HOURS);
-        if (previous < SIX_HOURS && p.onlineMs >= SIX_HOURS) award(player, WeeklyView.SIX_HOURS);
     }
 
     @SubscribeEvent
@@ -178,7 +170,6 @@ public final class WeeklyTasks extends SavedData {
         if (p.bonuses < 5) {
             p.bonuses++;
             tasks.setDirty();
-            if (p.bonuses == 5) award(player, 0);
         }
     }
 
@@ -188,7 +179,6 @@ public final class WeeklyTasks extends SavedData {
         if (p.pots < 10) {
             p.pots++;
             tasks.setDirty();
-            if (p.pots == 10) award(player, 1);
         }
     }
 
@@ -198,7 +188,6 @@ public final class WeeklyTasks extends SavedData {
         if (p.invaders < 5) {
             p.invaders++;
             tasks.setDirty();
-            if (p.invaders == 5) award(player, 4);
         }
     }
 
@@ -213,7 +202,7 @@ public final class WeeklyTasks extends SavedData {
         Inventory inventory = player.getInventory();
         return new WeeklyView(tasks.week, p.bonuses, p.pots, p.materialPaid, p.specialtyPaid, p.invaders,
             (int) (p.onlineMs / 60000), p.specialty, p.material, count(inventory, item(p.material), 16),
-            count(inventory, item(p.specialty), 5), p.claimed, (int) ((tasks.period.end() - now + 3599999) / 3600000), p.prize);
+            count(inventory, item(p.specialty), 5), p.claimed, (int) ((tasks.period.end() - now + 3599999) / 3600000), p.prize, p.earnedMask);
     }
 
     private static int count(Inventory inventory, Item wanted, int target) {
@@ -265,31 +254,45 @@ public final class WeeklyTasks extends SavedData {
         if (!Long.toString(shown.week()).equals(shownWeek) || player.isSpectator()) return "stale";
         Progress p = tasks.players.get(player.getUUID());
         Inventory inventory = player.getInventory();
-        if (action == WeeklyView.CLAIM) {
-            if (p.claimed || shown.points() < WeeklyView.REQUIRED) return "stale";
+        boolean bundle = action == WeeklyView.CLAIM;
+        boolean individual = action >= WeeklyView.FIRST_ROW_CLAIM
+                && action < WeeklyView.FIRST_ROW_CLAIM + WeeklyView.ROWS;
+        if (bundle || individual) {
+            int row = action - WeeklyView.FIRST_ROW_CLAIM;
+            if (bundle) {
+                if (p.claimed || shown.points() < WeeklyView.REQUIRED) return "stale";
+            } else if (!shown.done(row) || shown.rewardClaimed(row)) {
+                return "stale";
+            }
+            // Check the whole payout before changing either the inventory or claim flags.
             var copy = new java.util.ArrayList<>(inventory.items.stream().map(ItemStack::copy).toList());
-            if (!pack(copy, item("primogem"), WeeklyView.WEEKLY_GEMS)
-                    || !pack(copy, item("mora"), WeeklyView.WEEKLY_MORA)
-                    || !pack(copy, BuiltInRegistries.ITEM.get(ResourceLocation.parse(p.prize)), WeeklyView.WEEKLY_SPECIALTIES)) return "full";
-            p.claimed = true;
+            int gems = bundle ? WeeklyView.WEEKLY_GEMS : WeeklyView.award(row) * WeeklyView.GEMS_PER_POINT;
+            if (!pack(copy, item("primogem"), gems)) return "full";
+            if (bundle) {
+                if (!pack(copy, item("mora"), WeeklyView.WEEKLY_MORA)
+                        || !pack(copy, BuiltInRegistries.ITEM.get(ResourceLocation.parse(p.prize)), WeeklyView.WEEKLY_SPECIALTIES)) return "full";
+                p.claimed = true;
+            } else {
+                p.earnedMask |= 1 << row;
+            }
             for (int i = 0; i < copy.size(); i++) {
                 if (!ItemStack.matches(inventory.getItem(i), copy.get(i))) inventory.setItem(i, copy.get(i));
             }
         } else if (action == WeeklyView.MATERIAL && !p.materialPaid) {
-            if (!pay(inventory, item(p.material), 16)) return "missing";
+            if (!pay(inventory, item(p.material), shown.target(action))) return "missing";
             p.materialPaid = true;
         } else if (action == WeeklyView.SPECIALTY && !p.specialtyPaid) {
-            if (!pay(inventory, item(p.specialty), 5)) return "missing";
+            if (!pay(inventory, item(p.specialty), shown.target(action))) return "missing";
             p.specialtyPaid = true;
         } else return "stale";
-        if (action != WeeklyView.CLAIM) award(player, action);
         inventory.setChanged();
         tasks.setDirty();
-        return action == WeeklyView.CLAIM ? "success" : "";
+        return bundle || individual ? "success" : "";
     }
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        tag.putInt("WeeklyFormat", FORMAT);
         tag.putLong("Week", week);
         ListTag rows = new ListTag();
         players.forEach((id, p) -> {
@@ -305,6 +308,7 @@ public final class WeeklyTasks extends SavedData {
             row.putBoolean("MaterialPaid", p.materialPaid);
             row.putBoolean("SpecialtyPaid", p.specialtyPaid);
             row.putBoolean("Claimed", p.claimed);
+            row.putInt("EarnedMask", p.earnedMask);
             rows.add(row);
         });
         tag.put("Players", rows);
@@ -313,6 +317,11 @@ public final class WeeklyTasks extends SavedData {
 
     private static WeeklyTasks load(CompoundTag tag, HolderLookup.Provider registries) {
         var tasks = new WeeklyTasks();
+        // Test builds auto-paid rewards. Start the release with a fresh weekly ledger.
+        if (tag.getInt("WeeklyFormat") < FORMAT) {
+            tasks.setDirty();
+            return tasks;
+        }
         tasks.week = tag.getLong("Week");
         for (Tag saved : tag.getList("Players", Tag.TAG_COMPOUND)) {
             CompoundTag row = (CompoundTag) saved;
@@ -327,9 +336,10 @@ public final class WeeklyTasks extends SavedData {
             if (prize != null && BuiltInRegistries.ITEM.get(prize) != Items.AIR) p.prize = prize.toString();
             String material = row.getString("Material");
             p.material = MATERIALS.contains(material) ? material : "salt";
-            p.materialPaid = row.getBoolean("MaterialPaid") || row.getBoolean("SaltPaid");
+            p.materialPaid = row.getBoolean("MaterialPaid");
             p.specialtyPaid = row.getBoolean("SpecialtyPaid");
             p.claimed = row.getBoolean("Claimed");
+            p.earnedMask = row.getInt("EarnedMask");
             tasks.players.put(row.getUUID("Player"), p);
         }
         return tasks;

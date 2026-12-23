@@ -20,7 +20,7 @@ def dependency(mask):
     if len(jars) != 1:
         parser.error(f"Expected one {mask} under {args.mods}, found {len(jars)}")
     return str(jars[0])
-deps = [dependency(mask) for mask in ("*teyvatdelight-1.2.1.jar", "*Apotheosis-1.21.1-8.9.0.jar", "*Placebo-*.jar")]
+deps = [dependency(mask) for mask in ("*teyvatdelight-1.2.1.jar", "*Apotheosis-1.21.1-8.9.0.jar", "*ApothicEnchanting-1.21.1-*.jar", "*Placebo-*.jar")]
 classpath = os.pathsep.join(deps + [args.classpath_file.read_text(encoding="utf-8-sig").strip()])
 sources = here / "src/main"
 assets = sources / "resources"

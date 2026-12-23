@@ -7,11 +7,12 @@ import com.google.gson.JsonParseException;
 /** A player-specific extension of the existing Katheryne commission snapshot. */
 public record WeeklyView(long week, int bonusClaims, int pots, boolean materialPaid, boolean specialtyPaid,
                          int invaders, int minutes, String specialty, String material, int materialCount, int specialtyCount,
-                         boolean claimed, int hoursLeft, String prize) {
+                         boolean claimed, int hoursLeft, String prize, Integer earnedMask) {
     public static final String TAB = "cir_daily_shop:weekly";
     public static final int ACTION = 214;
     public static final int MATERIAL = 2, SPECIALTY = 3, TWO_HOURS = 5, SIX_HOURS = 6;
     public static final int ROWS = 7, CLAIM = 7, REQUIRED = 10;
+    public static final int FIRST_ROW_CLAIM = CLAIM + 1;
     public static final int GEMS_PER_POINT = 10;
     public static final int WEEKLY_GEMS = 160, WEEKLY_MORA = 100, WEEKLY_SPECIALTIES = 10;
     private static final Gson JSON = new Gson();
@@ -55,6 +56,20 @@ public record WeeklyView(long week, int bonusClaims, int pots, boolean materialP
             case SPECIALTY -> specialtyPaid;
             default -> progress(row) >= target(row);
         };
+    }
+
+    public static int claimAction(int row) {
+        if (row < 0 || row >= ROWS) throw new IllegalArgumentException("Invalid mission");
+        return FIRST_ROW_CLAIM + row;
+    }
+
+    public boolean rewardClaimed(int row) {
+        // A beta.1 server sends no mask and has already paid every completed mission.
+        return done(row) && (earnedMask == null || (earnedMask & (1 << row)) != 0);
+    }
+
+    public boolean needsSubmission(int row) {
+        return (row == MATERIAL || row == SPECIALTY) && !done(row);
     }
 
     public int points() {

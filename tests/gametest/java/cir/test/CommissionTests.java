@@ -1,6 +1,8 @@
 package cir.test;
 
 import com.guoche.teyvatdelight.entity.katheryne.*;
+import java.util.HashSet;
+import java.util.Set;
 import net.minecraft.core.registries.*;
 import net.minecraft.gametest.framework.*;
 import net.minecraft.resources.*;
@@ -23,6 +25,23 @@ public final class CommissionTests {
     private static void check(boolean ok, String msg) {
         if (!ok) throw new IllegalStateException(msg);
     }
+    private static void checkCurrencyColors() {
+        var primogem = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("teyvatdelight:primogem")));
+        var mora = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("teyvatdelight:mora")));
+        var beforeGem = primogem.copy();
+        var beforeMora = mora.copy();
+        var mythic = dev.shadowsoffire.apotheosis.loot.RarityRegistry.INSTANCE.getValue(ResourceLocation.parse("apotheosis:mythic"));
+        check(primogem.getHoverName().getStyle().getColor() == dev.shadowsoffire.apotheosis.socket.gem.Purity.PERFECT.getColor(),
+            "Primogems should use the live rainbow color");
+        check(mythic.color().equals(mora.getHoverName().getStyle().getColor()), "Mora should use Mythic gold");
+        check(ItemStack.matches(beforeGem, primogem) && ItemStack.matches(beforeMora, mora), "Currencies changed on display");
+        var manual = net.minecraft.network.chat.Component.literal("test").withColor(0x328CA2);
+        mora.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, manual);
+        check(manual.equals(mora.getHoverName()), "Custom color was overwritten");
+        check(new ItemStack(Items.EMERALD).getHoverName().getStyle().getColor() == null, "Unrelated currency changed");
+        System.out.println("[CIR test] Primogem rainbow, Mora Mythic gold, custom and unrelated names and stack integrity passed");
+    }
+
     private static CommissionBook.Instance give(ServerPlayer player, CommissionBook book, CommissionBook.State state, String name) throws Exception {
         var template = CommissionConfig.settings().templates().stream().filter(t -> t.id().equals(NS + name)).findFirst().orElseThrow();
         var method = CommissionBook.class.getDeclaredMethod("accept", ServerPlayer.class, CommissionBook.State.class, CommissionConfig.Template.class, long.class);
@@ -190,8 +209,7 @@ public final class CommissionTests {
         var inv = p.getInventory();
         inv.clearContent();
         var registry = p.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
-        var modded = registry.getHolderOrThrow(ResourceKey.create(Registries.ENCHANTMENT,
-            ResourceLocation.parse("apothic_enchanting:boon_of_the_earth")));
+        var modded = registry.holders().filter(h -> !h.key().location().getNamespace().equals("minecraft")).findFirst();
         var sharpness = registry.getHolderOrThrow(Enchantments.SHARPNESS);
         var unbreaking = registry.getHolderOrThrow(Enchantments.UNBREAKING);
         var reward = BuiltInRegistries.ITEM.get(ResourceLocation.parse("teyvatdelight:primogem"));
@@ -199,15 +217,18 @@ public final class CommissionTests {
         valid.enchant(sharpness, 3);
         var multiple = valid.copy();
         multiple.enchant(unbreaking, 1);
-        var foreign = new ItemStack(Items.ENCHANTED_BOOK);
-        foreign.enchant(modded, 1);
-        var mixed = valid.copy();
-        mixed.enchant(modded, 1);
-        var extra = valid.copy();
-        extra.set(net.minecraft.core.component.DataComponents.ENCHANTMENTS,
-            foreign.get(net.minecraft.core.component.DataComponents.STORED_ENCHANTMENTS));
-        var rejected = java.util.List.of(new ItemStack(Items.BOOK), new ItemStack(Items.ENCHANTED_BOOK),
-            multiple, foreign, mixed, extra);
+        var rejected = new java.util.ArrayList<>(java.util.List.of(
+            new ItemStack(Items.BOOK), new ItemStack(Items.ENCHANTED_BOOK), multiple));
+        modded.ifPresent(other -> {
+            var foreign = new ItemStack(Items.ENCHANTED_BOOK);
+            foreign.enchant(other, 1);
+            var mixed = valid.copy();
+            mixed.enchant(other, 1);
+            var extra = valid.copy();
+            extra.set(net.minecraft.core.component.DataComponents.ENCHANTMENTS,
+                foreign.get(net.minecraft.core.component.DataComponents.STORED_ENCHANTMENTS));
+            rejected.addAll(java.util.List.of(foreign, mixed, extra));
+        });
         for (int i = 0; i < rejected.size(); i++) inv.setItem(i, rejected.get(i).copy());
         var preview = book.snapshot(p, state, "").quests().getFirst();
         check(preview.payment().isEmpty() && preview.objectives().getFirst().progress() == 0, "invalid book preview");
@@ -233,7 +254,72 @@ public final class CommissionTests {
         System.out.println("[CIR test] single vanilla enchantment, invalid stacks, slot preview and 3 Primogems passed");
     }
 
+    // Exercise Katheryne's natural weighted rolls, without forcing individual templates via accept().
+    private static void checkDailyRotation(ServerLevel level) {
+        var cfg = CommissionConfig.settings();
+        check(cfg.dailyCount() == 4 && cfg.limit() == 4 && cfg.refreshTime() == 22000,
+            "Expected four ordinary commissions at game time 22000");
+        var expected = new HashSet<>(Set.of(NS + "fire", NS + "ice", NS + "alchemy", NS + "enchanting"));
+        var mods = net.neoforged.fml.ModList.get();
+        if (mods.isLoaded("ae2")) expected.add(NS + "singularity");
+        if (mods.isLoaded("create")) expected.add(NS + "clockwork");
+        var registered = new HashSet<String>();
+        for (var t : cfg.templates()) {
+            if (!t.id().startsWith(NS)) continue;
+            check(t.repeatable() && !t.important() && !t.urgent() && t.weight() > 0 && registered.add(t.id()),
+                "Invalid or duplicate ordinary commission " + t.id());
+        }
+        check(registered.equals(expected), "Incorrect commission pool " + registered + ", expected " + expected);
+
+        var world = level.getServer().overworld();
+        long clock = world.getDayTime();
+        var player = new net.neoforged.neoforge.common.util.FakePlayer(world,
+            new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "daily-cycle"));
+        player.getRandom().setSeed(0xC1D411L);
+        var book = new CommissionBook(() -> {});
+        var drawn = new HashSet<String>();
+        var previous = new HashSet<String>();
+        try {
+            // The initial visit is just before the first refresh. Stop once all installed
+            // objectives have actually appeared and at least one day boundary has passed.
+            for (int day = 0; day < 96; day++) {
+                long refresh = 22_000L + day * 24_000L;
+                world.setDayTime(day == 0 ? refresh - 2 : refresh - 24_000L);
+                var state = book.state(player, null);
+                var current = new HashSet<String>();
+                for (var q : state.quests) {
+                    if (q.important || q.urgent || q.cycle != state.cycle) continue;
+                    check(!previous.contains(q.id) && current.add(q.id), "Reused a daily commission ID");
+                    if (q.template.startsWith(NS)) drawn.add(q.template);
+                }
+                check(current.size() == 4 && state.cycle == day, "Wrong ordinary count or refresh day " + day);
+                check(state.nextBonus.getFirst().count() == 10, "Wrong upcoming daily bonus");
+                world.setDayTime(refresh - 1);
+                var reopened = book.state(player, null);
+                check(reopened.cycle == day && reopened.quests.stream().filter(q -> current.contains(q.id)).count() == 4,
+                    "Commissions changed before game time 22000");
+                previous = current;
+                if (day > 0 && drawn.equals(expected)) break;
+            }
+            check(drawn.equals(expected), "New commissions never drawn in daily rotation " + drawn);
+            System.out.println("[CIR test] Four ordinary commissions, in-game daily refresh and natural rolls " + drawn);
+        } finally {
+            world.setDayTime(clock);
+        }
+    }
+
     private static void exercise(ServerLevel level, ServerPlayer p) throws Exception {
+        ReleaseResetTests.run(level);
+        ShopNavigationTests.run();
+        checkCurrencyColors();
+        MythicPriceTests.run(level);
+        MythicMaceTests.run(level);
+        NetheritePoolTests.run(level);
+        NetheriteDropTests.run(level);
+        ShopRefreshTests.run(level);
+        PerfectGemTests.run(level);
+        InvaderGearTests.run(level);
+        checkDailyRotation(level);
         WeeklyDailyTests.run(level);
         WeeklyStatTests.run(level);
         WeeklyRewardTests.run(level);

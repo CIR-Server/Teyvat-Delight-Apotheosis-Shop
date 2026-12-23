@@ -3,6 +3,7 @@ package cir.test;
 import cir.dailyshop.WeeklyTasks;
 import cir.dailyshop.WeeklyView;
 import com.google.gson.Gson;
+import com.google.gson.JsonParser;
 import com.guoche.teyvatdelight.entity.katheryne.CommissionBook;
 import com.guoche.teyvatdelight.entity.katheryne.KatheryneEntity;
 import com.guoche.teyvatdelight.entity.katheryne.KatheryneMenu;
@@ -13,6 +14,7 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -78,29 +80,33 @@ final class WeeklyClockTests {
         var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "weekly-all"));
         var first = WeeklyTasks.view(player);
         var gems = BuiltInRegistries.ITEM.get(ResourceLocation.parse("teyvatdelight:primogem"));
+        String week = Long.toString(first.week());
         credit(player, 7199999L);
-        check(player.getInventory().countItem(gems) == 0, "Premature two-hour reward");
+        check("stale".equals(WeeklyTasks.act(player, WeeklyView.claimAction(WeeklyView.TWO_HOURS), week))
+            && player.getInventory().countItem(gems) == 0, "Premature two-hour reward");
         credit(player, 1L);
-        check(player.getInventory().countItem(gems) == 30 && WeeklyTasks.view(player).points() == 3, "Two-hour threshold");
+        check(player.getInventory().countItem(gems) == 0 && WeeklyTasks.view(player).points() == 3, "Two-hour threshold");
         credit(player, 14399999L);
-        check(player.getInventory().countItem(gems) == 30 && WeeklyTasks.view(player).progress(5) == 120, "Premature six hours");
+        check("stale".equals(WeeklyTasks.act(player, WeeklyView.claimAction(WeeklyView.SIX_HOURS), week))
+            && player.getInventory().countItem(gems) == 0 && WeeklyTasks.view(player).progress(5) == 120, "Premature six hours");
         credit(player, 1L);
         credit(player, 20000L);
-        check(player.getInventory().countItem(gems) == 80 && WeeklyTasks.view(player).points() == 8, "Six-hour threshold");
+        check(player.getInventory().countItem(gems) == 0 && WeeklyTasks.view(player).points() == 8, "Six-hour threshold");
         for (int i = 0; i < 10; i++) {
             WeeklyTasks.onPot(player);
             WeeklyTasks.dailyComplete(player);
             WeeklyTasks.onInvader(player);
         }
-        String week = Long.toString(first.week());
         var inv = player.getInventory();
         inv.setItem(24, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("teyvatdelight:" + first.material())), 16));
         inv.setItem(25, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("teyvatdelight:" + first.specialty())), 5));
         WeeklyTasks.act(player, WeeklyView.MATERIAL, week);
         WeeklyTasks.act(player, WeeklyView.SPECIALTY, week);
-        check(WeeklyTasks.view(player).points() == 17 && inv.countItem(gems) == 170, "Seven instant payouts");
-        check("success".equals(WeeklyTasks.act(player, WeeklyView.CLAIM, week)) && inv.countItem(gems) == 330,
-            "Combined weekly payout");
+        check(WeeklyTasks.view(player).points() == 17 && inv.countItem(gems) == 0, "Automatic payout on completion");
+        check("success".equals(WeeklyTasks.act(player, WeeklyView.CLAIM, week)) && inv.countItem(gems) == 160,
+            "Weekly bundle should be available independently of row claims");
+        for (int row = WeeklyView.ROWS - 1; row >= 0; row--) WeeklyRewardTests.claim(player, row);
+        check(inv.countItem(gems) == 330, "Combined weekly payout");
         System.out.println("[CIR test] All seven missions, 17 points, 170 + 160 Primogems passed");
     }
 
@@ -156,9 +162,72 @@ final class WeeklyClockTests {
         check(first.getInventory().countItem(salt) == 16, "Bad sender or revision accepted");
         a.handleAction(first, WeeklyView.ACTION, WeeklyView.MATERIAL, (long) field(a, "frame"), week);
         a.handleAction(first, WeeklyView.ACTION, WeeklyView.MATERIAL, (long) field(a, "frame"), week);
-        check(first.getInventory().countItem(gems) == 10 && first.getInventory().countItem(salt) == 0
-            && WeeklyView.read((String) field(a, "lastCommissions")).cirWeekly().materialPaid()
+        String readySnapshot = (String) field(a, "lastCommissions");
+        var ready = WeeklyView.read(readySnapshot).cirWeekly();
+        check(first.getInventory().countItem(gems) == 0 && first.getInventory().countItem(salt) == 0
+            && ready.materialPaid() && !ready.rewardClaimed(WeeklyView.MATERIAL)
             && WeeklyTasks.view(second).points() == 0, "Menu submission was not single-use and private");
+        // The previous server never included the mask and has already awarded this delivery.
+        var oldSnapshot = JsonParser.parseString(readySnapshot).getAsJsonObject();
+        oldSnapshot.getAsJsonObject("cirWeekly").remove("earnedMask");
+        var compat = WeeklyView.read(oldSnapshot.toString()).cirWeekly();
+        check(compat.rewardClaimed(WeeklyView.MATERIAL) && !compat.rewardClaimed(WeeklyView.SPECIALTY),
+            "Wrong claim state when connected to the previous build");
+        int reward = WeeklyView.claimAction(WeeklyView.MATERIAL);
+        a.handleAction(second, WeeklyView.ACTION, reward, (long) field(a, "frame"), week);
+        a.handleAction(first, WeeklyView.ACTION, reward, revision, week);
+        check(first.getInventory().countItem(gems) == 0 && second.getInventory().countItem(gems) == 0,
+            "Menu accepted a stale or foreign claim");
+        long current = (long) field(a, "frame");
+        a.handleAction(first, WeeklyView.ACTION, reward, current, week);
+        check(first.getInventory().countItem(gems) == 10
+            && WeeklyView.read((String) field(a, "lastCommissions")).cirWeekly().rewardClaimed(WeeklyView.MATERIAL),
+            "Claim did not update the weekly snapshot");
+        a.handleAction(first, WeeklyView.ACTION, reward, current, week);
+        a.handleAction(first, WeeklyView.ACTION, reward, (long) field(a, "frame"), week);
+        check(first.getInventory().countItem(gems) == 10 && !WeeklyTasks.view(second).rewardClaimed(WeeklyView.MATERIAL),
+            "Repeated menu click issued a reward twice or leaked across UUIDs");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void claimMigration(ServerLevel level) throws Exception {
+        var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "weekly-upgrade"));
+        String week = Long.toString(WeeklyTasks.view(player).week());
+        for (int i = 0; i < 10; i++) {
+            WeeklyTasks.onPot(player);
+            WeeklyTasks.dailyComplete(player);
+        }
+        credit(player, 7_200_000L);
+        WeeklyRewardTests.claim(player, 1);
+        var live = ledger(level);
+        var storage = level.getServer().overworld().getDataStorage();
+        var factory = (SavedData.Factory<WeeklyTasks>) field(null, "FACTORY");
+        var saved = live.save(new CompoundTag(), level.registryAccess());
+        var row = saved.getList("Players", Tag.TAG_COMPOUND).stream().map(CompoundTag.class::cast)
+            .filter(tag -> tag.getUUID("Player").equals(player.getUUID())).findFirst().orElseThrow();
+        check(row.contains("EarnedMask", Tag.TAG_INT), "Missing per-mission claim flags in the save");
+        try {
+            // A current save can contain both completed-but-unclaimed and claimed rows.
+            storage.set("cir_daily_shop_weekly", factory.deserializer().apply(saved.copy(), level.registryAccess()));
+            var pending = WeeklyTasks.view(player);
+            check(pending.points() == 7 && pending.rewardClaimed(1) && !pending.rewardClaimed(0)
+                && !pending.rewardClaimed(WeeklyView.TWO_HOURS), "Pending rewards lost after reload");
+            check("stale".equals(WeeklyTasks.act(player, WeeklyView.claimAction(1), week)), "Reload revived a paid reward");
+            WeeklyRewardTests.claim(player, WeeklyView.TWO_HOURS);
+
+            // An unversioned beta ledger must never carry a test payout into release.
+            saved.remove("WeeklyFormat");
+            storage.set("cir_daily_shop_weekly", factory.deserializer().apply(saved, level.registryAccess()));
+            var fresh = WeeklyTasks.view(player);
+            check(fresh.points() == 0 && !fresh.claimed() && fresh.minutes() == 0, "Beta ledger not reset");
+            for (int i = 0; i < WeeklyView.ROWS; i++) {
+                check(!fresh.rewardClaimed(i), "Beta claim flag survived " + i);
+                check("stale".equals(WeeklyTasks.act(player, WeeklyView.claimAction(i), week)), "Beta reward survived " + i);
+            }
+        } finally {
+            storage.set("cir_daily_shop_weekly", live);
+        }
+        System.out.println("[CIR test] Pending rewards survived reload and legacy automatic payouts cannot be claimed again");
     }
 
     @SuppressWarnings("unchecked")
@@ -187,6 +256,7 @@ final class WeeklyClockTests {
         ingredients(level);
         ActiveTimeTests.run(level);
         menu(level);
+        claimMigration(level);
         reload(level);
         System.out.println("[CIR test] Katheryne per-viewer snapshots, actions and disk reload passed");
     }

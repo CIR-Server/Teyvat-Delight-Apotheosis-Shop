@@ -2,6 +2,7 @@ package cir.test;
 
 import cir.dailyshop.WeeklyStats;
 import cir.dailyshop.WeeklyTasks;
+import cir.dailyshop.WeeklyView;
 import com.mojang.authlib.GameProfile;
 import java.util.OptionalInt;
 import java.util.UUID;
@@ -129,6 +130,15 @@ final class WeeklyStatTests {
         var cook = new Cook(level);
         cooking(level, cook);
         invaders(level, cook);
+        var view = WeeklyTasks.view(cook);
+        var gems = BuiltInRegistries.ITEM.get(ResourceLocation.parse("teyvatdelight:primogem"));
+        check(view.points() == 3 && cook.getInventory().countItem(gems) == 0, "Stats paid rewards automatically");
+        cook.watching = true;
+        check("stale".equals(WeeklyTasks.act(cook, WeeklyView.claimAction(1), Long.toString(view.week())))
+            && cook.getInventory().countItem(gems) == 0, "Spectator claimed a weekly reward");
+        cook.watching = false;
+        WeeklyRewardTests.claim(cook, 1);
+        WeeklyRewardTests.claim(cook, 4);
         System.out.println("[CIR test] 10 pot interactions, denied/spectator actions, 5 Apotheosis kill credits passed");
     }
 }

@@ -2,54 +2,6 @@
   "replace": false,
   "values": [
     {
-      "id": "ae2:certus_quartz_axe",
-      "required": false
-    },
-    {
-      "id": "ae2:certus_quartz_pickaxe",
-      "required": false
-    },
-    {
-      "id": "ae2:certus_quartz_shovel",
-      "required": false
-    },
-    {
-      "id": "ae2:certus_quartz_sword",
-      "required": false
-    },
-    {
-      "id": "ae2:fluix_axe",
-      "required": false
-    },
-    {
-      "id": "ae2:fluix_pickaxe",
-      "required": false
-    },
-    {
-      "id": "ae2:fluix_shovel",
-      "required": false
-    },
-    {
-      "id": "ae2:fluix_sword",
-      "required": false
-    },
-    {
-      "id": "ae2:nether_quartz_axe",
-      "required": false
-    },
-    {
-      "id": "ae2:nether_quartz_pickaxe",
-      "required": false
-    },
-    {
-      "id": "ae2:nether_quartz_shovel",
-      "required": false
-    },
-    {
-      "id": "ae2:nether_quartz_sword",
-      "required": false
-    },
-    {
       "id": "apothic_compats:adorned_boots",
       "required": false
     },
@@ -94,22 +46,6 @@
       "required": false
     },
     {
-      "id": "cataclysm:black_steel_axe",
-      "required": false
-    },
-    {
-      "id": "cataclysm:black_steel_pickaxe",
-      "required": false
-    },
-    {
-      "id": "cataclysm:black_steel_shovel",
-      "required": false
-    },
-    {
-      "id": "cataclysm:black_steel_sword",
-      "required": false
-    },
-    {
       "id": "deeperdarker:resonarium_axe",
       "required": false
     },
@@ -139,38 +75,6 @@
     },
     {
       "id": "deeperdarker:resonarium_sword",
-      "required": false
-    },
-    {
-      "id": "deeperdarker:warden_axe",
-      "required": false
-    },
-    {
-      "id": "deeperdarker:warden_boots",
-      "required": false
-    },
-    {
-      "id": "deeperdarker:warden_chestplate",
-      "required": false
-    },
-    {
-      "id": "deeperdarker:warden_helmet",
-      "required": false
-    },
-    {
-      "id": "deeperdarker:warden_leggings",
-      "required": false
-    },
-    {
-      "id": "deeperdarker:warden_pickaxe",
-      "required": false
-    },
-    {
-      "id": "deeperdarker:warden_shovel",
-      "required": false
-    },
-    {
-      "id": "deeperdarker:warden_sword",
       "required": false
     },
     {
@@ -248,6 +152,14 @@
       "required": false
     },
     {
+      "id": "twilightforest:block_and_chain",
+      "required": false
+    },
+    {
+      "id": "twilightforest:diamond_minotaur_axe",
+      "required": false
+    },
+    {
       "id": "twilightforest:ender_bow",
       "required": false
     },
@@ -285,6 +197,10 @@
     },
     {
       "id": "twilightforest:glass_sword",
+      "required": false
+    },
+    {
+      "id": "twilightforest:gold_minotaur_axe",
       "required": false
     },
     {
@@ -357,6 +273,26 @@
     },
     {
       "id": "twilightforest:knightmetal_sword",
+      "required": false
+    },
+    {
+      "id": "twilightforest:mazebreaker_pickaxe",
+      "required": false
+    },
+    {
+      "id": "twilightforest:naga_chestplate",
+      "required": false
+    },
+    {
+      "id": "twilightforest:naga_leggings",
+      "required": false
+    },
+    {
+      "id": "twilightforest:phantom_chestplate",
+      "required": false
+    },
+    {
+      "id": "twilightforest:phantom_helmet",
       "required": false
     },
     {

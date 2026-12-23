@@ -63,6 +63,9 @@ final class WeeklyDailyTests {
         var primogem = BuiltInRegistries.ITEM.get(ResourceLocation.parse("teyvatdelight:primogem"));
         var mora = BuiltInRegistries.ITEM.get(ResourceLocation.parse("teyvatdelight:mora"));
         var gem = BuiltInRegistries.ITEM.get(ResourceLocation.parse("apotheosis:gem"));
+        // This test exercises the 32 + 10 purchase. PerfectGemTests covers the rare price.
+        first.getRandom().setSeed(8L);
+        second.getRandom().setSeed(9L);
         var firstRoll = stores.products(first, shop, offer).getFirst().icon();
         var secondRoll = stores.products(second, shop, offer).getFirst().icon();
         check(firstRoll.is(gem) && secondRoll.is(gem), "Daily shop did not generate gems");
@@ -147,12 +150,13 @@ final class WeeklyDailyTests {
             // The same player can collect multiple pending bonuses in the same game tick.
             for (int n = 1; n <= 5; n++) {
                 check(book.claim(first, a).isEmpty(), "Milestone claim " + n + " failed");
-                int expected = n * 10 + (n == 5 ? 30 : 0);
+                int expected = n * 10;
                 check(a.pending.size() == 5 - n && first.getInventory().countItem(primogem) == expected,
                     "Wrong milestone payment or queue length");
                 progress(first, n);
             }
             check(!book.claim(first, a).isEmpty(), "Empty milestone queue paid twice");
+            WeeklyRewardTests.claim(first, 0);
             checkShop(data, first, second);
             // The sixth claim still grants its normal 10 Primogems, but never another three-point payout.
             settleRound(data, first, 5);
@@ -160,7 +164,7 @@ final class WeeklyDailyTests {
                 "Subsequent top-bar claim repeated or lost a reward");
             progress(first, 5);
             progress(second, 1);
-            System.out.println("[CIR test] Five same-day claims paid 50 + 30 once, sixth paid 10, isolated commissions and gem stock passed");
+            System.out.println("[CIR test] Five same-day claims paid 50 plus a manual weekly claim of 30, sixth paid 10, isolated commissions and gem stock passed");
         } finally {
             online.remove(first.getUUID());
             online.remove(second.getUUID());

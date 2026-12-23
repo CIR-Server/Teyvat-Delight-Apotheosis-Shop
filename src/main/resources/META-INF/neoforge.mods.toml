@@ -5,7 +5,7 @@ issueTrackerURL="https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/is
 
 [[mods]]
 modId="cir_daily_shop"
-version="1.2.0-beta.1"
+version="1.2.0beta-2"
 displayName="提瓦特乐事-神化商店"
 authors="Real_Infinistar"
 logoFile="shop-cover.png"

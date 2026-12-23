@@ -9,6 +9,7 @@ record ResourceLocation(String value) {
  static ResourceLocation parse(String key) { return new ResourceLocation(key.contains(":") ? key : "minecraft:"+key); }
  static ResourceLocation withDefaultNamespace(String key){return parse(key);}
  String getPath(){return value.split(":")[1];}
+ String getNamespace(){return value.split(":")[0];}
  public String toString(){return value;}
 }
 class LoggerFactory {static FakeLog getLogger(String ignored){return new FakeLog();}}
@@ -56,14 +57,18 @@ class BuiltInRegistries {
  Item value(){return new Item("minecraft:diamond_sword");}
 }
 class ItemStack extends GemStackMixin {
- final Item item; int count=1; DynamicHolder<Gem> gem; Purity purity; LootRarity tier;
+ final Item item; int count=1,sockets; DynamicHolder<Gem> gem; Purity purity; LootRarity tier;
  ItemStack(Item item){this.item=item;}
  boolean isEmpty(){return count==0;}
  Item getItem(){return item;}
- ItemStack copyWithCount(int n){ItemStack c=new ItemStack(item);c.count=n;c.gem=gem;c.purity=purity;return c;}
+ ItemStack copyWithCount(int n){ItemStack c=new ItemStack(item);c.count=n;c.gem=gem;c.purity=purity;c.sockets=sockets;return c;}
  @SuppressWarnings("unchecked") <T>T get(int key){return (T)(key==0?(Object)gem:purity);}
  Stream<TagKey<Item>> getTags(){return cir$listGemPurity(Stream.of(new TagKey<>(ResourceLocation.parse("c:gems"))));}
  boolean is(TagKey<Item> key){return cir$testGemPurity(key.location().toString().equals("c:gems")||key.location().getPath().endsWith("_gear"),key);}
+}
+class SocketHelper {
+ static int getSockets(ItemStack stack){return stack.sockets;}
+ static void setSockets(ItemStack stack,int sockets){stack.sockets=sockets;}
 }
 class DataComponentPredicate {
  final Map<Integer,Object> props=new HashMap<>();
@@ -105,9 +110,74 @@ class WanderingTrader extends ServerPlayer {
 
 interface IEventBus {}
 class WeeklyStats {static void register(IEventBus bus){}}
+class MythicMace {
+ static ItemStack roll(ServerPlayer p){
+  var result=new ItemStack(new Item("minecraft:mace"));
+  result.tier=new LootRarity(ResourceLocation.parse("apotheosis:mythic"));
+  result.sockets=4;
+  return result;
+ }
+}
+class ShopEnchanting {
+ static ItemStack enchant(ItemStack stack, ServerPlayer player){return stack;}
+ static boolean valid(ItemStack stack){return true;}
+}
 class Harness {
  static JsonObject load(String path) throws Exception {return JsonParser.parseString(Files.readString(Path.of(path))).getAsJsonObject();}
  static TagKey<Item> tag(String id){return TagKey.create(Registries.ITEM,ResourceLocation.parse(id));}
+ static void checkMythicRolls() {
+  String sword="minecraft:netherite_sword",helm="deeperdarker:warden_helmet",base="minecraft:diamond_sword";
+  var registry=BuiltInRegistries.ITEM.present;
+  // Even if a pack registers hoes, the premium pool should only contain the eight supported types per set.
+  registry.add("minecraft:netherite_hoe");
+  registry.add("deeperdarker:warden_hoe");
+  for(int available=0;available<=2;available++){
+   if(available==1)registry.add(sword);
+   if(available==2)registry.add(helm);
+   int ordinary=0,four=0,upgraded=0,maces=0;
+   // Six variants cover both premium item choices and all three fallback socket counts equally.
+   for(int sockets=0;sockets<=5;sockets++)for(int tier=0;tier<200;tier++)for(int variant=0;variant<6;variant++){
+    // Only the shop consumes RNG in this fixture. Require the correct number and order of rolls.
+    boolean keep=sockets>=1&&sockets<=3;
+    int count=tier<84?4:keep?sockets:variant%3+1;
+    boolean special=(tier>=4&&tier<19&&available>=1)||(tier>=19&&tier<24&&available>=2);
+    var rolls=new ArrayDeque<Integer>();
+    rolls.add(200);rolls.add(tier);
+    if(special){rolls.add(1);rolls.add(0);}
+    if(tier>=84&&!keep){rolls.add(3);rolls.add(variant%3);}
+    var player=new ServerPlayer(){
+     final RandomSource scripted=new RandomSource(){
+      @Override public int nextInt(int bound){int expected=rolls.remove();assert expected==bound:expected+" != "+bound;return rolls.remove();}
+     };
+     @Override RandomSource getRandom(){return scripted;}
+    };
+    var stack=new ItemStack(new Item(base));stack.sockets=sockets;
+    var product=DailyShop.finish(List.of(stack),player,"cir_mythic_gear").getFirst();
+    assert rolls.isEmpty() && product.sockets==count && stack.sockets==sockets;
+    assert product.item.id.equals(tier<4?"minecraft:mace":!special?base:tier<19?sword:helm);
+    assert "mythic".equals(product.tier.getId().getPath());
+    assert DailyShop.mythicPrice(product)==(tier<4?64:special?48:count==4?24:16);
+    if(DailyShop.mythicPrice(product)==64)maces++;
+    else if(DailyShop.mythicPrice(product)==48)upgraded++;
+    else if(product.sockets==4)four++;
+    else ordinary++;
+   }
+   assert maces==144 && ordinary==4176 && four==2880-upgraded && upgraded==(available==2?720:available==1?540:0);
+  }
+  var ordinary=new ServerPlayer(){
+   final RandomSource miss=new RandomSource(){@Override public int nextInt(int bound){return bound-1;}};
+   @Override RandomSource getRandom(){return miss;}
+  };
+  for(String id:List.of(sword,helm,"minecraft:mace","ae2:fluix_sword","cataclysm:black_steel_axe","create:cardboard_sword","unknown:sword","twilightforest:travellers_gloves")){
+   var product=DailyShop.finish(List.of(new ItemStack(new Item(id))),ordinary,"cir_mythic_gear").getFirst();
+   assert product.item.id.equals(base):id;
+  }
+  for(String id:List.of(base,"twilightforest:fiery_sword","deeperdarker:resonarium_axe","farmersdelight:iron_knife","apothic_compats:ornate_ring")){
+   var product=DailyShop.finish(List.of(new ItemStack(new Item(id))),ordinary,"cir_mythic_gear").getFirst();
+   assert product.item.id.equals(id):id;
+  }
+  System.out.println("Mythic: 21600 scripted draws, 58% ordinary / 30% four / 7.5% Netherite / 2.5% Warden / 2% mace, fallback, 16/24/48/64 and pool restrictions passed");
+ }
  public static void main(String[] args) throws Exception {
   JsonObject gems=load(args[0]);
   for(String key:gems.keySet()){
@@ -218,19 +288,46 @@ class Harness {
      JsonObject entry=a.get(i).getAsJsonObject(), ref=configured.getAsJsonArray("offers").get(i).getAsJsonObject();
      assert entry.get("dailyLimit").equals(ref.get("dailyLimit"))&&entry.get("cost").equals(ref.get("cost"));
      if(i==2&&mask!=3){assert entry.get("id").getAsString().equals("cir_diamond_gear") && !entry.toString().contains("kubejs:");}
+     else if(i==2){
+      JsonObject expected=ref.getAsJsonObject("source").deepCopy();
+      expected.getAsJsonArray("include").add(ShopDefaults.GHAST_TEAR);
+      expected.getAsJsonArray("include").add(ShopDefaults.NETHERITE_SCRAP);
+      assert entry.get("id").equals(ref.get("id"))&&entry.get("source").equals(expected);
+     }
      else {assert entry.get("id").equals(ref.get("id"))&&entry.get("source").equals(ref.get("source"));}
     }
     for(int i=3;i<6;i++)assert initial.getAsJsonArray("offers").get(i).equals(a.get(i));
     assert ShopDefaults.prepare("custom:daily_shop",initial.deepCopy()).equals(initial);
    }
   }
+  checkMythicRolls();
+  var gemsByPurity=new EnumMap<Purity,Integer>(Purity.class);
+  for(int band=0;band<100;band++) {
+   int ticket=band;
+   var buyer=new ServerPlayer(){
+    final RandomSource scripted=new RandomSource(){
+     boolean first=true;
+     @Override public int nextInt(int bound){
+      if(first){first=false;assert bound==100;return ticket;}
+      return bound-1;
+     }
+    };
+    @Override RandomSource getRandom(){return scripted;}
+   };
+   var gem=DailyShop.finish(List.of(new ItemStack(new Item("apotheosis:gem"))),buyer,"cir_apotheosis_gem").getFirst();
+   gemsByPurity.merge(gem.purity,1,Integer::sum);
+  }
+  assert gemsByPurity.equals(Map.of(Purity.NORMAL,49,Purity.FLAWLESS,49,Purity.PERFECT,2));
+  System.out.println("Daily gem draw: "+gemsByPurity);
   ServerPlayer player=new ServerPlayer();Set<String> rarities=new HashSet<>();
   for(int i=0;i<4000;i++){
    List<ItemStack> rolled=List.of(new ItemStack(new Item("minecraft:diamond_sword")));
    ItemStack gem=DailyShop.finish(rolled,player,"cir_apotheosis_gem").getFirst();
-   assert gem.purity==Purity.NORMAL || gem.purity==Purity.FLAWLESS;
+   assert gem.purity==Purity.NORMAL || gem.purity==Purity.FLAWLESS || gem.purity==Purity.PERFECT;
    assert "mythic".equals(DailyShop.finish(rolled,player,"cir_mythic_gear").getFirst().tier.getId().getPath());
-   rarities.add(DailyShop.finish(rolled,player,"cir_diamond_gear").getFirst().tier.getId().getPath());
+   var diamond=DailyShop.finish(rolled,player,"cir_diamond_gear").getFirst();
+   assert diamond.sockets==0&&diamond.item.id.equals("minecraft:diamond_sword");
+   rarities.add(diamond.tier.getId().getPath());
   }
   for(String id:List.of(ShopDefaults.CERTUS,ShopDefaults.REINFORCED))
    assert DailyShop.finish(List.of(new ItemStack(new Item(id))),player,"cir_certus_or_reinforced").getFirst().count==(id.equals(ShopDefaults.CERTUS)?1:16);

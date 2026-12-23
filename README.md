@@ -8,13 +8,15 @@ Earn Primogems and Mora through Katheryne’s commissions and weekly missions. S
 
 在凯瑟琳处接取每日委托和每周任务，赚取原石与摩拉，换购神化宝石、金色词缀装备和自动化所需的材料。
 
-**[1.2.0-beta.1](https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/releases/tag/v1.2.0-beta.1)** · [1.1.0 stable / 正式版](https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/releases/tag/v1.1.0)
+**[1.2.0beta-2](https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/releases/tag/v1.2.0beta-2)** · [1.1.0 stable / 正式版](https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/releases/tag/v1.1.0)
 
 ## English
 
 [Installation](#installation) · [Daily commissions](#daily-commissions) · [Weekly missions](#weekly-missions) · [Shops](#shops) · [Traders](#traders) · [Gem filters](#gem-filters) · [Server tools](#server-tools)
 
-This guide covers **1.2.0-beta.1**. If you played 1.1.0, talk to Katheryne and open **Weekly Missions** next to **Daily Commissions**. Two players can visit the same Katheryne and see different requests and daily offers. Purchases and progress are tracked separately for each player.
+This guide covers **1.2.0beta-2**. If you played 1.1.0, talk to Katheryne and open **Weekly Missions** next to **Daily Commissions**. Two players can visit the same Katheryne and see different requests and daily offers. Purchases and progress are tracked separately for each player.
+
+**Back up your world before upgrading.** On the first load of an older save, this build resets Katheryne commissions, shop stock, purchase limits, wish records and beta weekly progress for all players. Player inventories are preserved.
 
 ### Installation
 
@@ -53,9 +55,9 @@ The add-on changes the stock combination of one commission and four slots to fou
 
 ### Weekly missions
 
-Earn **10 Primogems per point** as soon as you complete a mission. At **10 points**, claim your weekly bonus of **160 Primogems, 100 Mora, and 10 of one random Local Specialty**. The specialty comes from the daily shop pool. You can keep earning points after claiming. All seven missions add up to **17 points and 330 Primogems** including the weekly bonus, before daily rewards.
+Completing a mission adds points immediately. Open **Weekly Missions** and claim **10 Primogems per point** for each completed mission. At **10 points**, claim your weekly bonus of **160 Primogems, 100 Mora, and 10 of one random Local Specialty**. The specialty comes from the daily shop pool. You can keep earning points after claiming. All seven missions add up to **17 points and 330 Primogems** including the weekly bonus, before daily rewards.
 
-| Goal | Points | Instant Primogems |
+| Goal | Points | Claimable Primogems |
 | --- | ---: | ---: |
 | Claim the top-bar daily commission bonus 5 times | 3 | 30 |
 | Open a Farmer’s Delight Cooking Pot or collect a meal from it 10 times | 1 | 10 |
@@ -69,19 +71,24 @@ Earn **10 Primogems per point** as soon as you complete a mission. At **10 point
 
 - **Reset** — Monday at 04:00 in the server’s system time zone. Your ingredient (Salt, Pepper, Cheese, Sausage, or Jam), requested specialty, and prize stay fixed for the week. Reopening the menu keeps your rolls.
 - **Active time** — Both milestones use real time. Spectators, fake players, and Carpet shadows are excluded. After ten minutes without movement or interaction, the clock pauses until you move or interact again.
-- **Inventory space** — Instant rewards that do not fit drop at your feet. The weekly bundle needs room for every item. Free up space and claim it again if necessary.
+- **Inventory space** — Make room for the full reward before claiming a mission or the weekly bonus. If your inventory is full, free up space and try again.
 
 ### Shops
 
 **Daily Shop** replaces the first three default equipment pools. Your rolls and purchase limits stay the same when you reopen the menu.
 
-| Daily offer | Price | Purchases per day |
+| Daily offer | Price | Limit per refresh |
 | --- | --- | ---: |
-| 1 Normal or Flawless Apotheosis gem | 32 Primogems + 10 Mora | 2 |
-| 1 Mythic item with affixes, excluding netherite gear | 16 Primogems | 1 |
-| 1 diamond weapon, tool, or armor piece with random affixes, or CIR materials in supported packs | 16 Primogems + 10 Mora | 2 |
+| Normal (49%) or Flawless (49%) gem | 32 Primogems + 10 Mora | 2 |
+| Perfect gem (2%) | 64 Primogems + 4 Stella Quantum Gems, or 4 Netherite Ingots if the gems are unavailable | 1 |
+| Mythic gear, revealed after 40 ticks | 16–64 Primogems, plus 1 Heavy Core for the Mace | 1 |
+| Diamond gear or a batch of CIR materials | 16 Primogems + 10 Mora | 2 |
 
-Gem types whose minimum purity is above Cracked have double weight. Diamond gear has equal odds of Common, Uncommon, Rare, or Epic rarity. If the pack provides **both** `kubejs:eternal_certus_gem` and `kubejs:redstone_reinforce_gem`, the third slot instead sells 1 Eternal Certus Gem or 16 Redstone Reinforcement Gems.
+**Gems.** Types whose minimum purity is above Cracked have double weight. A Perfect gem stays in stock across daily resets until you view it for two seconds. After 10 more in-game minutes, the first slot rerolls across all purities and its limit resets.
+
+**Mythic gear.** Standard gear has 1–3 empty sockets (58%, 16 Primogems) or four (30%, 24 Primogems). Netherite (7.5%) and Warden gear (2.5%) have four sockets and cost 48 Primogems. Without Deeper and Darker, the Warden roll becomes standard four-socket gear. A Mace (2%) costs 64 Primogems and 1 Heavy Core. It has four sockets, critical chance, critical damage and extra entity interaction range.
+
+**Materials.** If the pack registers both `kubejs:eternal_certus_gem` and `kubejs:redstone_reinforce_gem`, the third slot rolls one of four batches. These are 1 Eternal Certus Gem, 16 Redstone Reinforcement Gems, 16 Degeneration Gems or 8 Ancient Debris Dust. Missing Degeneration Gems become 8 Ghast Tears. Missing dust becomes 8 Netherite Scrap. Otherwise the slot offers diamond gear with equal odds of Common, Uncommon, Rare or Epic rarity.
 
 **Regular Shop** adds up to six offers. Each player can buy **10 batches of each item per shop day**. Only registered items appear, and existing offers for the same items keep their settings.
 
@@ -133,7 +140,9 @@ The lifetime **Active Playtime** statistic counts seconds across weeks. A vanill
 
 [安装](#安装) · [每日委托](#每日委托) · [每周任务](#每周任务) · [凯瑟琳商店](#凯瑟琳商店) · [村民与流浪商人](#村民与流浪商人) · [宝石分拣](#宝石分拣) · [活跃在线榜](#活跃在线榜)
 
-本指南适用于 **1.2.0-beta.1**。从 1.1.0 升级后，与凯瑟琳对话，在「每日委托」旁打开「每周任务」。即使两名玩家找的是同一位凯瑟琳，各自的委托、每日商品、限购次数和任务进度也互不影响。
+本指南适用于 **1.2.0beta-2**。从 1.1.0 升级后，与凯瑟琳对话，在「每日委托」旁打开「每周任务」。即使两名玩家找的是同一位凯瑟琳，各自的委托、每日商品、限购次数和任务进度也互不影响。
+
+**升级前请备份存档。** 旧存档首次加载此版本时，会一次性重置所有玩家的凯瑟琳委托、商店库存、限购记录、祈愿记录及测试版每周进度。玩家背包保留。
 
 ### 安装
 
@@ -172,9 +181,9 @@ The lifetime **Active Playtime** statistic counts seconds across weeks. A vanill
 
 ### 每周任务
 
-每完成一项任务，立即按**每分 10 原石**发奖。累计 **10 分**后，还可领取一次 **160 原石、100 摩拉和 10 个同种随机特产**。特产从每日商店的特产池中抽取。领完周奖仍可继续做其余任务，七项全做共 17 分，加上周奖共得 **330 原石**，每日委托收益另计。
+任务完成后立即计分，在「每周任务」界面按**每分 10 原石**逐项领取奖励。累计 **10 分**后，还可领取一次 **160 原石、100 摩拉和 10 个同种随机特产**。特产从每日商店的特产池中抽取。领完周奖仍可继续做其余任务，七项全做共 17 分，加上周奖共得 **330 原石**，每日委托收益另计。
 
-| 任务目标 | 积分 | 即发原石 |
+| 任务目标 | 积分 | 可领原石 |
 | --- | ---: | ---: |
 | 成功领取每日委托页顶部的全清奖励 5 次 | 3 | 30 |
 | 打开农夫乐事厨锅界面或成功取餐，合计 10 次 | 1 | 10 |
@@ -188,19 +197,24 @@ The lifetime **Active Playtime** statistic counts seconds across weeks. A vanill
 
 - **刷新时间**以服务端系统时区为准，每周一凌晨 4 点重置。指定材料从盐、胡椒、奶酪、香肠、果酱中抽取一种。每人本周的材料、指定特产和奖励特产在重开界面后保持不变。
 - **活跃时间**按现实时间累计。旁观模式、假人和 Carpet 的 `shadow` 状态均不计时。连续 10 分钟没有移动或交互后暂停，再次移动或交互时恢复。
-- **背包空间**不足时，即时奖励放不下的部分会掉在脚边。周奖需要背包能装下全部物品，腾出空间后可以重新领取。
+- **背包空间**需要能装下本次领取的全部奖励。若空间不足，腾出位置后可再次领取。
 
 ### 凯瑟琳商店
 
 **每日商店**替换默认的前三个装备池。反复打开界面不会重抽商品或重置限购次数。
 
-| 商品 | 售价 | 每日限购 |
+| 每日商品 | 售价 | 每轮限购 |
 | --- | --- | ---: |
-| 随机普通或无瑕神化宝石 1 枚 | 32 原石 + 10 摩拉 | 2 次 |
-| 随机金色神话品质词缀装备 1 件，排除下界合金 | 16 原石 | 1 次 |
-| 随机词缀钻石装备 1 件，部分整合包改售 CIR 材料 | 16 原石 + 10 摩拉 | 2 次 |
+| 普通（49%）或无瑕（49%）宝石 | 32 原石 + 10 摩拉 | 2 次 |
+| 完美宝石（2%） | 64 原石 + 4 颗星辉量子宝石，缺少该物品时改用 4 个下界合金锭 | 1 次 |
+| 神话装备，40 刻后揭晓 | 16–64 原石，重锤另需 1 个沉重核心 | 1 次 |
+| 随机词缀钻石装备或 CIR 材料 | 16 原石 + 10 摩拉 | 2 次 |
 
-最低纯度高于碎裂的宝石种类有双倍抽取权重。钻石装备包括武器、工具和护甲，普通、罕见、稀有和史诗四档等概率，最高紫色。只有同时注册 `kubejs:eternal_certus_gem` 和 `kubejs:redstone_reinforce_gem` 时，第三栏才会改售 1 个永恒赛特斯宝石或 16 个红石强化石。
+**宝石**　最低纯度高于碎裂的宝石种类有双倍权重。完美宝石锁定期间不随每日商店刷新。连续看到商品 2 秒后解锁，再过 10 分钟游戏时间，第一格从全部三种纯度中重新抽取并重置限购。
+
+**神话装备**　普通装备分为 1–3 孔（58%，16 原石）和 4 孔（30%，24 原石）。下界合金（7.5%）和监守者装备（2.5%）均为 4 孔，售价 48 原石。未安装幽邃黑暗时，监守者档改为普通四孔装备。重锤（2%）售价 64 原石加 1 个沉重核心，固定四孔，必带暴击率、暴击伤害和实体交互距离。
+
+**材料**　同时注册 `kubejs:eternal_certus_gem` 和 `kubejs:redstone_reinforce_gem` 时，第三格随机出售 1 个永恒赛特斯宝石、16 个红石强化石、16 颗退化宝石或 8 份远古残骸粉。缺少退化宝石时改售 8 个恶魂之泪，缺少远古残骸粉时改售 8 个下界合金碎片。若前两种基础材料未同时注册，第三格回退为随机词缀钻石装备，普通至史诗四档等概率。
 
 **常规商店**最多新增六种材料，每人每种商品每个商店日限购 **10 份**。只上架已注册的物品，保留整合包已有的同类商品设置。
 
@@ -289,9 +303,9 @@ The daily shop checks for enabled gold, iron, and diamond equipment pools in tha
 <details>
 <summary>Build and tests / 构建与测试</summary>
 
-Use Python 3.11+ and JDK 21. Supply a single-line, platform-separated development classpath for mapped, NeoForge-patched Minecraft 1.21.1 including MixinExtras. The mod directory must include Teyvat’s Delight, Apotheosis, and Placebo. Offline checks also inspect Create 6.0.10. Pass `--kubejs` to include local gem overrides.
+Use Python 3.11+ and JDK 21. Supply a single-line, platform-separated development classpath for mapped, NeoForge-patched Minecraft 1.21.1 including MixinExtras. The mod directory must include Teyvat’s Delight, Apotheosis, Apothic Enchanting, and Placebo. Offline checks also inspect Create 6.0.10. Pass `--kubejs` to include local gem overrides.
 
-使用 Python 3.11 及以上版本和 JDK 21。类路径文件写入一行含 MixinExtras 的 NeoForge 1.21.1 开发环境类路径，使用系统分隔符。模组目录需含提瓦特乐事、神化和 Placebo。离线检查还需机械动力 6.0.10，可选传入 `--kubejs` 读取本地宝石覆盖配置。
+使用 Python 3.11 及以上版本和 JDK 21。类路径文件写入一行含 MixinExtras 的 NeoForge 1.21.1 开发环境类路径，使用系统分隔符。模组目录需含提瓦特乐事、神化、神化附魔和 Placebo。离线检查还需机械动力 6.0.10，可选传入 `--kubejs` 读取本地宝石覆盖配置。
 
 ```sh
 python build.py --mods /path/to/mods --jdk /path/to/jdk-21 --classpath-file /path/to/classpath.txt

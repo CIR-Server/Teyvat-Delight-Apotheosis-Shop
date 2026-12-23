@@ -1,0 +1,39 @@
+package cir.dailyshop.mixin;
+
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import dev.shadowsoffire.apotheosis.loot.RarityRegistry;
+import dev.shadowsoffire.apotheosis.socket.gem.Purity;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+
+@Mixin(ItemStack.class)
+abstract class CurrencyNameMixin {
+    @Unique private static final ResourceLocation cir$primogem = ResourceLocation.parse("teyvatdelight:primogem");
+    @Unique private static final ResourceLocation cir$mora = ResourceLocation.parse("teyvatdelight:mora");
+    @Unique private static final ResourceLocation cir$mythic = ResourceLocation.parse("apotheosis:mythic");
+
+    @ModifyReturnValue(method = "getHoverName", at = @At("RETURN"))
+    private Component cir$currencyName(Component name) {
+        ItemStack stack = (ItemStack) (Object) this;
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        TextColor color;
+        if (cir$primogem.equals(id)) {
+            // The same live Placebo GradientColor.RAINBOW that CIR Addition uses.
+            color = Purity.PERFECT.getColor();
+        } else if (cir$mora.equals(id)) {
+            // Before rarity sync, FLAWLESS matches the default Mythic gold (#ED7014).
+            var rarity = RarityRegistry.INSTANCE.getValue(cir$mythic);
+            color = rarity == null ? Purity.FLAWLESS.getColor() : rarity.color();
+        } else return name;
+
+        // Respect explicit styles and never write cosmetic changes to the stack.
+        if (name.getStyle().getColor() != null) return name;
+        return name.copy().withStyle(style -> style.withColor(color).withItalic(false));
+    }
+}

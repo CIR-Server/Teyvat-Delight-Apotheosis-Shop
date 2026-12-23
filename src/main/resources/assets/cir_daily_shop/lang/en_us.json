@@ -16,6 +16,7 @@
   "commission.cir_daily_shop.enchanting.book": "Enchanted Book with exactly one vanilla enchantment",
   "stat.cir_daily_shop.interact_with_cooking_pot": "Interactions with Cooking Pots",
   "stat.cir_daily_shop.online_time": "Active Playtime",
+  "gui.cir_daily_shop.weekly.rewards": "Rewards:",
   "gui.cir_daily_shop.weekly.tab": "Weekly Missions",
   "gui.cir_daily_shop.weekly.bonus": "Claim Full Daily Bonuses",
   "gui.cir_daily_shop.weekly.pots": "Use the Cooking Pot",
@@ -23,7 +24,7 @@
   "gui.cir_daily_shop.weekly.specialty": "Give %s",
   "gui.cir_daily_shop.weekly.invaders": "Defeat Invaders",
   "gui.cir_daily_shop.weekly.online": "Active Play · %s h",
-  "gui.cir_daily_shop.weekly.minutes": "m",
+  "gui.cir_daily_shop.weekly.collect": "Claim",
   "gui.cir_daily_shop.weekly.submit": "Submit",
   "gui.cir_daily_shop.weekly.complete": "Complete",
   "gui.cir_daily_shop.weekly.in_progress": "In Progress",
@@ -38,7 +39,7 @@
   "gui.cir_daily_shop.weekly.bonus_tip": "Claim the bonus at the top of Daily Commissions 5 times. Each claim counts once.",
   "gui.cir_daily_shop.weekly.pots_tip": "Open a Farmer’s Delight Cooking Pot or collect a meal from it 10 times in total.",
   "gui.cir_daily_shop.weekly.points_tip": "Earn %s points to claim %s Primogems, %s Mora and %s of one random Local Specialty.",
-  "gui.cir_daily_shop.weekly.online_tip": "Log %s active minutes this week. Both goals use the same real-time total. The timer pauses after 10 minutes without movement or interaction. Spectator mode and Carpet shadow players do not count.",
+  "gui.cir_daily_shop.weekly.online_tip": "Reach %s min of active play this week. Both goals share one real-time counter. Inactivity pauses it after 10 min. Spectators, bots and Carpet shadows do not count.",
   "gui.cir_daily_shop.weekly.item.salt": "Salt",
   "gui.cir_daily_shop.weekly.item.pepper": "Pepper",
   "gui.cir_daily_shop.weekly.item.cheese": "Cheese",
@@ -64,6 +65,7 @@
   "gui.cir_daily_shop.weekly.item.valberry": "Valberry",
   "gui.cir_daily_shop.weekly.item.fluorescent_fungus": "Fluorescent Fungus",
   "gui.cir_daily_shop.weekly.item.frostlamp_flower": "Frostlamp Flower",
-  "gui.cir_daily_shop.weekly.earn": "Earn %s Primogems immediately on completion",
-  "gui.cir_daily_shop.weekly.earned": "%s Primogems awarded"
+  "gui.cir_daily_shop.weekly.earn": "Complete this mission to claim %s Primogems",
+  "gui.cir_daily_shop.weekly.ready": "Click to claim %s Primogems",
+  "gui.cir_daily_shop.weekly.earned": "Claimed %s Primogems"
 }

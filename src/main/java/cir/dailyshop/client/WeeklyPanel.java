@@ -19,6 +19,7 @@ public final class WeeklyPanel {
     private static final int TEXT = 0xffe9e8e5, BORDER = 0xff779693, MUTED = 0xffafc8c6;
     private static final int GOLD = 0xffffd57d, GREEN = 0xff84e7af;
     private static final int[] COUNTS = {WeeklyView.WEEKLY_GEMS, WeeklyView.WEEKLY_MORA, WeeklyView.WEEKLY_SPECIALTIES};
+    private static final int PRIZE_X = 202, PRIZE_STEP = 40;
     private static final int ROW_TOP = 49;
     public static final int ROW_HEIGHT = 19;
     private final WeeklyView data;
@@ -67,12 +68,16 @@ public final class WeeklyPanel {
         g.blit(PORTRAIT, 9, 5, 16, 16, 16f, 14f, 32, 32, 64, 64);
         g.drawString(font, font.plainSubstrByWidth(name.getString(), 49), 29, 9, TEXT, false);
         int points = data.points();
-        g.fill(82, 8, 175, 19, 0xff334d50);
-        g.fill(82, 8, 82 + 93 * Math.min(WeeklyView.REQUIRED, points) / WeeklyView.REQUIRED, 19,
+        Component label = text("rewards");
+        int labelX = PRIZE_X - 3 - font.width(label);
+        int barEnd = labelX - 5;
+        g.fill(82, 8, barEnd, 19, 0xff334d50);
+        g.fill(82, 8, 82 + (barEnd - 82) * Math.min(WeeklyView.REQUIRED, points) / WeeklyView.REQUIRED, 19,
             points >= WeeklyView.REQUIRED ? 0xff338867 : 0xff30778a);
-        g.drawCenteredString(font, points + " / " + WeeklyView.REQUIRED, 128, 9, TEXT);
+        g.drawCenteredString(font, points + " / " + WeeklyView.REQUIRED, (82 + barEnd) / 2, 9, TEXT);
+        g.drawString(font, label, labelX, 9, TEXT, false);
         for (int i = 0; i < rewards.length; i++) {
-            int x = 184 + i * 45;
+            int x = PRIZE_X + i * PRIZE_STEP;
             g.renderItem(rewards[i], x, 5);
             hits.add(rewards[i], left + x, screenTop + 5);
             g.drawString(font, Integer.toString(COUNTS[i]), x + 17, 9, GOLD, false);
@@ -80,17 +85,18 @@ public final class WeeklyPanel {
         for (int row = 0; row < WeeklyView.ROWS; row++) {
             int top = y(row);
             boolean done = data.done(row);
+            boolean claimed = data.rewardClaimed(row);
             g.renderItem(icons[row], 11, top + 1);
             hits.add(icons[row], left + 11, screenTop + top + 1);
-            var title = Component.literal(font.plainSubstrByWidth(titles[row].getString(), 128));
-            if (done) title.withStyle(ChatFormatting.STRIKETHROUGH);
-            g.drawString(font, title, 33, top + 5, done ? MUTED : row == WeeklyView.MATERIAL ? GOLD : TEXT, false);
-            g.drawString(font, "+" + WeeklyView.award(row), 166, top + 5, GOLD, false);
+            var title = Component.literal(font.plainSubstrByWidth(titles[row].getString(), 121));
+            if (claimed) title.withStyle(ChatFormatting.STRIKETHROUGH);
+            g.drawString(font, title, 33, top + 5, claimed ? MUTED : row == WeeklyView.MATERIAL ? GOLD : TEXT, false);
+            g.drawString(font, "+" + WeeklyView.award(row), 160, top + 5, GOLD, false);
             String progress = data.progress(row) + "/" + data.target(row);
-            if (row == WeeklyView.TWO_HOURS || row == WeeklyView.SIX_HOURS) progress += text("minutes").getString();
-            g.drawString(font, progress, 235 - font.width(progress), top + 5, done ? GREEN : MUTED, false);
-            if (done || row != WeeklyView.MATERIAL && row != WeeklyView.SPECIALTY) {
-                g.drawCenteredString(font, text(done ? "complete" : "in_progress"), 277, top + 5, done ? GREEN : MUTED);
+            if (row == WeeklyView.TWO_HOURS || row == WeeklyView.SIX_HOURS) progress += " min";
+            g.drawString(font, progress, 239 - font.width(progress), top + 5, done ? GREEN : MUTED, false);
+            if (claimed || !done && !data.needsSubmission(row)) {
+                g.drawCenteredString(font, text(claimed ? "claimed" : "in_progress"), 277, top + 5, done ? GREEN : MUTED);
             }
         }
         boolean message = notice != null && !notice.isEmpty();
@@ -105,7 +111,10 @@ public final class WeeklyPanel {
         List<FormattedCharSequence> lines = new ArrayList<>();
         boolean header = y >= 4 && y < 23 && x >= 82;
         if (header || x >= 219 && x < 310 && y >= 185 && y < 204) {
-            if (header && x >= 184) lines.add(rewards[(x - 184) / 45].getHoverName().getVisualOrderText());
+            if (header && x >= PRIZE_X) {
+                int index = (x - PRIZE_X) / PRIZE_STEP;
+                if (index < rewards.length) lines.add(rewards[index].getHoverName().getVisualOrderText());
+            }
             lines.addAll(font.split(text("points_tip", WeeklyView.REQUIRED, WeeklyView.WEEKLY_GEMS,
                 WeeklyView.WEEKLY_MORA, WeeklyView.WEEKLY_SPECIALTIES), 190));
         } else if (y >= ROW_TOP && y < y(WeeklyView.ROWS)) {
@@ -119,7 +128,7 @@ public final class WeeklyPanel {
                 default -> null;
             };
             if (detail != null) lines.addAll(font.split(detail.copy().withStyle(ChatFormatting.GRAY), 190));
-            lines.addAll(font.split(text(data.done(row) ? "earned" : "earn", WeeklyView.award(row) * WeeklyView.GEMS_PER_POINT)
+            lines.addAll(font.split(text(data.rewardClaimed(row) ? "earned" : data.done(row) ? "ready" : "earn", WeeklyView.award(row) * WeeklyView.GEMS_PER_POINT)
                 .copy().withStyle(ChatFormatting.GOLD), 190));
         }
         if (!lines.isEmpty()) g.renderTooltip(font, lines, mouseX, mouseY);
