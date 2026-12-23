@@ -1,0 +1,36 @@
+{
+  "enabled": true,
+  "order": 204,
+  "title": "commission.cir_daily_shop.clockwork.title",
+  "description": "commission.cir_daily_shop.clockwork.description",
+  "icon": "create:precision_mechanism",
+  "weight": 1,
+  "repeatable": true,
+  "important": false,
+  "urgent": false,
+  "conditions": [
+    {
+      "type": "mod_loaded",
+      "id": "create"
+    }
+  ],
+  "completionAdvancements": [],
+  "reward": {
+    "items": [
+      {
+        "item": "teyvatdelight:primogem",
+        "count": 10
+      }
+    ],
+    "random": []
+  },
+  "targets": [
+    {
+      "type": "item",
+      "source": "create:precision_mechanism",
+      "drawCount": 1,
+      "count": 8,
+      "repeat": false
+    }
+  ]
+}

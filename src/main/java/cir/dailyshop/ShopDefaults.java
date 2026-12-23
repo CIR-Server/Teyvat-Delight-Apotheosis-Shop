@@ -14,6 +14,18 @@ public final class ShopDefaults {
     private ShopDefaults() {}
 
     public static JsonObject prepare(String resource, JsonObject shop) {
+        if ("teyvatdelight:shop".equals(resource) || "shop".equals(resource)) {
+            JsonArray regular = shop.getAsJsonArray("offers");
+            if (regular != null) {
+                material(regular, "ae2:certus_quartz_crystal", 8, 1);
+                material(regular, "ae2:fluix_crystal", 4, 1);
+                material(regular, "extendedae:entro_crystal", 4, 2);
+                material(regular, "extendedae_plus:lattra_crystal", 2, 2);
+                material(regular, "create:rose_quartz", 4, 1);
+                material(regular, "create:andesite_alloy", 8, 1);
+            }
+            return shop;
+        }
         if (!"teyvatdelight:daily_shop".equals(resource) && !"daily_shop".equals(resource)) return shop;
         JsonArray offers = shop.getAsJsonArray("offers");
         if (offers == null || offers.size() < 3) return shop;
@@ -32,6 +44,34 @@ public final class ShopDefaults {
             third.addProperty("enchantEquipment", false);
         }
         return shop;
+    }
+
+    // Only add registered items. Keep a pack's existing offer (including a disabled one) intact.
+    private static void material(JsonArray offers, String item, int count, int mora) {
+        if (!present(item)) return;
+        for (var element : offers) {
+            var entry = element.getAsJsonObject();
+            if (entry.has("id") && item.equals(entry.get("id").getAsString())) return;
+            if (!entry.has("sell") || !entry.get("sell").isJsonArray()) continue;
+            var goods = entry.getAsJsonArray("sell");
+            if (goods.size() == 1 && goods.get(0).isJsonObject()) {
+                var stack = goods.get(0).getAsJsonObject();
+                if (stack.has("item") && item.equals(stack.get("item").getAsString())) return;
+            }
+        }
+        JsonObject offer = new JsonObject();
+        offer.addProperty("id", item);
+        offer.addProperty("name", "");
+        offer.addProperty("enabled", true);
+        offer.addProperty("type", "fixed");
+        JsonArray goods = new JsonArray();
+        goods.add(cost(item, count));
+        offer.add("sell", goods);
+        JsonArray price = new JsonArray();
+        price.add(cost("teyvatdelight:mora", mora));
+        offer.add("cost", price);
+        offer.addProperty("dailyLimit", 10);
+        offers.add(offer);
     }
 
     private static boolean present(String key) {

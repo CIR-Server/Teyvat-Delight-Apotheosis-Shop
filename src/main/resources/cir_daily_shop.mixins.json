@@ -8,9 +8,28 @@
     "ShopDefaultsMixin",
     "GemStackMixin",
     "GemIngredientMixin",
-    "WanderingTraderMixin"
+    "CreateGemFilterMixin",
+    "CommissionBookItemMixin",
+    "CommissionDefaultsMixin",
+    "WanderingTraderMixin",
+    "VillagerOffersMixin",
+    "FireTimerMixin",
+    "IgniteMixin",
+    "CataclysmRetaliationMixin",
+    "FlameArrowMixin",
+    "TwilightFrostMixin",
+    "TwilightArmorMixin",
+    "WeeklyDailyCompletionMixin",
+    "WeeklyCookingPotMixin",
+    "WeeklyInvaderMixin",
+    "WeeklyMenuMixin",
+    "ActiveInputMixin",
+    "ActiveGameModeMixin"
   ],
   "injectors": {
     "defaultRequire": 1
-  }
+  },
+  "client": [
+    "WeeklyScreenMixin"
+  ]
 }

@@ -13,9 +13,7 @@ public abstract class GemIngredientMixin {
         if (original == null || original.isCustom()) return original;
         Ingredient.Value[] values = original.getValues();
         for (Ingredient.Value value : values) {
-            if (value instanceof Ingredient.TagValue tag
-                    && tag.tag().location().getPath().startsWith(GemPurityTags.PREFIX)
-                    && GemPurityTags.supported(tag.tag())) {
+            if (value instanceof Ingredient.TagValue tag && GemPurityTags.supported(tag.tag())) {
                 return GemPurityTags.expand(values);
             }
         }

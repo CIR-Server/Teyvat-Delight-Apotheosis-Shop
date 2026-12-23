@@ -18,8 +18,17 @@ import net.minecraft.world.level.Level;
 
 public final class TraderOffers {
     private static final ResourceLocation MORA = ResourceLocation.parse("teyvatdelight:mora");
+    private static final ResourceLocation PRIMOGEM = ResourceLocation.parse("teyvatdelight:primogem");
 
     private TraderOffers() {}
+
+    public static MerchantOffer rollPrimogem(MerchantOffer original, RandomSource random) {
+        // A modded rare listing can return null. Roll once for the slot even in that case.
+        if (random.nextInt(10) != 0) return original;
+        return BuiltInRegistries.ITEM.getOptional(PRIMOGEM).map(item ->
+            new MerchantOffer(new ItemCost(Items.EMERALD, 32), new ItemStack(item), 5, 0, 0F)
+        ).orElse(original);
+    }
 
     public static void append(WanderingTrader trader) {
         if (trader.level().isClientSide()) return;

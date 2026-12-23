@@ -1,0 +1,33 @@
+{
+  "enabled": true,
+  "order": 205,
+  "title": "commission.cir_daily_shop.enchanting.title",
+  "description": "commission.cir_daily_shop.enchanting.description",
+  "icon": "minecraft:enchanted_book",
+  "weight": 1,
+  "repeatable": true,
+  "important": false,
+  "urgent": false,
+  "conditions": [],
+  "completionAdvancements": [],
+  "reward": {
+    "items": [
+      {
+        "item": "teyvatdelight:primogem",
+        "count": 3
+      }
+    ],
+    "random": []
+  },
+  "targets": [
+    {
+      "type": "item",
+      "source": "minecraft:enchanted_book",
+      "selection": "any",
+      "name": "commission.cir_daily_shop.enchanting.book",
+      "drawCount": 1,
+      "count": 1,
+      "repeat": false
+    }
+  ]
+}

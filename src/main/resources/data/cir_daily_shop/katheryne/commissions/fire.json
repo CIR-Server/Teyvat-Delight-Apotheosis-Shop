@@ -1,0 +1,23 @@
+{
+  "enabled": true,
+  "order": 201,
+  "title": "commission.cir_daily_shop.fire.title",
+  "description": "commission.cir_daily_shop.fire.description",
+  "icon": "minecraft:fire_charge",
+  "weight": 1,
+  "repeatable": true,
+  "important": false,
+  "urgent": false,
+  "conditions": [],
+  "completionAdvancements": [],
+  "reward": "",
+  "targets": [
+    {
+      "type": "event",
+      "source": "cir_daily_shop:fire_damage",
+      "drawCount": 1,
+      "count": 50,
+      "repeat": false
+    }
+  ]
+}

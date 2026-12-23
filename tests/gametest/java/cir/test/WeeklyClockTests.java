@@ -1,0 +1,193 @@
+package cir.test;
+
+import cir.dailyshop.WeeklyTasks;
+import cir.dailyshop.WeeklyView;
+import com.google.gson.Gson;
+import com.guoche.teyvatdelight.entity.katheryne.CommissionBook;
+import com.guoche.teyvatdelight.entity.katheryne.KatheryneEntity;
+import com.guoche.teyvatdelight.entity.katheryne.KatheryneMenu;
+import com.mojang.authlib.GameProfile;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.storage.DimensionDataStorage;
+import net.minecraft.world.level.storage.LevelResource;
+import net.neoforged.neoforge.common.util.FakePlayer;
+
+final class WeeklyClockTests {
+    private static void check(boolean ok, String message) {
+        if (!ok) throw new IllegalStateException(message);
+    }
+
+    private static Object field(Object instance, String key) throws Exception {
+        Class<?> owner = instance == null ? WeeklyTasks.class : instance.getClass();
+        var field = owner.getDeclaredField(key);
+        field.setAccessible(true);
+        return field.get(instance);
+    }
+
+    private static long reset(LocalDate date, ZoneId zone) {
+        return date.atTime(4, 0).atZone(zone).toInstant().toEpochMilli();
+    }
+
+    private static void calendar() throws Exception {
+        var period = WeeklyTasks.class.getDeclaredMethod("period", long.class, ZoneId.class);
+        period.setAccessible(true);
+        for (String name : new String[]{"Asia/Shanghai", "America/New_York", "Europe/Berlin"}) {
+            ZoneId zone = ZoneId.of(name);
+            for (LocalDate monday : new LocalDate[]{LocalDate.of(2026, 3, 9), LocalDate.of(2026, 10, 26)}) {
+                long start = reset(monday, zone);
+                Object previous = period.invoke(null, start - 1L, zone);
+                Object current = period.invoke(null, start, zone);
+                Object tuesday = period.invoke(null, reset(monday.plusDays(1), zone), zone);
+                check((long) field(previous, "end") == start && (long) field(previous, "week") == monday.minusWeeks(1).toEpochDay(),
+                    "Wrong previous week in " + name);
+                check((long) field(current, "week") == monday.toEpochDay() && (long) field(current, "start") == start
+                    && (long) field(current, "nextDay") == reset(monday.plusDays(1), zone)
+                    && (long) field(current, "end") == reset(monday.plusWeeks(1), zone), "Wrong week boundary in " + name);
+                check((long) field(tuesday, "week") == monday.toEpochDay()
+                    && (long) field(tuesday, "day") == monday.plusDays(1).toEpochDay(), "Premature weekly reset");
+            }
+        }
+    }
+
+    static void credit(ServerPlayer player, long ms) throws Exception {
+        // Synthetic wall time inside the current week. Never change the JVM or OS clock.
+        var ledger = ledger(player.serverLevel());
+        var method = WeeklyTasks.class.getDeclaredMethod("active", ServerPlayer.class, long.class, long.class, long.class);
+        method.setAccessible(true);
+        long start = (long) field(field(ledger, "period"), "start");
+        method.invoke(null, player, start + 86400000L, 0L, ms);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static WeeklyTasks ledger(ServerLevel level) throws Exception {
+        var factory = (SavedData.Factory<WeeklyTasks>) field(null, "FACTORY");
+        return level.getServer().overworld().getDataStorage().get(factory, "cir_daily_shop_weekly");
+    }
+
+    private static void allSeven(ServerLevel level) throws Exception {
+        var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "weekly-all"));
+        var first = WeeklyTasks.view(player);
+        var gems = BuiltInRegistries.ITEM.get(ResourceLocation.parse("teyvatdelight:primogem"));
+        credit(player, 7199999L);
+        check(player.getInventory().countItem(gems) == 0, "Premature two-hour reward");
+        credit(player, 1L);
+        check(player.getInventory().countItem(gems) == 30 && WeeklyTasks.view(player).points() == 3, "Two-hour threshold");
+        credit(player, 14399999L);
+        check(player.getInventory().countItem(gems) == 30 && WeeklyTasks.view(player).progress(5) == 120, "Premature six hours");
+        credit(player, 1L);
+        credit(player, 20000L);
+        check(player.getInventory().countItem(gems) == 80 && WeeklyTasks.view(player).points() == 8, "Six-hour threshold");
+        for (int i = 0; i < 10; i++) {
+            WeeklyTasks.onPot(player);
+            WeeklyTasks.dailyComplete(player);
+            WeeklyTasks.onInvader(player);
+        }
+        String week = Long.toString(first.week());
+        var inv = player.getInventory();
+        inv.setItem(24, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("teyvatdelight:" + first.material())), 16));
+        inv.setItem(25, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("teyvatdelight:" + first.specialty())), 5));
+        WeeklyTasks.act(player, WeeklyView.MATERIAL, week);
+        WeeklyTasks.act(player, WeeklyView.SPECIALTY, week);
+        check(WeeklyTasks.view(player).points() == 17 && inv.countItem(gems) == 170, "Seven instant payouts");
+        check("success".equals(WeeklyTasks.act(player, WeeklyView.CLAIM, week)) && inv.countItem(gems) == 330,
+            "Combined weekly payout");
+        System.out.println("[CIR test] All seven missions, 17 points, 170 + 160 Primogems passed");
+    }
+
+    private static void ingredients(ServerLevel level) throws Exception {
+        var expected = java.util.Set.of("salt", "pepper", "cheese", "sausage", "jam");
+        var seen = new java.util.HashSet<String>();
+        for (int i = 0; i < 100 && seen.size() < expected.size(); i++) {
+            var id = UUID.nameUUIDFromBytes(("ingredient-" + i).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            var player = new FakePlayer(level, new GameProfile(id, "weekly-" + i));
+            var view = WeeklyTasks.view(player);
+            String request = view.material();
+            if (!seen.add(request)) continue;
+            String wrong = request.equals("salt") ? "jam" : "salt";
+            var inv = player.getInventory();
+            var wrongItem = BuiltInRegistries.ITEM.get(ResourceLocation.parse("teyvatdelight:" + wrong));
+            var rightItem = BuiltInRegistries.ITEM.get(ResourceLocation.parse("teyvatdelight:" + request));
+            String week = Long.toString(view.week());
+            inv.setItem(3, new ItemStack(wrongItem, 16));
+            check("missing".equals(WeeklyTasks.act(player, WeeklyView.MATERIAL, week)), "Accepted wrong material");
+            inv.setItem(6, new ItemStack(rightItem, 16));
+            check(WeeklyTasks.act(player, WeeklyView.MATERIAL, week).isEmpty()
+                && inv.countItem(rightItem) == 0 && inv.countItem(wrongItem) == 16
+                && WeeklyTasks.view(player).points() == 1, "Incorrect ingredient payment " + request);
+        }
+        check(seen.equals(expected), "Not all ingredients reachable " + seen);
+        System.out.println("[CIR test] Five weekly ingredients, exact IDs and counts passed");
+    }
+
+    private static void menu(ServerLevel level) throws Exception {
+        var npc = (KatheryneEntity) BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse("teyvatdelight:katheryne")).create(level);
+        var first = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "menu-one"));
+        var second = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "menu-two"));
+        npc.setPos(first.position());
+        second.setPos(first.position());
+        var salt = BuiltInRegistries.ITEM.get(ResourceLocation.parse("teyvatdelight:" + WeeklyTasks.view(first).material()));
+        var gems = BuiltInRegistries.ITEM.get(ResourceLocation.parse("teyvatdelight:primogem"));
+        first.getInventory().setItem(0, new ItemStack(salt, 16));
+        var a = new KatheryneMenu(1, first.getInventory(), first, npc);
+        var b = new KatheryneMenu(2, second.getInventory(), second, npc);
+        first.containerMenu = a;
+        second.containerMenu = b;
+        a.sendSnapshot();
+        b.sendSnapshot();
+        String json = (String) field(a, "lastCommissions");
+        check(new Gson().fromJson(json, CommissionBook.Snapshot.class) != null, "Parent commission snapshot");
+        var aa = WeeklyView.read(json).cirWeekly();
+        var bb = WeeklyView.read((String) field(b, "lastCommissions")).cirWeekly();
+        check(aa.materialCount() == 16 && bb.materialCount() == 0, "Shared NPC leaked weekly data");
+        long revision = (long) field(a, "frame");
+        String week = Long.toString(aa.week());
+        a.handleAction(second, WeeklyView.ACTION, WeeklyView.MATERIAL, revision, week);
+        a.handleAction(first, WeeklyView.ACTION, WeeklyView.MATERIAL, revision - 1, week);
+        check(first.getInventory().countItem(salt) == 16, "Bad sender or revision accepted");
+        a.handleAction(first, WeeklyView.ACTION, WeeklyView.MATERIAL, (long) field(a, "frame"), week);
+        a.handleAction(first, WeeklyView.ACTION, WeeklyView.MATERIAL, (long) field(a, "frame"), week);
+        check(first.getInventory().countItem(gems) == 10 && first.getInventory().countItem(salt) == 0
+            && WeeklyView.read((String) field(a, "lastCommissions")).cirWeekly().materialPaid()
+            && WeeklyTasks.view(second).points() == 0, "Menu submission was not single-use and private");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void reload(ServerLevel level) throws Exception {
+        var server = level.getServer();
+        var factory = (SavedData.Factory<WeeklyTasks>) field(null, "FACTORY");
+        String key = "cir_daily_shop_weekly";
+        var data = server.overworld().getDataStorage();
+        var before = data.get(factory, key).save(new CompoundTag(), level.registryAccess());
+        data.save();
+        net.neoforged.neoforge.common.IOUtilities.waitUntilIOWorkerComplete();
+        var folder = server.getWorldPath(LevelResource.ROOT).resolve("data");
+        var disk = new DimensionDataStorage(folder.toFile(), server.getFixerUpper(), level.registryAccess());
+        var loaded = disk.get(factory, key);
+        check(loaded != null && ((Map<?, ?>) field(field(loaded, "sessions"), "queue")).isEmpty(), "Weekly save missing or kept sessions");
+        var after = loaded.save(new CompoundTag(), level.registryAccess());
+        var players = before.getList("Players", 10);
+        var rows = after.getList("Players", 10);
+        check(after.getLong("Week") == before.getLong("Week") && !players.isEmpty() && players.size() == rows.size()
+            && rows.containsAll(players), "Weekly ledger changed on reload");
+    }
+
+    static void run(ServerLevel level) throws Exception {
+        calendar();
+        allSeven(level);
+        ingredients(level);
+        ActiveTimeTests.run(level);
+        menu(level);
+        reload(level);
+        System.out.println("[CIR test] Katheryne per-viewer snapshots, actions and disk reload passed");
+    }
+}

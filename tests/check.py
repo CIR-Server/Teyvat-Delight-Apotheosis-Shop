@@ -73,7 +73,8 @@ with tempfile.TemporaryDirectory() as td:
     dump(tmp/"stock.json",stock)
     stock["offers"][:3] = json.loads(read(app/"tests/cir-offers.json"))
     dump(tmp/"configured.json",stock)
-    files = sorted(code.glob("*.java"))+[code/"mixin"/f for f in ["GemIngredientMixin.java","GemStackMixin.java"]]
+    files = [code / f for f in ("DailyShop.java", "GemCatalog.java", "GemPurityTags.java", "ShopDefaults.java",
+                               "TraderOffers.java", "mixin/GemIngredientMixin.java", "mixin/GemStackMixin.java")]
     java = read(app/"tests/Harness.java.in")+"\n"+"\n".join(flatten(p) for p in files)
     (tmp/"Harness.java").write_text(java,encoding="utf-8")
     subprocess.run([jdk("javac"), "-proc:none", "-encoding","UTF-8","--release","21","-classpath",

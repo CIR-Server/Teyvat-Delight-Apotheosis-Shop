@@ -1,0 +1,36 @@
+{
+  "enabled": true,
+  "order": 203,
+  "title": "commission.cir_daily_shop.singularity.title",
+  "description": "commission.cir_daily_shop.singularity.description",
+  "icon": "ae2:singularity",
+  "weight": 1,
+  "repeatable": true,
+  "important": false,
+  "urgent": false,
+  "conditions": [
+    {
+      "type": "mod_loaded",
+      "id": "ae2"
+    }
+  ],
+  "completionAdvancements": [],
+  "reward": {
+    "items": [
+      {
+        "item": "teyvatdelight:primogem",
+        "count": 10
+      }
+    ],
+    "random": []
+  },
+  "targets": [
+    {
+      "type": "item",
+      "source": "ae2:singularity",
+      "drawCount": 1,
+      "count": 10,
+      "repeat": false
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "enabled": true,
+  "order": 200,
+  "title": "commission.cir_daily_shop.ice.title",
+  "description": "commission.cir_daily_shop.ice.description",
+  "icon": "minecraft:packed_ice",
+  "weight": 1,
+  "repeatable": true,
+  "important": false,
+  "urgent": false,
+  "conditions": [],
+  "completionAdvancements": [],
+  "reward": "",
+  "targets": [
+    {
+      "type": "event",
+      "source": "cir_daily_shop:ice_damage",
+      "drawCount": 1,
+      "count": 50,
+      "repeat": false
+    }
+  ]
+}

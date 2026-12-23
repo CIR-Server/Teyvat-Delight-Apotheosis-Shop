@@ -47,7 +47,7 @@ class Apoth {static class Items {static final GemItem GEM=new GemItem();}static 
 class Items {static final Item EMERALD=new Item("minecraft:emerald");}
 class BuiltInRegistries {
  static final BuiltInRegistries ITEM=new BuiltInRegistries();
- final Set<String> present=new HashSet<>(List.of("teyvatdelight:mora"));
+ final Set<String> present=new HashSet<>(List.of("teyvatdelight:mora","teyvatdelight:primogem"));
  boolean containsKey(ResourceLocation id){return present.contains(id.toString());}
  Optional<Item> getOptional(ResourceLocation key){return containsKey(key)?Optional.of(new Item(key.toString())):Optional.empty();}
  ResourceLocation getKey(Item i){return ResourceLocation.parse(i.id);}
@@ -103,6 +103,8 @@ class WanderingTrader extends ServerPlayer {
  MerchantOffers getOffers(){return offers;}
 }
 
+interface IEventBus {}
+class WeeklyStats {static void register(IEventBus bus){}}
 class Harness {
  static JsonObject load(String path) throws Exception {return JsonParser.parseString(Files.readString(Path.of(path))).getAsJsonObject();}
  static TagKey<Item> tag(String id){return TagKey.create(Registries.ITEM,ResourceLocation.parse(id));}
@@ -116,10 +118,11 @@ class Harness {
   }
   int checks=0,variants=0;
   JsonObject manifest=load(args[1]);
+  assert manifest.size()==Purity.values().length;
   for(Purity p:Purity.values()) {
    Set<String> fallback=new TreeSet<>();
    GemCatalog.forEach(p,id->fallback.add(id.toString()));
-   JsonArray expected=manifest.getAsJsonArray("#apothgem/"+p.getSerializedName());
+   JsonArray expected=manifest.getAsJsonArray("#apoth:gem/"+p.getSerializedName());
    assert expected.size()==fallback.size();
    expected.forEach(v->{assert fallback.contains(v.getAsString());});
   }
@@ -129,16 +132,26 @@ class Harness {
    List<TagKey<Item>> keys=stack.getTags().toList();
    assert keys.size()==2 && keys.get(0).equals(tag("c:gems"));
    String saved=keys.get(1).location().toString();
-   assert saved.equals("minecraft:apothgem/"+p.getSerializedName());
+   assert saved.equals("apoth:gem/"+p.getSerializedName());
    TagKey<Item> restored=tag(saved);
+   TagKey<Item> legacy=tag("minecraft:apothgem/"+p.getSerializedName());
    assert stack.is(restored);
+   assert stack.is(legacy) && !keys.contains(legacy);
+   assert GemPurityTags.canonical(legacy).equals(restored);
+   assert GemPurityTags.canonical(restored).equals(restored);
+   assert stack.cir$listGemPurity(Stream.of(tag("c:gems"),legacy,restored,tag("apoth:gem/cracked"))).toList().equals(keys);
    for(Purity filter:Purity.values()){
-    TagKey<Item> f=tag("apothgem/"+filter.getSerializedName());
+    TagKey<Item> f=tag("apoth:gem/"+filter.getSerializedName());
     Ingredient ingredient=Ingredient.fromValues(Stream.of(new Ingredient.TagValue(f)));
+    Ingredient oldIngredient=Ingredient.fromValues(Stream.of(new Ingredient.TagValue(tag("apothgem/"+filter.getSerializedName()))));
     assert stack.is(f)==(p==filter);
     assert ingredient.test.test(stack)==(p==filter);
+    assert oldIngredient.test.test(stack)==(p==filter);
     assert !new ItemStack(Items.EMERALD).is(f);
     assert !new ItemStack(Apoth.Items.GEM).is(f);
+    assert !stack.is(tag("external:gem/"+filter.getSerializedName()));
+    assert !stack.is(tag("minecraft:gem/"+filter.getSerializedName()));
+    assert !stack.is(tag("apoth:apothgem/"+filter.getSerializedName()));
     assert !stack.is(tag("external:apothgem/"+filter.getSerializedName()));
     checks++;
    }
@@ -147,17 +160,32 @@ class Harness {
     ItemStack candidate=other.toStack(otherP);
     assert candidate.is(restored)==(p==otherP);
     assert !candidate.is(restored)==(p!=otherP);
+    assert candidate.is(legacy)==(p==otherP);
    }
   }
   assert variants==115;
   ItemStack bad=new ItemStack(Apoth.Items.GEM);bad.purity=Purity.FLAWED;bad.gem=GemRegistry.INSTANCE.holder(ResourceLocation.parse("apotheosis:the_end/endersurge"));
-  assert !bad.is(tag("apothgem/flawed")) && bad.getTags().count()==1;
-  System.out.println("Create tag simulation: "+variants+" legal stacks, "+(variants*variants)+" stored tag comparisons, "+checks+" ingredient pairs");
-  WanderingTrader trader=new WanderingTrader();int mora=0,gemTotal=0,both=0;
+  assert !bad.is(tag("apoth:gem/flawed")) && !bad.is(tag("apothgem/flawed")) && bad.getTags().count()==1;
+  assert !GemPurityTags.supported(tag("apoth:gem/perfect/extra"));
+  for (String key : List.of("external:apothgem/perfect","minecraft:apothgem/custom","minecraft:apothgem/perfect/extra","c:gems")) {
+   TagKey<Item> untouched=tag(key);
+   assert GemPurityTags.canonical(untouched)==untouched;
+  }
+  assert GemPurityTags.matches(bad,tag("other:gem/perfect"),true);
+  System.out.println("Create tag simulation: "+variants+" legal stacks, "+(variants*variants)+" stored tag comparisons and "+checks+" ingredient pairs for each of the current and legacy IDs");
+  WanderingTrader trader=new WanderingTrader();int mora=0,gemTotal=0,both=0,primogems=0,allThree=0;
+  MerchantOffer bucket=new MerchantOffer(new ItemCost(Items.EMERALD,5),new ItemStack(new Item("minecraft:pufferfish_bucket")),4,0,.05F);
   int[][] stats=new int[2][2];Set<String> types=new HashSet<>();
   int trials=500000;
   for(int i=0;i<trials;i++){
+   MerchantOffer rare=TraderOffers.rollPrimogem(bucket,trader.getRandom());
+   if(rare!=bucket){
+    primogems++;
+    assert rare.product().item.id.equals("teyvatdelight:primogem") && rare.product().count==1;
+    assert rare.cost().item()==Items.EMERALD && rare.cost().count()==32 && rare.uses()==5 && rare.multiplier()==0;
+   }
    trader.offers.clear();TraderOffers.append(trader);assert trader.offers.size()<=2;
+   if(rare!=bucket && trader.offers.size()==2) allThree++;
    if(trader.offers.size()==2)both++;
    for(MerchantOffer offer:trader.offers){
     assert offer.cost().item()==Items.EMERALD && offer.product().count==1 && offer.multiplier()==0;
@@ -173,7 +201,10 @@ class Harness {
   assert types.size()==22 && types.contains("apotheosis:the_end/mageslayer") && !types.contains("apotheosis:the_end/endersurge");
   assert Math.abs(mora-50000)<1200&&Math.abs(gemTotal-50000)<1200&&Math.abs(both-5000)<350;
   for(int[] row:stats)for(int x:row)assert Math.abs(x-12500)<550;
-  System.out.println("Mock traders "+trials+" mora="+mora+" gem="+gemTotal+" both="+both+" flawed / normal [home,away] "+Arrays.deepToString(stats));
+  assert Math.abs(primogems-50000)<1200 && Math.abs(allThree-500)<100;
+  BuiltInRegistries.ITEM.present.remove("teyvatdelight:primogem");
+  for(int i=0;i<500;i++) assert TraderOffers.rollPrimogem(bucket,trader.getRandom())==bucket;
+  System.out.println("Mock traders "+trials+" primogems="+primogems+" allThree="+allThree+" mora="+mora+" gem="+gemTotal+" both="+both+" flawed / normal [home,away] "+Arrays.deepToString(stats));
   JsonObject vanilla=load(args[2]), configured=load(args[3]);
   for(int mask=0;mask<4;mask++){
    Set<String> items=BuiltInRegistries.ITEM.present;items.clear();

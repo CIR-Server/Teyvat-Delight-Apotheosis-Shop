@@ -1,5 +1,5 @@
 {
-  "#apothgem/cracked": [
+  "#apoth:gem/cracked": [
     "apotheosis:core/ballast",
     "apotheosis:core/brawlers",
     "apotheosis:core/breach",
@@ -14,7 +14,7 @@
     "apotheosis:core/tyrannical",
     "apotheosis:core/warlord"
   ],
-  "#apothgem/chipped": [
+  "#apoth:gem/chipped": [
     "apotheosis:core/ballast",
     "apotheosis:core/brawlers",
     "apotheosis:core/breach",
@@ -29,7 +29,7 @@
     "apotheosis:core/tyrannical",
     "apotheosis:core/warlord"
   ],
-  "#apothgem/flawed": [
+  "#apoth:gem/flawed": [
     "apotheosis:core/ballast",
     "apotheosis:core/brawlers",
     "apotheosis:core/breach",
@@ -52,7 +52,7 @@
     "apotheosis:twilight/forest",
     "apotheosis:twilight/queen"
   ],
-  "#apothgem/normal": [
+  "#apoth:gem/normal": [
     "apotheosis:core/ballast",
     "apotheosis:core/brawlers",
     "apotheosis:core/breach",
@@ -76,7 +76,7 @@
     "apotheosis:twilight/forest",
     "apotheosis:twilight/queen"
   ],
-  "#apothgem/flawless": [
+  "#apoth:gem/flawless": [
     "apotheosis:core/ballast",
     "apotheosis:core/brawlers",
     "apotheosis:core/breach",
@@ -101,7 +101,7 @@
     "apotheosis:twilight/forest",
     "apotheosis:twilight/queen"
   ],
-  "#apothgem/perfect": [
+  "#apoth:gem/perfect": [
     "apotheosis:core/ballast",
     "apotheosis:core/brawlers",
     "apotheosis:core/breach",

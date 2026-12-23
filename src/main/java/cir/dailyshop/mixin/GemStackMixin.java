@@ -17,12 +17,13 @@ public abstract class GemStackMixin {
         ItemStack stack = (ItemStack) (Object) this;
         if (!(stack.getItem() instanceof GemItem)) return original;
         TagKey<Item> tag = GemPurityTags.tagOf(stack);
-        return tag == null ? original : Stream.concat(original, Stream.of(tag));
+        // Static datapack entries cannot distinguish purities. List only the stack's canonical key.
+        Stream<TagKey<Item>> other = original.filter(key -> !GemPurityTags.supported(key));
+        return tag == null ? other : Stream.concat(other, Stream.of(tag));
     }
 
     @ModifyReturnValue(method = "is(Lnet/minecraft/tags/TagKey;)Z", at = @At("RETURN"))
     private boolean cir$testGemPurity(boolean original, TagKey<Item> key) {
-        if (!key.location().getPath().startsWith(GemPurityTags.PREFIX)) return original;
         return GemPurityTags.matches((ItemStack) (Object) this, key, original);
     }
 }

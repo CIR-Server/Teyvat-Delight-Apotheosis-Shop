@@ -5,12 +5,12 @@ issueTrackerURL="https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/is
 
 [[mods]]
 modId="cir_daily_shop"
-version="1.1.0"
+version="1.2.0-beta.1"
 displayName="提瓦特乐事-神化商店"
 authors="Real_Infinistar"
 logoFile="shop-cover.png"
 displayURL="https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop"
-description="Teyvat Delight - Apotheosis Shop. Daily gem and gear offers, wandering trader deals, and gem purity filters for Create."
+description="Teyvat Delight - Apotheosis Shop. Daily commissions, weekly missions, active playtime and merchant trades, with optional Create, AE2, ExtendedAE and ExtendedAE Plus integrations."
 
 [[mixins]]
 config="cir_daily_shop.mixins.json"
@@ -41,4 +41,32 @@ modId="apotheosis"
 type="required"
 versionRange="[8.9.0,9)"
 ordering="AFTER"
+side="BOTH"
+
+[[dependencies.cir_daily_shop]]
+modId="create"
+type="optional"
+versionRange="[0,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.cir_daily_shop]]
+modId="ae2"
+type="optional"
+versionRange="[0,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.cir_daily_shop]]
+modId="extendedae"
+type="optional"
+versionRange="[0,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.cir_daily_shop]]
+modId="extendedae_plus"
+type="optional"
+versionRange="[0,)"
+ordering="NONE"
 side="BOTH"

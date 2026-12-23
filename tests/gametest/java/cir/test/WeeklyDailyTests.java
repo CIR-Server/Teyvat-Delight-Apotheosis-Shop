@@ -1,0 +1,169 @@
+package cir.test;
+
+import cir.dailyshop.WeeklyTasks;
+import com.guoche.teyvatdelight.entity.katheryne.CommissionBook;
+import com.guoche.teyvatdelight.entity.katheryne.KatheryneData;
+import com.guoche.teyvatdelight.entity.katheryne.ShopDefinitions;
+import com.mojang.authlib.GameProfile;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.PlayerList;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.common.util.FakePlayer;
+
+final class WeeklyDailyTests {
+    private static void check(boolean ok, String message) {
+        if (!ok) throw new IllegalStateException(message);
+    }
+
+    private static void progress(ServerPlayer player, int claims) {
+        var view = WeeklyTasks.view(player);
+        check(view.bonusClaims() == claims && view.points() == (claims == 5 ? 3 : 0),
+            "Wrong weekly milestone progress for " + player.getGameProfile().getName()
+                + ": " + view.bonusClaims() + " claims, " + view.points() + " points");
+    }
+
+    // Keep the actual assignments, settlement, milestone rewards and player storage. Only simplify the goals.
+    private static void settleRound(KatheryneData data, ServerPlayer player, int round) {
+        var book = data.commissions;
+        var state = data.commissionState(player);
+        int pending = state.pending.size();
+        int claimed = WeeklyTasks.view(player).bonusClaims();
+        if (round > 0) book.refresh(player, state);
+        var daily = state.quests.stream().filter(q -> !q.done && !q.important && !q.urgent).toList();
+        check(daily.size() == 4 && state.milestoneEvery == 4, "Expected four ordinary commissions");
+        String event = "cir_daily_shop:test_weekly_" + round;
+        for (var q : daily) {
+            q.objectives = List.of(new CommissionBook.Objective("event", event, 1, 0));
+            q.rewards = List.of();
+            q.completionAdvancements = List.of();
+        }
+        book.advance(player, "event", event, 1);
+        check(daily.stream().allMatch(CommissionBook.Instance::ready), "Daily goals not ready");
+        progress(player, claimed);
+        for (var q : daily) {
+            check(book.claimCommission(player, state, q.id).isEmpty(), "Individual settlement failed");
+            progress(player, claimed);
+        }
+        check(state.pending.size() == pending + 1 && state.remainder == 0, "Wrong milestone queue");
+        check(!book.claimCommission(player, state, daily.getFirst().id).isEmpty(), "Duplicate settlement");
+    }
+
+    private static void checkShop(KatheryneData data, ServerPlayer first, ServerPlayer second) {
+        var stores = data.stores;
+        var shop = ShopDefinitions.get("daily_shop");
+        check(shop != null, "Daily shop missing");
+        var offer = shop.offer("cir_apotheosis_gem");
+        check(offer != null && offer.limit() == 2, "Daily gem offer missing");
+        var primogem = BuiltInRegistries.ITEM.get(ResourceLocation.parse("teyvatdelight:primogem"));
+        var mora = BuiltInRegistries.ITEM.get(ResourceLocation.parse("teyvatdelight:mora"));
+        var gem = BuiltInRegistries.ITEM.get(ResourceLocation.parse("apotheosis:gem"));
+        var firstRoll = stores.products(first, shop, offer).getFirst().icon();
+        var secondRoll = stores.products(second, shop, offer).getFirst().icon();
+        check(firstRoll.is(gem) && secondRoll.is(gem), "Daily shop did not generate gems");
+        first.getInventory().add(new ItemStack(mora, 10));
+        check(stores.buy(first, shop, offer).isEmpty(), "Daily gem purchase failed");
+        check(first.getInventory().countItem(primogem) == 48 && first.getInventory().countItem(mora) == 0
+            && first.getInventory().countItem(gem) == 1, "Daily purchase charged wrong amount");
+        check(stores.remaining(first, shop, offer) == 1 && stores.remaining(second, shop, offer) == 2
+            && stores.tradeCount(first, shop.id()) == 1 && stores.tradeCount(second, shop.id()) == 0,
+            "Daily purchase leaked across player UUIDs");
+        check(ItemStack.matches(firstRoll, stores.products(first, shop, offer).getFirst().icon())
+            && ItemStack.matches(secondRoll, stores.products(second, shop, offer).getFirst().icon()),
+            "Daily offers rerolled after purchase");
+        check(!stores.buy(second, shop, offer).isEmpty() && stores.remaining(second, shop, offer) == 2
+            && second.getInventory().countItem(primogem) == 10 && second.getInventory().countItem(gem) == 0,
+            "Failed purchase changed another player's inventory or stock");
+    }
+
+    private static void regularShop(ServerLevel level) {
+        var buyer = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "regular-shop"));
+        var other = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "other-shop"));
+        var stores = KatheryneData.get(level.getServer()).stores;
+        var shop = ShopDefinitions.get("shop");
+        var daily = ShopDefinitions.get("daily_shop");
+        var mora = BuiltInRegistries.ITEM.get(ResourceLocation.parse("teyvatdelight:mora"));
+        int found = 0;
+        for (var entry : Map.of("ae2:certus_quartz_crystal", 8, "ae2:fluix_crystal", 4,
+                "extendedae:entro_crystal", 4, "extendedae_plus:lattra_crystal", 2,
+                "create:rose_quartz", 4, "create:andesite_alloy", 8).entrySet()) {
+            var id = ResourceLocation.parse(entry.getKey());
+            var offer = shop.offer(entry.getKey());
+            check(daily.offer(entry.getKey()) == null, "Material in daily shop " + id);
+            boolean installed = net.neoforged.fml.ModList.get().isLoaded(id.getNamespace());
+            check(installed == (offer != null), "Optional offer mismatch " + id);
+            if (!installed) continue;
+            found++;
+            var product = BuiltInRegistries.ITEM.get(id);
+            check(shop.offers().stream().filter(o -> o.id().equals(entry.getKey())).count() == 1, "Duplicate " + id);
+            check(!stores.buy(buyer, shop, offer).isEmpty(), "Free purchase " + id);
+            int price = entry.getKey().startsWith("extendedae") ? 2 : 1;
+            if (price == 2) {
+                buyer.getInventory().add(new ItemStack(mora, 1));
+                check(!stores.buy(buyer, shop, offer).isEmpty() && buyer.getInventory().countItem(mora) == 1,
+                    "Accepted short payment " + id);
+                buyer.getInventory().clearContent();
+            }
+            buyer.getInventory().add(new ItemStack(mora, price * 10 + 1));
+            for (int i = 0; i < 10; i++) check(stores.buy(buyer, shop, offer).isEmpty(), "Buy failed " + id);
+            check(!stores.buy(buyer, shop, offer).isEmpty() && buyer.getInventory().countItem(mora) == 1
+                && buyer.getInventory().countItem(product) == entry.getValue() * 10
+                && stores.remaining(other, shop, offer) == 10, "Mora, quantity or quota " + id);
+            buyer.getInventory().clearContent();
+        }
+        System.out.println("[CIR test] Regular shop, 1/2 Mora batches, per-player limits, optional offers=" + found);
+    }
+
+    static void run(ServerLevel level) throws Exception {
+        regularShop(level);
+        var first = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "weekly-first"));
+        var second = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "weekly-second"));
+        var field = PlayerList.class.getDeclaredField("playersByUUID");
+        field.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        var online = (Map<UUID, ServerPlayer>) field.get(level.getServer().getPlayerList());
+        online.put(first.getUUID(), first);
+        online.put(second.getUUID(), second);
+        try {
+            var data = KatheryneData.get(level.getServer());
+            var a = data.commissionState(first);
+            var b = data.commissionState(second);
+            var book = data.commissions;
+            var primogem = BuiltInRegistries.ITEM.get(ResourceLocation.parse("teyvatdelight:primogem"));
+            check(a != b && !book.claim(first, a).isEmpty(), "Shared state or empty reward claimed");
+            progress(first, 0);
+            for (int i = 0; i < 5; i++) settleRound(data, first, i);
+            check(a.totalCompleted == 20 && b.totalCompleted == 0 && b.pending.isEmpty(), "Commissions shared");
+            check(first.getInventory().countItem(primogem) == 0, "Milestone paid before top-bar claim");
+            settleRound(data, second, 0);
+            check(book.claim(second, b).isEmpty() && !book.claim(second, b).isEmpty(), "Duplicate top-bar claim");
+            progress(second, 1);
+            progress(first, 0);
+            // The same player can collect multiple pending bonuses in the same game tick.
+            for (int n = 1; n <= 5; n++) {
+                check(book.claim(first, a).isEmpty(), "Milestone claim " + n + " failed");
+                int expected = n * 10 + (n == 5 ? 30 : 0);
+                check(a.pending.size() == 5 - n && first.getInventory().countItem(primogem) == expected,
+                    "Wrong milestone payment or queue length");
+                progress(first, n);
+            }
+            check(!book.claim(first, a).isEmpty(), "Empty milestone queue paid twice");
+            checkShop(data, first, second);
+            // The sixth claim still grants its normal 10 Primogems, but never another three-point payout.
+            settleRound(data, first, 5);
+            check(book.claim(first, a).isEmpty() && first.getInventory().countItem(primogem) == 58,
+                "Subsequent top-bar claim repeated or lost a reward");
+            progress(first, 5);
+            progress(second, 1);
+            System.out.println("[CIR test] Five same-day claims paid 50 + 30 once, sixth paid 10, isolated commissions and gem stock passed");
+        } finally {
+            online.remove(first.getUUID());
+            online.remove(second.getUUID());
+        }
+    }
+}

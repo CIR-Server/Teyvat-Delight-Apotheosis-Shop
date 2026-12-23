@@ -23,6 +23,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.item.Tiers;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -37,6 +38,10 @@ public final class DailyShop {
     private static final List<ResourceLocation> DIAMOND_RARITIES = List.of(
         ResourceLocation.parse("apotheosis:common"), ResourceLocation.parse("apotheosis:uncommon"),
         ResourceLocation.parse("apotheosis:rare"), ResourceLocation.parse("apotheosis:epic"));
+
+    public DailyShop(IEventBus bus) {
+        WeeklyStats.register(bus);
+    }
 
     public static List<ItemStack> finish(List<ItemStack> rolled, ServerPlayer player, String id) {
         if (!id.equals("cir_apotheosis_gem") && !id.equals("cir_mythic_gear")

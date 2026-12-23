@@ -1,0 +1,31 @@
+{
+  "enabled": true,
+  "order": 202,
+  "title": "commission.cir_daily_shop.alchemy.title",
+  "description": "commission.cir_daily_shop.alchemy.description",
+  "icon": "minecraft:gold_ingot",
+  "weight": 1,
+  "repeatable": true,
+  "important": false,
+  "urgent": false,
+  "conditions": [],
+  "completionAdvancements": [],
+  "reward": {
+    "items": [
+      {
+        "item": "teyvatdelight:primogem",
+        "count": 10
+      }
+    ],
+    "random": []
+  },
+  "targets": [
+    {
+      "type": "item",
+      "source": "minecraft:gold_ingot",
+      "drawCount": 1,
+      "count": 64,
+      "repeat": false
+    }
+  ]
+}
