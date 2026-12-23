@@ -1,187 +1,311 @@
-# 提瓦特乐事-神化商店
+# Teyvat Delight – Apotheosis Shop / 提瓦特乐事-神化商店
 
-**Teyvat Delight – Apotheosis Shop** brings Apotheosis gems and affix gear to Katheryne's daily shop. Wandering traders can sell Mora and gems, and Create attribute filters can sort gems by purity.
+[English](#english) · [简体中文](#简体中文) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/teyvat-delight-apotheosis-shop) · [Changelog / 更新日志](CHANGELOG.md) · [Issues / 问题反馈](https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/issues)
 
-在凯瑟琳的每日商店购买神化宝石和词缀装备。流浪商人也可能出售摩拉和宝石，并支持使用机械动力的属性过滤器按纯度分拣宝石。
+<p align="center"><img src="src/main/resources/shop-cover.png" width="300" alt="Teyvat Delight – Apotheosis Shop / 提瓦特乐事·神化商店"></p>
 
-<p align="center"><img src="src/main/resources/shop-cover.png" width="420" alt="提瓦特乐事-神化商店"></p>
+Earn Primogems and Mora through Katheryne’s commissions and weekly missions. Spend them on Apotheosis gems, Mythic gear, and materials for your next machine.
 
-[Download / 下载](https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/releases/latest) · [Changelog / 更新日志](CHANGELOG.md) · [Gem list / 逐项宝石清单](gem-tags.json)
+在凯瑟琳处接取每日委托和每周任务，赚取原石与摩拉，换购神化宝石、金色词缀装备和自动化所需的材料。
 
-## Installation / 安装
+**[1.2.0-beta.1](https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/releases/tag/v1.2.0-beta.1)** · [1.1.0 stable / 正式版](https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/releases/tag/v1.1.0)
 
-Minecraft 1.21.1, Java 21, NeoForge 21.1.267+ in the 21.1 series, **Teyvat Delight 1.2.1** and **Apotheosis 8.9.0** with their dependencies. Create, Applied Energistics 2 (AE2), ExtendedAE, ExtendedAE Plus and KubeJS are optional. Keep only one `cir_daily_shop` JAR. Install the same add-on version on the server and clients for Katheryne’s weekly tab and Create’s gem filters. Restart after installation.
+## English
 
-需要 Minecraft 1.21.1、Java 21、NeoForge 21.1.267 及以上的 21.1 系列版本、提瓦特乐事 1.2.1、神化 8.9.0 及各自的前置。机械动力、应用能源 2（AE2）、ExtendedAE、ExtendedAE Plus 和 KubeJS 均为可选联动。旧版 CIR Daily Shop 沿用相同模组 ID，请只保留一个版本。多人游戏由服务端生成交易。使用每周任务页或机械动力宝石过滤器时，客户端也要安装与服务端相同版本的附属，安装后重启。
+[Installation](#installation) · [Daily commissions](#daily-commissions) · [Weekly missions](#weekly-missions) · [Shops](#shops) · [Traders](#traders) · [Gem filters](#gem-filters) · [Server tools](#server-tools)
 
-## Regular shop / 常规商店
+This guide covers **1.2.0-beta.1**. If you played 1.1.0, talk to Katheryne and open **Weekly Missions** next to **Daily Commissions**. Two players can visit the same Katheryne and see different requests and daily offers. Purchases and progress are tracked separately for each player.
 
-Katheryne sells these materials for Mora in the regular shop. Each player can buy ten batches of each item per shop day. Only registered items appear. Existing offers are preserved.
+### Installation
 
-凯瑟琳的常规商店使用摩拉出售以下材料。每人每种商品每天限购 10 份。仅在对应物品已注册时上架，保留整合包已有的同类商品。
+| Required | Version |
+| --- | --- |
+| Minecraft Java Edition | 1.21.1 with Java 21 |
+| NeoForge | 21.1.267 or later in the 21.1 series |
+| [Teyvat’s Delight](https://www.curseforge.com/minecraft/mc-mods/teyvats-delight/files/10050362) | 1.2.1 only, with Farmer’s Delight 1.3.2+ |
+| [Apotheosis](https://www.curseforge.com/minecraft/mc-mods/apotheosis) | 8.9.0 or later in the 8.x series, with its dependencies |
 
-| Optional mod / 可选模组 | Item / 商品 | Per purchase / 每份数量 | Mora / 摩拉 |
-| --- | --- | ---: | ---: |
-| AE2 | Certus Quartz Crystal / 赛特斯石英水晶 | 8 | 1 |
-| AE2 | Fluix Crystal / 福鲁伊克斯水晶 | 4 | 1 |
-| Create | Rose Quartz / 玫瑰石英 | 4 | 1 |
-| Create | Andesite Alloy / 安山合金 | 8 | 1 |
-| ExtendedAE | Entro Crystal / 恩特罗水晶 | 4 | 2 |
-| ExtendedAE Plus | Lattra Crystal / 莱卓罗水晶 | 2 | 2 |
+Install the same add-on version on the server and clients, then restart. Keep only one `cir_daily_shop` JAR, including when upgrading from CIR Daily Shop. The weekly interface and Create filters use client-side resources. English, Simplified Chinese, and Traditional Chinese are included.
 
-## Daily shop / 每日商店
+**Optional integrations** include Create, Applied Energistics 2 (AE2), ExtendedAE, ExtendedAE Plus, and KubeJS. You can play without any of them.
 
-| Offer / 商品 | Price / 售价 | Daily limit / 每日限购次数 |
-| --- | --- | --- |
-| Random normal or flawless gem / 随机普通或无瑕宝石 ×1 | 32 Primogems + 10 Mora / 32 原石 + 10 摩拉 | 2 |
-| Mythic affix gear, excluding netherite / 金色神化装备，排除下界合金 | 16 Primogems / 16 原石 | 1 |
-| Eternal Certus Gem ×1 or Redstone Reinforcement Gem ×16 / 永恒赛特斯宝石 ×1 或红石强化石 ×16 | 16 Primogems + 10 Mora / 16 原石 + 10 摩拉 | 2 |
+### Daily commissions
 
-The add-on recognizes Teyvat Delight's stock gold, iron and diamond pools and CIR's configured daily offers. It adjusts the in-memory shop during loading. Custom shops and the remaining offers stay intact. A gem type with a minimum purity above cracked has double weight. The original shop stores each player's roll and purchase count, so reopening the menu does not reroll stock.
+Up to six new repeatable objectives join the random pool. With the default settings, Katheryne offers up to **four ordinary commissions per refresh**. Complete four and claim **10 extra Primogems** from the bar at the top. Daily commissions follow the in-game schedule set by Teyvat’s Delight. Turn in deliveries through Katheryne’s commission menu.
 
-模组加载时识别提瓦特乐事原有的金、铁、钻石商品池和 CIR 已配置的每日商品，不覆写配置文件。其余商品和其他商店保持原样。最低纯度高于碎裂的宝石种类有双倍权重。商品和购买次数沿用提瓦特乐事的玩家存档，反复打开界面不会重新抽取。
+| Objective | Requirement | Primogems |
+| --- | --- | ---: |
+| Deal 50 Cryo damage | Damage must be credited to you | 3 by default |
+| Deal 50 Pyro damage | Only the fire portion counts | 3 by default |
+| Submit 64 gold ingots | Deliver the full stack at once | 10 |
+| Submit 1 Enchanted Book | Exactly one vanilla enchantment, any level | 3 |
+| Submit 10 Singularities | AE2 installed, `ae2:singularity` only | 10 |
+| Submit 8 Precision Mechanisms | Create installed, finished items only | 10 |
 
-**Without both CIR materials**, the third slot offers one diamond weapon, tool or armor piece with random Apotheosis affixes. Common, uncommon, rare and epic have equal probability. Price and purchase limit remain unchanged.
+Only elemental damage credited to you counts, after damage reduction. A flaming arrow earns progress for the burn alone. Apotheosis cold and fire damage, Fire Aspect, Flame, and supported frost and burn effects from Twilight Forest and Cataclysm qualify. Fractional damage carries over within the commission.
 
-**任一种材料缺失时**，第三栏改为随机钻石装备，普通、罕见、稀有、史诗四档等概率，最高紫色，价格和限购次数不变。两个物品 ID 为 `kubejs:eternal_certus_gem` 和 `kubejs:redstone_reinforce_gem`。
+<details>
+<summary>Why do I still see one commission or a 6-Primogem bonus?</summary>
 
-## Daily commissions / 每日委托
+The add-on changes the stock combination of one commission and four slots to four commissions. It raises the standard six-Primogem reward every four completions to ten. Custom settings can change these values. A bonus already saved keeps its value until the next cycle. The add-on applies these changes in memory and leaves the parent mod’s files untouched.
 
-Four repeatable commissions join Katheryne’s ordinary random pool. Applied Energistics 2 (AE2) and Create each unlock one more independently. Both damage commissions use the configured ordinary reward, normally 3 Primogems. The add-on provides their descriptions and progress labels in Simplified Chinese, Traditional Chinese and English. Install matching client resources for the localized text.
+</details>
 
-凯瑟琳的普通随机池新增四项可重复委托。应用能源 2（AE2）和机械动力各自解锁一项额外委托。冰、火委托沿用普通奖励，默认各 3 原石。任务名称、简介和目标支持简体中文、繁体中文及英文，客户端需要相应的语言资源。
+### Weekly missions
 
-| Commission / 委托 | Objective / 目标 | Reward / 奖励 |
-| --- | --- | --- |
-| Frost at the Snowline / 雪线上的霜痕 | Deal 50 Cryo damage / 累计造成 50 点冰元素伤害 | Ordinary / 普通奖励 |
-| The Outrider’s Fire Drill / 侦察骑士的火力演示 | Deal 50 Pyro damage / 累计造成 50 点火元素伤害 | Ordinary / 普通奖励 |
-| It Takes Gold to Make Gold? / 炼金术也要先有金？ | Submit 64 gold ingots together / 一次提交 64 个金锭 | 10 Primogems / 10 原石 |
-| When Will the Foul Return? / 「极恶骑」的归期 | AE2 only. Submit 10 Singularities (`ae2:singularity`) / 仅限安装 AE2 时，一次提交 10 个普通奇点 | 10 Primogems / 10 原石 |
-| Can a Mechanical Arm Waltz? / 动力臂也会跳舞吗？ | Create only. Submit 8 finished Precision Mechanisms / 仅限安装机械动力时，提交 8 个精密构件，半成品不计 | 10 Primogems / 10 原石 |
-| One Enchantment at a Time / 魔咒要一条条学 | Submit 1 Enchanted Book with exactly one vanilla enchantment / 提交 1 本仅含一条原版魔咒的附魔书 | 3 Primogems / 3 原石 |
+Earn **10 Primogems per point** as soon as you complete a mission. At **10 points**, claim your weekly bonus of **160 Primogems, 100 Mora, and 10 of one random Local Specialty**. The specialty comes from the daily shop pool. You can keep earning points after claiming. All seven missions add up to **17 points and 330 Primogems** including the weekly bonus, before daily rewards.
 
-The enchanted book must store one of the 42 vanilla enchantments in Minecraft 1.21.1. Its level does not matter. The preview and payment use the same item checks. Empty books, modded enchantments and books with multiple enchantments are excluded.
-
-附魔书只允许存储一条 Minecraft 1.21.1 原版魔咒，等级不限。预览与扣除使用相同的物品属性检查。空白书、含模组魔咒的书或含多条魔咒的书均无法提交。
-
-Elemental progress counts damage after mitigation. Fractions carry over within the same commission. A flaming arrow earns credit for the burn alone. Physical hits, generic magic and unowned environmental damage give no progress. Cataclysm and Twilight Forest remain optional.
-
-按减伤后的伤害累计，小数保留到本次委托结束。冰系包括神化冰霜附伤、可归属玩家的冻结和暮色霜冻伤害。火系包括神化火焰附伤、火焰附加和火矢引起的燃烧、灾变的深渊灼烧等。物理攻击、箭矢初伤、普通魔法及无主环境伤害均不计入。灾变和暮色森林均为可选联动。
-
-### Commission defaults / 委托默认设置
-
-The add-on adjusts stock Teyvat Delight settings in memory on server startup or reload. A daily count of 1 with a limit of 4 becomes 4. The standard 6-Primogem bonus every four settlements becomes 10. A saved bonus stays unchanged until the next cycle. Neither change writes to the parent mod’s files.
-
-启动或重载时，附属只在内存中调整提瓦特乐事的默认设置。每日发放 1 项、上限 4 项的组合会调整为每日 4 项。每结算 4 项额外奖励 6 原石的默认设置会调整为 10 原石，已保存的奖励从下一轮起更新。重要、紧急及待领奖记录仍按原逻辑处理。无需修改提瓦特乐事本体或配置文件。
-
-## Weekly missions / 每周任务
-
-Open **Weekly Missions** beside Daily Commissions. Each mission immediately pays **10 Primogems per point**. At **10 points**, claim **160 Primogems, 100 Mora and 10 of one random Local Specialty** once per week. Remaining missions still pay after you claim. All seven missions and the weekly bonus total 330 Primogems, excluding daily commissions.
-
-在凯瑟琳的「每日委托」旁选择「每周任务」。完成一项立即按**每分 10 原石**发放，已完成的任务会划线标记。累计 **10 分**后可额外领取 **160 原石、100 摩拉和同一种随机提瓦特特产 10 个**，每周一次。领取周奖后仍可继续做任务。七项全做共 17 分，加上周奖共得 330 原石，另计每日委托奖励。
-
-| Mission / 任务 | Points / 分数 | Instant Primogems / 即发原石 |
+| Goal | Points | Instant Primogems |
 | --- | ---: | ---: |
-| Claim the bonus at the top of Daily Commissions 5 times / 领取每日委托页顶部的全清奖励 5 次 | 3 | 30 |
-| Open a Farmer’s Delight Cooking Pot or collect food from it 10 times / 打开农夫乐事厨锅或从中取餐 10 次 | 1 | 10 |
-| Submit 16 of one weekly ingredient from Teyvat Delight (Salt, Pepper, Cheese, Sausage or Jam) / 提交本周指定的提瓦特乐事材料，盐、胡椒、奶酪、香肠或果酱五选一，数量 16 | 1 | 10 |
-| Submit 5 of this week’s requested wild specialty / 提交本周指定的野外特产 5 个 | 2 | 20 |
-| Defeat 5 Apotheosis invaders / 击败 5 名神化入侵者 | 2 | 20 |
-| Accumulate 2 active hours / 本周累计活跃 2 小时 | 3 | 30 |
-| Accumulate 6 active hours / 本周累计活跃 6 小时，含前 2 小时 | 5 | 50 |
+| Claim the top-bar daily commission bonus 5 times | 3 | 30 |
+| Open a Farmer’s Delight Cooking Pot or collect a meal from it 10 times | 1 | 10 |
+| Deliver 16 of this week’s ingredient from Teyvat’s Delight | 1 | 10 |
+| Deliver 5 of the requested wild Local Specialty | 2 | 20 |
+| Defeat 5 Apotheosis invaders | 2 | 20 |
+| Play actively for 2 hours | 3 | 30 |
+| Reach 6 active hours, including the first 2 | 5 | 50 |
 
-- The server uses Java’s local system time. Days turn over at 04:00 and progress resets on Monday at 04:00. Daily commissions keep their own in-game schedule. Every successful top-bar bonus claim counts, even on the same day.
-- The weekly reward uses the daily shop’s specialty pool. Each UUID keeps its own ingredient, requested specialty, prize and progress in the world’s `data/cir_daily_shop_weekly.dat`. Reopening the menu keeps these rolls. Instant rewards that cannot fit drop at your feet. A full weekly bundle requires enough inventory space and can be retried.
-- 按服务端 Java 读取的系统时区，每天凌晨 4 点切日，周一凌晨 4 点重置周进度。每日委托仍按本体的游戏时间刷新。只有成功领取上方的全清奖励才计数，同日领取多次也分别计入。
-- 周奖特产沿用每日商店的特产池和抽取方式。每名玩家的本周材料、指定特产、奖励及进度按 UUID 保存在世界的 `data/cir_daily_shop_weekly.dat`，重开界面不重抽。即时奖励放不下的部分会掉在脚边，周奖需要背包能装下全部物品，腾出空间后可重试。
+**One way to reach 10 points** is to claim five daily bonuses, defeat five invaders, deliver five specialties, and play actively for two hours. Multiple successful bonus claims on the same day count.
 
-### Active playtime / 活跃在线榜
+- **Reset** — Monday at 04:00 in the server’s system time zone. Your ingredient (Salt, Pepper, Cheese, Sausage, or Jam), requested specialty, and prize stay fixed for the week. Reopening the menu keeps your rolls.
+- **Active time** — Both milestones use real time. Spectators, fake players, and Carpet shadows are excluded. After ten minutes without movement or interaction, the clock pauses until you move or interact again.
+- **Inventory space** — Instant rewards that do not fit drop at your feet. The weekly bundle needs room for every item. Free up space and claim it again if necessary.
 
-Both weekly milestones share one real-time counter. The lifetime statistic continues past six hours and across weekly resets. Spectators, Carpet bots, shadows and NeoForge fake players are excluded. The clock pauses after 10 minutes without detected movement or interaction. Moving or interacting again resumes it. The server samples at most two players per tick, normally once per player every 20 ticks. Above 40 players, it rotates through the queue. Changing TPS affects sampling intervals only.
+### Shops
 
-两档任务共用同一个现实计时器。活跃榜按秒累计，超过六小时和跨周都继续记录。旁观模式、Carpet 假人及 `shadow`、NeoForge 假人不计时。连续 10 分钟未检测到位移或交互后暂停，再次活动时恢复。转动视角、聊天或挥空不会重置计时。每名玩家通常每 20 tick 采样一次，每 tick 最多 2 名，超过 40 人时按队列顺延。调速只改变采样间隔。
+**Daily Shop** replaces the first three default equipment pools. Your rolls and purchase limits stay the same when you reopen the menu.
 
-Install the [MCDR bridge / MCDR 配套脚本](integrations/mcdr/README.md) with Stats Helper 7.5.1 to include historical scores. 安装配套脚本后，输入 `!!stats scoreboard custom onlineTime` 可显示含离线玩家的活跃在线榜。统计文件中使用 `minecraft:custom` 下的 `cir_daily_shop:online_time`。
+| Daily offer | Price | Purchases per day |
+| --- | --- | ---: |
+| 1 Normal or Flawless Apotheosis gem | 32 Primogems + 10 Mora | 2 |
+| 1 Mythic item with affixes, excluding netherite gear | 16 Primogems | 1 |
+| 1 diamond weapon, tool, or armor piece with random affixes, or CIR materials in supported packs | 16 Primogems + 10 Mora | 2 |
 
-Vanilla commands for a new scoreboard from the time it is created / 直接使用原版计分板，从创建目标起累计新增秒数。
+Gem types whose minimum purity is above Cracked have double weight. Diamond gear has equal odds of Common, Uncommon, Rare, or Epic rarity. If the pack provides **both** `kubejs:eternal_certus_gem` and `kubejs:redstone_reinforce_gem`, the third slot instead sells 1 Eternal Certus Gem or 16 Redstone Reinforcement Gems.
 
-```mcfunction
-/scoreboard objectives add onlineTime minecraft.custom:cir_daily_shop.online_time {"text":"活跃在线榜"}
-/scoreboard objectives setdisplay sidebar onlineTime
-```
+**Regular Shop** adds up to six offers. Each player can buy **10 batches of each item per shop day**. Only registered items appear, and existing offers for the same items keep their settings.
 
-## Villager trades / 村民交易
+| Optional mod | One batch | Mora |
+| --- | --- | ---: |
+| AE2 | 8 Certus Quartz Crystals | 1 |
+| AE2 | 4 Fluix Crystals | 1 |
+| Create | 4 Rose Quartz | 1 |
+| Create | 8 Andesite Alloy | 1 |
+| ExtendedAE | 4 Entro Crystals | 2 |
+| ExtendedAE Plus | 2 Lattra Crystals | 2 |
 
-| Villager / 村民 | Offer replaced / 替换项 | Chance / 概率 | Base trade / 基础交易 |
-| --- | --- | --- | --- |
-| Apprentice cleric / 学徒牧师 | Gold ingots for an emerald / 金锭换绿宝石 | 25% | 24–36 emeralds → 2 Mora / 24–36 个绿宝石换 2 枚摩拉 |
-| Apprentice farmer / 学徒农民 | One new offer, preferring a sale / 优先替换一项新解锁的出售交易 | 50% | 3 emeralds → 1 Pepper / 3 个绿宝石换 1 个胡椒 |
-| Expert farmer / 专家农民 | Suspicious stew / 谜之炖菜 | 50% | 1 emerald → 1 random 2★ or 3★ Teyvat dish, once per restock / 1 个绿宝石换 1 份随机二星或三星提瓦特料理，每次补货限购 1 份 |
+### Traders
 
-An expert farmer needs at least one stew offer. Two stews still give just one roll, and at most one is replaced. Farmers never sell character specialties or drinks through this feature.
+| Villager | Chance when the relevant offer appears | Base trade |
+| --- | --- | --- |
+| Apprentice cleric | 25% to replace the gold ingot trade | 24–36 emeralds for 2 Mora |
+| Apprentice farmer | 50% to replace one newly unlocked offer | 3 emeralds for 1 Pepper |
+| Expert farmer | 50% to replace one suspicious stew offer | 1 emerald for a random 2★ or 3★ dish, once per restock |
 
-- The day the dish appears counts as day 1. On the first daytime restock, the chance of switching dishes is 10% on day 7, 20% on day 8 and 30% from day 9 onward. No restock means no roll. A switch protects the next seven full days, then the chance restarts at 10%.
-- Promotion to master immediately swaps the existing dish once, even during the protected period. Two-star dishes stay two-star. Only a master swapping a three-star dish can offer a four-star dish instead (10% per swap). At the next dawn it becomes a different three-star dish. This does not grant an extra restock.
-- The world file `data/cir_daily_shop_farmer_dishes.dat` tracks only expert and master farmers with a dish offer created by this add-on. The calendar advances daily without loading chunks. A missing farmer's expired special is replaced when the farmer loads.
+Farmers exclude drinks and character specialties. **Master farmers** change their existing dish once on promotion. When replacing a 3★ dish, a master has a **10% chance** to offer a 4★ dish until the next dawn. A 2★ menu stays at 2★.
 
-专家农民需先抽到谜之炖菜，即使抽到两项也只判定一次，最多替换一项。料理池排除角色特色料理和饮品。
+<details>
+<summary>When does the menu change?</summary>
 
-- 上架当天算第 1 天。白天首次补货时，第 7 天有 10% 概率换菜，第 8 天为 20%，第 9 天起为 30%。当天未补货就不抽取。换菜后，接下来 7 个完整游戏日保持不变，之后从 10% 重新开始。
-- 升到大师时立即换一次已有料理，即使仍在保护期内。二星只换二星，只有大师的三星料理在换菜时有 10% 概率临时换成四星。次日清晨换成另一道三星料理，不会额外补货。
-- 存档内的 `data/cir_daily_shop_farmer_dishes.dat` 只记录由本附属生成料理交易的专家与大师农民。每日更新记录，不强制加载区块。若四星料理到期时村民未加载，加载时立即换回三星。
+The dish first appears on day 1. On the first daytime restock, the chance to change dishes is 10% on day 7, 20% on day 8, then 30% from day 9 onward. No restock means no roll. After a change, the next seven full game days are protected. Promotion overrides this wait. A 4★ special returns to a different 3★ dish at dawn without an extra restock. Only one stew slot can change, even if the farmer offers two.
 
-## Wandering trader / 流浪商人
+</details>
 
-- Each new trader has a 10% chance to replace the rare sale (the pufferfish bucket pool) with 1 Primogem for 32 emeralds, up to 5 times. With experimental trade rebalance, this replaces one sale from the fish bucket pool, preferring the pufferfish bucket. 每名新流浪商人有 10% 概率将河豚桶所在的稀有交易位替换为 32 个绿宝石换 1 颗原石，最多 5 次。启用实验性交易平衡时，替换鱼桶所在商品池的一项交易，优先替换河豚桶。
-- Each new trade list has an independent 10% chance of offering one Mora for 32 emeralds, up to five times. 每份新交易列表有 10% 概率出现 32 绿宝石换 1 摩拉，最多 5 次。
-- A separate 10% roll offers one flawed gem for 32 emeralds or one normal gem for 64 emeralds, with equal probability. One purchase. 另有独立的 10% 概率出售一枚宝石，有瑕 32 绿宝石、普通 64 绿宝石，两档等概率，限购 1 次。
-- After selecting purity, the trader picks the universal/Overworld pool or the other-dimensions pool with equal probability, then picks a type uniformly. If one pool is empty, the other is used. 先选纯度，再按 50% 概率选择主世界及通用组或非主世界组，组内等概率抽取。若一组为空则从另一组抽取。
-- Minimum purities are respected. Endersurge starts at flawless and cannot appear in these two trader tiers. 所有交易遵守宝石本身的最低纯度。影激宝石最低无瑕，仍可出现在每日商店和对应的过滤条件中。
+**Wandering traders** roll three offers independently, each with a 10% chance.
 
-## Create attribute filters / 机械动力属性过滤器
+- 32 emeralds for 1 Primogem, up to 5 purchases. This replaces a rare offer from the fish bucket pool. With experimental trade rebalance enabled, the pufferfish bucket is replaced first if available.
+- 32 emeralds for 1 Mora, up to 5 purchases.
+- 32 emeralds for a Flawed gem or 64 for a Normal gem, one purchase. Both purities are equally likely. The trader picks between the universal/Overworld pool and the other-dimensions pool with equal odds. If one pool is empty, the other is used.
 
-Insert a gem into an **Attribute Filter** and select its `#apoth:gem/<purity>` tag. Whitelist the tag to accept every gem of that purity or blacklist it to reject them. Create converts the six old `minecraft:apothgem/` IDs when reading an attribute filter, even inside a list filter. The tooltip and the next save use the new ID. The slot, whitelist or blacklist and inversion stay intact. Existing recipes can still use the old IDs.
+### Gem filters
 
-在**属性过滤器**中放入宝石样品，选择 `#apoth:gem/<纯度>` 标签。白名单允许该纯度的所有宝石通过，黑名单则拦截它们。读取旧属性过滤器时，六档 `minecraft:apothgem/` 标签会自动转换，嵌套在列表过滤器中的也一样。提示和下次保存均使用新标签，原有槽位、黑白名单和反选设置保持不变。旧配方仍可使用原标签。
+Insert a gem into a Create **Attribute Filter** and select `#apoth:gem/perfect` to collect all Perfect gems on one belt, regardless of type. Use the deny list to exclude that purity. See the [gem catalog](gem-tags.json) for eligible types and the [six purity tags](#purity-tags-纯度标签) below.
 
-| Tag / 标签 | Purity / 纯度 | Eligible types in CIR / CIR 合法种类 |
+Create automatically converts old `#minecraft:apothgem/…` attributes when reading a filter, including filters nested inside **List Filters**. Slots, allow or deny settings, and inversion are preserved. Existing recipes can still use the old IDs.
+
+### Server tools
+
+The lifetime **Active Playtime** statistic counts seconds across weeks. A vanilla scoreboard starts counting when you create the objective. To include historical statistics and offline players, install the [MCDR bridge](integrations/mcdr/README.md) with Stats Helper 7.5.1 and run `!!stats scoreboard custom onlineTime`. See [scoreboard commands](#scoreboard-and-data-计分板与存档).
+
+---
+
+## 简体中文
+
+[安装](#安装) · [每日委托](#每日委托) · [每周任务](#每周任务) · [凯瑟琳商店](#凯瑟琳商店) · [村民与流浪商人](#村民与流浪商人) · [宝石分拣](#宝石分拣) · [活跃在线榜](#活跃在线榜)
+
+本指南适用于 **1.2.0-beta.1**。从 1.1.0 升级后，与凯瑟琳对话，在「每日委托」旁打开「每周任务」。即使两名玩家找的是同一位凯瑟琳，各自的委托、每日商品、限购次数和任务进度也互不影响。
+
+### 安装
+
+| 必需项 | 版本 |
+| --- | --- |
+| Minecraft Java 版 | 1.21.1，使用 Java 21 |
+| NeoForge | 21.1 系列，最低 21.1.267 |
+| [提瓦特乐事](https://www.curseforge.com/minecraft/mc-mods/teyvats-delight/files/10050362) | 指定 1.2.1，另需农夫乐事 1.3.2 及以上版本 |
+| [神化](https://www.curseforge.com/minecraft/mc-mods/apotheosis) | 8.x 系列，最低 8.9.0，另需安装其前置模组 |
+
+请在服务端和客户端安装同一版本的附属，重启后生效。旧版 CIR Daily Shop 使用相同的模组 ID，`mods` 文件夹内只保留一个 `cir_daily_shop`。每周任务界面和机械动力过滤器需要客户端资源，支持简体中文、繁体中文和英文。
+
+**可选联动**包括机械动力、应用能源 2（AE2）、ExtendedAE、ExtendedAE Plus 和 KubeJS。未安装这些模组也能使用基础功能。
+
+### 每日委托
+
+普通随机池中最多新增 6 项可重复委托。委托沿用提瓦特乐事的游戏内刷新时间，交付类任务在凯瑟琳的委托界面提交。默认设置下，每次刷新最多发放 **4 项普通委托**。结算 4 项后，点击页面顶部的奖励栏，额外领取 **10 原石**。
+
+| 新增委托目标 | 完成条件 | 原石 |
+| --- | --- | ---: |
+| 累计造成 50 点冰元素伤害 | 伤害须能归属到玩家 | 默认 3 |
+| 累计造成 50 点火元素伤害 | 只计算火焰伤害部分 | 默认 3 |
+| 提交 64 个金锭 | 一次交齐 | 10 |
+| 提交 1 本附魔书 | 只含一条原版魔咒，等级不限 | 3 |
+| 提交 10 个普通奇点 | 需安装 AE2，仅限 `ae2:singularity` | 10 |
+| 提交 8 个精密构件 | 需安装机械动力，半成品不计 | 10 |
+
+元素委托只累计能归属到玩家的实际元素伤害，按减伤后的数值计算，同一委托保留小数。火矢只计燃烧伤害，箭矢命中的物理伤害不计。支持神化冰霜和火焰附伤、火焰附加、火矢，以及暮色森林的霜冻和灾变的深渊灼烧等效果。
+
+<details>
+<summary>为什么仍然只领到一项委托，或全清奖励还是 6 原石？</summary>
+
+附属将本体「每日发放 1 项、上限 4 项」的默认组合调整为发放 4 项，将「每结算 4 项奖励 6 原石」的默认奖励提高至 10 原石。整合包自定义的设置可能不同。已保存的奖励保留原值，下一轮才会更新。修改只在内存中生效，保留本体配置文件。
+
+</details>
+
+### 每周任务
+
+每完成一项任务，立即按**每分 10 原石**发奖。累计 **10 分**后，还可领取一次 **160 原石、100 摩拉和 10 个同种随机特产**。特产从每日商店的特产池中抽取。领完周奖仍可继续做其余任务，七项全做共 17 分，加上周奖共得 **330 原石**，每日委托收益另计。
+
+| 任务目标 | 积分 | 即发原石 |
+| --- | ---: | ---: |
+| 成功领取每日委托页顶部的全清奖励 5 次 | 3 | 30 |
+| 打开农夫乐事厨锅界面或成功取餐，合计 10 次 | 1 | 10 |
+| 提交 16 份本周指定的提瓦特乐事材料 | 1 | 10 |
+| 提交 5 个本周指定的野外特产 | 2 | 20 |
+| 击败 5 名神化入侵者 | 2 | 20 |
+| 累计活跃 2 小时 | 3 | 30 |
+| 累计活跃 6 小时，包含前 2 小时 | 5 | 50 |
+
+**凑够 10 分的一种方法**是领取 5 次全清奖励、击败 5 名入侵者、提交 5 个指定特产，再累计活跃 2 小时。同一天多次成功领取全清奖励，每次都计数。
+
+- **刷新时间**以服务端系统时区为准，每周一凌晨 4 点重置。指定材料从盐、胡椒、奶酪、香肠、果酱中抽取一种。每人本周的材料、指定特产和奖励特产在重开界面后保持不变。
+- **活跃时间**按现实时间累计。旁观模式、假人和 Carpet 的 `shadow` 状态均不计时。连续 10 分钟没有移动或交互后暂停，再次移动或交互时恢复。
+- **背包空间**不足时，即时奖励放不下的部分会掉在脚边。周奖需要背包能装下全部物品，腾出空间后可以重新领取。
+
+### 凯瑟琳商店
+
+**每日商店**替换默认的前三个装备池。反复打开界面不会重抽商品或重置限购次数。
+
+| 商品 | 售价 | 每日限购 |
+| --- | --- | ---: |
+| 随机普通或无瑕神化宝石 1 枚 | 32 原石 + 10 摩拉 | 2 次 |
+| 随机金色神话品质词缀装备 1 件，排除下界合金 | 16 原石 | 1 次 |
+| 随机词缀钻石装备 1 件，部分整合包改售 CIR 材料 | 16 原石 + 10 摩拉 | 2 次 |
+
+最低纯度高于碎裂的宝石种类有双倍抽取权重。钻石装备包括武器、工具和护甲，普通、罕见、稀有和史诗四档等概率，最高紫色。只有同时注册 `kubejs:eternal_certus_gem` 和 `kubejs:redstone_reinforce_gem` 时，第三栏才会改售 1 个永恒赛特斯宝石或 16 个红石强化石。
+
+**常规商店**最多新增六种材料，每人每种商品每个商店日限购 **10 份**。只上架已注册的物品，保留整合包已有的同类商品设置。
+
+| 可选模组 | 每份商品 | 摩拉 |
+| --- | --- | ---: |
+| AE2 | 赛特斯石英水晶 ×8 | 1 |
+| AE2 | 福鲁伊克斯水晶 ×4 | 1 |
+| 机械动力 | 玫瑰石英 ×4 | 1 |
+| 机械动力 | 安山合金 ×8 | 1 |
+| ExtendedAE | 恩特罗水晶 ×4 | 2 |
+| ExtendedAE Plus | 莱卓罗水晶 ×2 | 2 |
+
+### 村民与流浪商人
+
+| 村民 | 触发条件与概率 | 基础交易 |
+| --- | --- | --- |
+| 学徒牧师 | 出现金锭换绿宝石时，25% 概率替换 | 24–36 个绿宝石换 2 枚摩拉 |
+| 学徒农民 | 50% 概率替换一项新解锁的交易 | 3 个绿宝石换 1 个胡椒 |
+| 专家农民 | 出现谜之炖菜时，50% 概率替换其中一项 | 1 个绿宝石换 1 份随机二星或三星料理，每次补货限购 1 份 |
+
+菜池排除饮品和角色特色料理。已有料理的农民**升至大师时立即换菜一次**。基础菜品为三星的大师农民，每次换菜有 **10% 概率**供应四星料理，持续到次日黎明。二星菜只会换成其他二星菜。
+
+<details>
+<summary>农民什么时候换菜？</summary>
+
+上架当天算第 1 个游戏日。第 7 天白天首次补货时有 10% 概率换菜，第 8 天为 20%，第 9 天起为 30%。当天没有补货就不抽取。换菜后，接下来 7 个完整游戏日保持不变，之后从 10% 重新开始。晋升大师可提前触发换菜。四星料理次日换回另一道三星料理，不额外补货。即使原本有两项谜之炖菜，也只判定一次，最多替换一项。
+
+</details>
+
+**流浪商人**有三项独立判定的交易，每项出现概率均为 10%。
+
+- 32 个绿宝石换 1 原石，限购 5 次，替换河豚桶所在的稀有交易位。启用实验性交易平衡时，优先替换河豚桶。
+- 32 个绿宝石换 1 摩拉，限购 5 次。
+- 32 个绿宝石换 1 枚有瑕宝石，或 64 个绿宝石换 1 枚普通宝石，两档等概率，限购 1 次。符合纯度要求的通用及主世界宝石为一组，其他维度宝石为一组，两组各占 50%。若一组为空则从另一组抽取。
+
+### 宝石分拣
+
+将一枚宝石放进机械动力的**属性过滤器**，选择 `#apoth:gem/perfect`，就能把所有种类的完美宝石分到同一条传送带上。也可用黑名单排除某档纯度。[宝石清单](gem-tags.json)列出了支持的种类，文末附[六档纯度标签](#purity-tags-纯度标签)。
+
+旧版 `#minecraft:apothgem/…` 属性在读取时自动转换，嵌套在**列表过滤器**中的属性过滤器同样适用。保留原槽位、黑白名单和反选设置。旧配方仍可使用旧标签。
+
+### 活跃在线榜
+
+「活跃在线榜」按现实秒数累计，超过六小时和跨周后仍会继续记录。[原版计分板](#scoreboard-and-data-计分板与存档)从创建目标后开始计数。要显示历史统计和离线玩家，请为 Stats Helper 7.5.1 安装 [MCDR 配套脚本](integrations/mcdr/README.md)，然后执行 `!!stats scoreboard custom onlineTime`。
+
+---
+
+## Reference / 技术参考
+
+### Purity tags 纯度标签
+
+| Tag / 标签 | Purity / 纯度 | Types in the [CIR catalog](gem-tags.json) / CIR 清单种类数 |
 | --- | --- | ---: |
 | `#apoth:gem/cracked` | Cracked / 碎裂 | 13 |
 | `#apoth:gem/chipped` | Chipped / 开裂 | 13 |
 | `#apoth:gem/flawed` | Flawed / 有瑕 | 21 |
-| `#apoth:gem/normal` | Normal / 普通（部分汉化为正常） | 22 |
+| `#apoth:gem/normal` | Normal / 普通 | 22 |
 | `#apoth:gem/flawless` | Flawless / 无瑕 | 23 |
 | `#apoth:gem/perfect` | Perfect / 完美 | 23 |
 
-These are stack-aware tags. All variants share the item ID `apotheosis:gem`. The add-on checks the gem and purity components in `ItemStack.getTags()` and `ItemStack.is(TagKey)`. Standard recipe ingredients expand into NeoForge component predicates. Mods that read only the item registry or flatten stacks into item IDs cannot distinguish these variants.
+All Apotheosis gems share `apotheosis:gem`. The add-on checks components on each stack, so an item ID alone cannot tell purities apart. Standard recipe ingredients use component predicates. In KubeJS, test a stack with `Ingredient.of('#apoth:gem/perfect').test(stack)`.
 
-这些标签按物品堆的宝石种类和纯度组件判定。普通配方原料会展开为 NeoForge 组件条件。只读取物品注册表、忽略组件的功能无法区分这六档。KubeJS 脚本可用以下写法判断一组宝石。
+所有神化宝石共用 `apotheosis:gem` 物品 ID。附属按物品堆的宝石种类和纯度组件判定，普通配方原料会展开为组件条件。只读取物品 ID 的模组无法区分纯度。KubeJS 可用上面的写法判断物品堆。
 
-```js
-Ingredient.of('#apoth:gem/perfect').test(stack)
+### Scoreboard and data 计分板与存档
+
+```mcfunction
+/scoreboard objectives add onlineTime minecraft.custom:cir_daily_shop.online_time {"text":"Active Playtime"}
+/scoreboard objectives setdisplay sidebar onlineTime
 ```
 
-## Build and checks / 构建与检查
+- `minecraft:custom` → `cir_daily_shop:online_time` holds lifetime active seconds. The server samples up to two players per tick, normally once per player every 20 ticks. 该统计按秒保存累计活跃时长，每刻最多采样两人，通常每人每 20 刻一次。
+- `data/cir_daily_shop_weekly.dat` stores weekly progress and rolls by player UUID. 按玩家 UUID 保存周任务进度和抽取结果。
+- `data/cir_daily_shop_farmer_dishes.dat` tracks only expert and master farmers with a dish offer. 只登记已有本附属料理交易的专家和大师农民。
+- `cir_online_time.py` is an optional [MCDR plugin](integrations/mcdr/README.md). 将配套脚本放入 MCDR 的 `plugins` 文件夹，游戏的 `mods` 文件夹只需安装附属 JAR。
 
-Use Python 3.11+ and JDK 21. Provide a classpath file containing one platform-separated line with a mapped, NeoForge-patched Minecraft 1.21.1 development classpath, including MixinExtras. Point `--mods` at the installed Teyvat Delight, Apotheosis and Placebo JARs. The offline checks also inspect Create 6.0.10. Add `--kubejs` to the check command to include local gem overrides.
+<details>
+<summary>Pack configuration / 整合包配置</summary>
 
-用 Python 3.11 及以上版本和 JDK 21 构建。类路径文件写入一行 NeoForge 1.21.1 开发环境类路径，包含 MixinExtras，按系统分隔符连接。模组目录应包含提瓦特乐事、神化和 Placebo。离线检查还需机械动力 6.0.10，可选传入 `--kubejs` 读取本地宝石配置。
+The daily shop checks for enabled gold, iron, and diamond equipment pools in that order before replacing the first three offers. Other slots remain intact. The regular shop skips items already listed, including disabled offers. The two equipment pools can be inspected in [mythic_gear.json](src/main/resources/data/cir_daily_shop/tags/item/mythic_gear.json) and [diamond_gear.json](src/main/resources/data/cir_daily_shop/tags/item/diamond_gear.json).
+
+每日商店前三栏须依次为启用的金、铁、钻石默认装备池，才会自动替换。其余栏位保持原样。常规商店跳过已配置的同类商品，包括已禁用项。上方两个文件分别列出神话品质装备池和钻石装备池。
+
+</details>
+
+<details>
+<summary>Build and tests / 构建与测试</summary>
+
+Use Python 3.11+ and JDK 21. Supply a single-line, platform-separated development classpath for mapped, NeoForge-patched Minecraft 1.21.1 including MixinExtras. The mod directory must include Teyvat’s Delight, Apotheosis, and Placebo. Offline checks also inspect Create 6.0.10. Pass `--kubejs` to include local gem overrides.
+
+使用 Python 3.11 及以上版本和 JDK 21。类路径文件写入一行含 MixinExtras 的 NeoForge 1.21.1 开发环境类路径，使用系统分隔符。模组目录需含提瓦特乐事、神化和 Placebo。离线检查还需机械动力 6.0.10，可选传入 `--kubejs` 读取本地宝石覆盖配置。
 
 ```sh
 python build.py --mods /path/to/mods --jdk /path/to/jdk-21 --classpath-file /path/to/classpath.txt
 python tests/check.py --mods /path/to/mods --jdk /path/to/jdk-21 --gson /path/to/gson-2.10.1.jar
 ```
 
-The checks inspect bytecode and simulate item stacks, filters, trade rolls and missing items. Live in-game validation is still needed. 离线检查覆盖调用位置、物品堆过滤、交易抽取及缺少物品的情况。仍需实机验证。
+[Server GameTests](tests/gametest) run as a separate test mod. Compile its Java sources against the development classpath and add-on classes, copy the test resources into the output, and load both class directories on an isolated NeoForge 1.21.1 GameTest server. Use stock Teyvat’s Delight settings and `-Dneoforge.enabledGameTestNamespaces=cir_daily_test`. The suite covers purchase limits, multiplayer isolation, mission payouts, save data, playtime, trades, and installed integrations. Check the client interface in game separately.
 
-### Server GameTest / 服务端集成测试
+服务端 GameTest 是独立测试模组。用开发类路径和附属编译结果编译测试源码，复制测试资源到输出目录，在独立 NeoForge 1.21.1 GameTest 服务端加载两个类目录，使用提瓦特乐事默认配置和上述启动参数。测试覆盖限购、多人数据隔离、任务奖励、存档、活跃时长、交易及已安装的联动模组。客户端界面需另行实机检查。
 
-`tests/gametest` is a separate test mod. Compile its `java` sources with the development classpath and the add-on classes. Copy its `resources` into the test output directory. Load both class directories in an isolated NeoForge 1.21.1 GameTest server with `-Dneoforge.enabledGameTestNamespaces=cir_daily_test` and stock Teyvat Delight settings. The fixture expects four ordinary commissions and a 10-Primogem bonus. The tests verify shop purchases, isolated menu snapshots, payout thresholds, inventory space, the weekly clock and save data. They also check a 46-player sampling queue, the vanilla scoreboard and statistics files, and Carpet bots and shadows when Carpet is installed. It also checks villager trades, dish rotation, save data and restocking, and both wandering trader pools. The test checks book components and slot selection, plus the availability, cost and rewards of optional AE2 and Create deliveries. Create, Cataclysm and Twilight Forest enable additional assertions when installed.
-
-`tests/gametest` 为独立测试模组，不随附属发布。将其 `java` 源码与开发类路径和附属编译结果一起编译，复制 `resources` 到测试输出目录。在独立的 NeoForge 1.21.1 GameTest 服务端加载两个模组，使用提瓦特乐事默认配置和参数 `-Dneoforge.enabledGameTestNamespaces=cir_daily_test`。测试用临时假人验证委托发放、伤害计数、提交和奖励。测试覆盖常规商店库存和售价、同一凯瑟琳的双玩家进度隔离、满包重试、重复领奖、周一切换、活跃时长和存档重载。另有 46 人轮询、原版计分板、统计文件及可选 Carpet 假人和接管状态的检查。村民交易测试覆盖价格、概率、换菜、存档读写和补货，以及流浪商人的常规和实验性交易表。同时检查附魔书属性和预览槽位，以及奇点与精密构件两项可选委托的激活条件和结算。安装对应模组后还会验证机械动力属性过滤器、灾变灼烧和暮色霜冻。
+</details>
 
 ## Credits / 致谢
 
-An unofficial add-on for Teyvat Delight and Apotheosis, with optional Create support. MIT licensed. The upstream mods retain their own licenses. Code and cover artwork were created with AI assistance.
+An unofficial add-on by Real_Infinistar for Teyvat’s Delight and Apotheosis. Distributed under the [MIT License](LICENSE). Upstream mods retain their own licenses. The code and cover art were created with AI assistance.
 
-本项目是非官方联动模组，使用 MIT 协议。上游模组保留各自的许可。代码和封面使用了 AI 辅助。
+本项目由 Real_Infinistar 制作，是提瓦特乐事与神化的非官方附属，采用 [MIT 协议](LICENSE)。上游模组保留各自的许可。代码与封面使用了 AI 辅助。
