@@ -10,6 +10,7 @@ import cir.dailyshop.client.WeeklyPanel;
 import com.guoche.teyvatdelight.client.katheryne.KatheryneItemHitMap;
 import com.guoche.teyvatdelight.client.katheryne.KatheryneScreen;
 import com.guoche.teyvatdelight.entity.katheryne.CommissionBook.ObjectiveView;
+import com.guoche.teyvatdelight.entity.katheryne.CommissionBook.Snapshot;
 import com.guoche.teyvatdelight.entity.katheryne.CommissionBook.View;
 import com.guoche.teyvatdelight.entity.katheryne.KatheryneMenu;
 import com.guoche.teyvatdelight.entity.katheryne.KatheryneNetwork;
@@ -56,6 +57,29 @@ abstract class WeeklyScreenMixin extends AbstractContainerScreen<KatheryneMenu> 
     @Shadow private Component targetName(ObjectiveView goal) { throw new AssertionError(); }
     @Shadow private void claimMarker(GuiGraphics graphics, Button button) { throw new AssertionError(); }
     @Shadow private void updateButtons() { throw new AssertionError(); }
+    @Shadow private Snapshot view() { throw new AssertionError(); }
+
+    // Only the meter width and numerator use today's settled rows. Claim markers,
+    // button hit testing and any unpaid bonus from yesterday use the original queue.
+    @ModifyExpressionValue(method = "renderLabels", at = {
+        @At(value = "INVOKE", ordinal = 0, target = "Lcom/guoche/teyvatdelight/entity/katheryne/CommissionBook$Snapshot;claimable()I"),
+        @At(value = "INVOKE", ordinal = 2, target = "Lcom/guoche/teyvatdelight/entity/katheryne/CommissionBook$Snapshot;claimable()I")
+    }, require = 2, allow = 2)
+    private int cir$separateClaimMarker(int count) {
+        return cir$fourDaily() ? 0 : count;
+    }
+
+    @ModifyExpressionValue(method = "renderLabels", at = @At(value = "INVOKE",
+        target = "Lcom/guoche/teyvatdelight/entity/katheryne/CommissionBook$Snapshot;remainder()I"),
+        require = 2, allow = 2)
+    private int cir$completedToday(int remainder) {
+        return cir$fourDaily() ? view().completed() : remainder;
+    }
+
+    @Unique private boolean cir$fourDaily() {
+        var board = view();
+        return board.limit() == 4 && board.every() == 4 && board.total() == 4;
+    }
 
     @Unique private final ShopNavigation cir$nav = new ShopNavigation();
     @Unique private long cir$claimRevision = -1;

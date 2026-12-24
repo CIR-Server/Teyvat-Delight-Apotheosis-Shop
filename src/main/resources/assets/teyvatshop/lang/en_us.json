@@ -27,5 +27,17 @@
   "gui.teyvatshop.card.restore": "Restore original stat",
   "gui.teyvatshop.card.no_options": "No compatible replacements",
   "gui.teyvatshop.card.original_stat": "Original stat",
-  "gui.teyvatshop.card.fixed": "Fixed roll  %s"
+  "gui.teyvatshop.card.fixed": "Fixed roll  %s",
+  "teyvatshop.repair.commission.teyvatdelight.stomach.description": "Yicheng is too hungry to finish his patrol on Feiyun Slope. Bring him something to eat.",
+  "teyvatshop.repair.commission.teyvatdelight.medicine.description": "Anthony has found a prescription for Anna’s illness from a renowned doctor in Liyue Harbor.",
+  "teyvatshop.repair.commission.teyvatdelight.meal_order.description": "Orders are piling up at Good Hunter. Sara needs a hand with deliveries.",
+  "teyvatshop.repair.commission.teyvatdelight.eat_while_hot.description": "Something smells delicious at the foot of Dragonspine, but the chef, Harris, looks troubled…",
+  "teyvatshop.repair.commission.teyvatdelight.drink_time.description": "Heinry has made a breakthrough in his research. What sort of drink has he come up with this time?",
+  "teyvatshop.repair.commission.teyvatdelight.a_strange_time_for_the_hook.description": "Kayvan the fisherman has his hands full. Has he caught something strange again?",
+  "teyvatshop.repair.commission.teyvatdelight.archery_demonstration.description": "Shouji of Watatsumi Island is struggling with his bow. Perhaps a demonstration would help.",
+  "teyvatshop.repair.commission.teyvatdelight.the_taste_of_fish.description": "Something is troubling Neko, the Provisional Head Priestess of Asase Shrine…",
+  "teyvatshop.repair.commission.teyvatdelight.wine_has_its_own_flavor.description": "Business has been slow at Degui’s tavern. He’s looking for a way to bring customers back.",
+  "teyvatshop.repair.commission.teyvatdelight.searching_for_sword.description": "Lan has yet to find the sword she’s looking for. She’s decided to search farther afield…",
+  "teyvatshop.repair.advancements.teyvatdelight.measure_world.description": "Help Farghani take measurements.",
+  "teyvatshop.repair.advancements.teyvatdelight.searching_for_sword.description": "Witness the story of Lan and the Unseen Razor."
 }

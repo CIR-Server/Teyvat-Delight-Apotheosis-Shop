@@ -1,0 +1,23 @@
+{
+  "enabled": true,
+  "order": 206,
+  "title": "commission.cir_daily_shop.electro.title",
+  "description": "commission.cir_daily_shop.electro.description",
+  "icon": "minecraft:trident",
+  "weight": 1,
+  "repeatable": true,
+  "important": false,
+  "urgent": false,
+  "conditions": [],
+  "completionAdvancements": [],
+  "reward": "",
+  "targets": [
+    {
+      "type": "event",
+      "source": "cir_daily_shop:electro_damage",
+      "drawCount": 1,
+      "count": 50,
+      "repeat": false
+    }
+  ]
+}

@@ -5,6 +5,7 @@ import com.guoche.teyvatdelight.entity.katheryne.KatheryneData;
 import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
+import java.util.function.BooleanSupplier;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -12,6 +13,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -30,6 +32,8 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 public final class ElementalCommissions {
     private static final String ICE = "cir_daily_shop:ice_damage";
     private static final String FIRE = "cir_daily_shop:fire_damage";
+    private static final String ELECTRO = "cir_daily_shop:electro_damage";
+    private static final ResourceKey<DamageType> LIGHTNING = damage("cataclysm:lightning");
     private static final ResourceKey<DamageType> COLD = damage("apothic_attributes:cold_damage");
     private static final ResourceKey<DamageType> HEAT = damage("apothic_attributes:fire_damage");
     private static final ResourceKey<DamageType> FROZEN = damage("twilightforest:frozen");
@@ -52,6 +56,22 @@ public final class ElementalCommissions {
     private static ServerPlayer player(Entity source) {
         if (source instanceof Projectile projectile) source = projectile.getOwner();
         return source instanceof ServerPlayer p ? p : null;
+    }
+
+    // Vanilla uses a shared, ownerless damage source even for Channeling. Limit the cause to
+    // the exact hurt call, so a later natural bolt cannot inherit a player's previous hit.
+    private record Strike(Entity target, DamageSource source, ServerPlayer owner) {}
+    private static final ThreadLocal<Strike> STRIKE = new ThreadLocal<>();
+
+    public static boolean withStrike(Entity target, DamageSource source, ServerPlayer owner, BooleanSupplier hurt) {
+        Strike previous = STRIKE.get();
+        STRIKE.set(new Strike(target, source, owner));
+        try {
+            return hurt.getAsBoolean();
+        } finally {
+            if (previous == null) STRIKE.remove();
+            else STRIKE.set(previous);
+        }
     }
 
     private static ServerPlayer online(LivingEntity victim, UUID id) {
@@ -157,6 +177,15 @@ public final class ElementalCommissions {
             if (source.getEntity() == null) {
                 if (source.is(BURN)) owner = fromEffect(ABYSS, victim);
                 if (source.is(DamageTypes.ON_FIRE) && victim.isOnFire()) owner = fireOwner(victim);
+            }
+        } else if (source.is(DamageTypes.LIGHTNING_BOLT) || source.is(LIGHTNING)
+                || source.is(DamageTypeTags.IS_LIGHTNING)) {
+            // Thunderstruck tags only its secondary hits. Cataclysm tags its lightning damage
+            // too. One branch and one Post event per hit, regardless of how many checks match.
+            task = ELECTRO;
+            if (source.getEntity() == null && source.is(DamageTypes.LIGHTNING_BOLT)) {
+                Strike strike = STRIKE.get();
+                if (strike != null && strike.target() == victim && strike.source() == source) owner = strike.owner();
             }
         } else return;
         if (owner != null && owner != victim && !owner.isAlliedTo(victim)) credit(owner, task, amount);

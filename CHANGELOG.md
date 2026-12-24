@@ -1,3 +1,29 @@
+# 1.2.1 · Release / 正式版
+
+### Bug fixes
+
+- Fixed a bug that counted claiming the daily bonus as another daily commission. Claiming it now advances only the weekly bonus objective.
+- Fixed duplicate commissions and boards that grew to five or six entries. With default settings, the daily board now holds four distinct commissions, including the welcome commission when present. Existing boards are repaired without losing unclaimed daily bonuses.
+- Restored NPC names that appeared as squares in commission and advancement descriptions.
+
+### New commission
+
+- Deal 50 lightning damage. Channeling strikes, Cataclysm lightning and Apotheosis Thunderstruck splash count. Physical hits and natural lightning are excluded.
+
+**Update both sides.** Upgrading from the 1.2.0 release keeps your shop records and weekly progress.
+
+### 问题修复
+
+- 修复领取每日全清奖励被重复计为完成一次每日委托的问题。领取奖励只推进对应的每周任务。
+- 修复委托重复和列表增至五六项的问题。默认每天固定四项不同的委托，欢迎委托出现时也占一格。升级会自动修复旧列表，保留未领取的全清奖励。
+- 修复部分委托和进度描述中角色姓名显示为方框的问题。
+
+### 新增委托
+
+- 「请勿在馆内引雷」要求累计造成 50 点雷电伤害。引雷三叉戟的闪电、灾变武器的雷击和神化雷鸣溅射均计入，物理直伤和自然雷击不计。
+
+**请同步更新客户端与服务端。** 从 1.2.0 正式版升级会保留商店记录和每周进度。
+
 # 1.2.0 · Release / 正式版
 
 ## Upgrading from 1.1.0

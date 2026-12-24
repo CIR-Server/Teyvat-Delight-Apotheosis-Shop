@@ -27,5 +27,17 @@
   "gui.teyvatshop.card.restore": "還原原屬性",
   "gui.teyvatshop.card.no_options": "沒有可替換的屬性",
   "gui.teyvatshop.card.original_stat": "原屬性",
-  "gui.teyvatshop.card.fixed": "固定數值  %s"
+  "gui.teyvatshop.card.fixed": "固定數值  %s",
+  "teyvatshop.repair.commission.teyvatdelight.stomach.description": "在緋雲坡巡邏的一成餓得走不動了，快給他送些吃的吧。",
+  "teyvatshop.repair.commission.teyvatdelight.medicine.description": "為了治好安娜的病，安東尼向璃月港的一位「神醫」討來了藥方。",
+  "teyvatshop.repair.commission.teyvatdelight.meal_order.description": "獵鹿人餐館的訂單堆成了山，莎拉小姐正愁找不到人幫忙送餐。",
+  "teyvatshop.repair.commission.teyvatdelight.eat_while_hot.description": "龍脊雪山腳下飄來了飯菜的香氣，廚師哈里斯卻一臉愁容……",
+  "teyvatshop.repair.commission.teyvatdelight.drink_time.description": "安里的研究有了新進展。這次他調出了什麼樣的飲品呢？",
+  "teyvatshop.repair.commission.teyvatdelight.a_strange_time_for_the_hook.description": "漁夫凱萬忙個不停，難道魚鉤上又掛了什麼奇怪的東西？",
+  "teyvatshop.repair.commission.teyvatdelight.archery_demonstration.description": "海祇島的正二為自己的箭術發愁，或許你能給他做個示範。",
+  "teyvatshop.repair.commission.teyvatdelight.the_taste_of_fish.description": "「淺瀨神社代宮司」寢子似乎有件煩心事……",
+  "teyvatshop.repair.commission.teyvatdelight.wine_has_its_own_flavor.description": "德貴的酒館近來生意冷清，他正愁怎麼招攬客人。",
+  "teyvatshop.repair.commission.teyvatdelight.searching_for_sword.description": "嵐姐一直沒找到那把劍，決定再去遠一點的地方找找……",
+  "teyvatshop.repair.advancements.teyvatdelight.measure_world.description": "協助法伽尼完成測量。",
+  "teyvatshop.repair.advancements.teyvatdelight.searching_for_sword.description": "見證嵐姐與「藏鋒」的故事。"
 }

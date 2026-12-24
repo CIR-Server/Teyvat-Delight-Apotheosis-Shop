@@ -5,7 +5,7 @@ issueTrackerURL="https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/is
 
 [[mods]]
 modId="teyvat_shop"
-version="1.2.0"
+version="1.2.1"
 displayName="teyvat_shop"
 authors="Real_Infinistar"
 logoFile="shop-cover.png"

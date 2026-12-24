@@ -27,5 +27,17 @@
   "gui.teyvatshop.card.restore": "恢复原属性",
   "gui.teyvatshop.card.no_options": "无可替换的属性",
   "gui.teyvatshop.card.original_stat": "原属性",
-  "gui.teyvatshop.card.fixed": "固定档位  %s"
+  "gui.teyvatshop.card.fixed": "固定档位  %s",
+  "teyvatshop.repair.commission.teyvatdelight.stomach.description": "在绯云坡巡逻的一成饿得走不动了，快给他送些吃的吧。",
+  "teyvatshop.repair.commission.teyvatdelight.medicine.description": "为了治好安娜的病，安东尼向璃月港的一位「神医」讨来了药方。",
+  "teyvatshop.repair.commission.teyvatdelight.meal_order.description": "猎鹿人餐馆的订单堆成了山，莎拉小姐正愁找不到人帮忙送餐。",
+  "teyvatshop.repair.commission.teyvatdelight.eat_while_hot.description": "龙脊雪山脚下飘来了饭菜的香气，厨师哈里斯却一脸愁容……",
+  "teyvatshop.repair.commission.teyvatdelight.drink_time.description": "安里的研究有了新进展。这次他调出了什么样的饮品呢？",
+  "teyvatshop.repair.commission.teyvatdelight.a_strange_time_for_the_hook.description": "渔夫凯万忙个不停，难道鱼钩上又挂了什么奇怪的东西？",
+  "teyvatshop.repair.commission.teyvatdelight.archery_demonstration.description": "海祇岛的正二为自己的箭术发愁，或许你能给他做个示范。",
+  "teyvatshop.repair.commission.teyvatdelight.the_taste_of_fish.description": "「浅濑神社代宫司」寝子似乎有件烦心事……",
+  "teyvatshop.repair.commission.teyvatdelight.wine_has_its_own_flavor.description": "德贵的酒馆近来生意冷清，他正愁怎么招揽客人。",
+  "teyvatshop.repair.commission.teyvatdelight.searching_for_sword.description": "岚姐一直没找到那把剑，决定再去远一点的地方找找……",
+  "teyvatshop.repair.advancements.teyvatdelight.measure_world.description": "协助法伽尼完成测量。",
+  "teyvatshop.repair.advancements.teyvatdelight.searching_for_sword.description": "见证岚姐与「藏锋」的故事。"
 }

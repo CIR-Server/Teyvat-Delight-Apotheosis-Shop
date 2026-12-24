@@ -274,7 +274,7 @@ public final class CommissionTests {
         var cfg = CommissionConfig.settings();
         check(cfg.dailyCount() == 4 && cfg.limit() == 4 && cfg.refreshTime() == 22000,
             "Expected four ordinary commissions at game time 22000");
-        var expected = new HashSet<>(Set.of(NS + "fire", NS + "ice", NS + "alchemy", NS + "enchanting"));
+        var expected = new HashSet<>(Set.of(NS + "fire", NS + "ice", NS + "electro", NS + "alchemy", NS + "enchanting"));
         var mods = net.neoforged.fml.ModList.get();
         if (mods.isLoaded("ae2")) expected.add(NS + "singularity");
         if (mods.isLoaded("create")) expected.add(NS + "clockwork");
@@ -307,6 +307,8 @@ public final class CommissionTests {
                     check(!previous.contains(q.id) && current.add(q.id), "Reused a daily commission ID");
                     if (q.template.startsWith(NS)) drawn.add(q.template);
                 }
+                check(state.quests.size() == 4 && state.quests.stream().map(q -> q.template).distinct().count() == 4,
+                    "Expected four different commissions on day " + day);
                 check(current.size() == 4 && state.cycle == day, "Wrong ordinary count or refresh day " + day);
                 check(state.nextBonus.getFirst().count() == 10, "Wrong upcoming daily bonus");
                 world.setDayTime(refresh - 1);
@@ -335,6 +337,8 @@ public final class CommissionTests {
         PerfectGemTests.run(level);
         InvaderGearTests.run(level);
         checkDailyRotation(level);
+        DailyBoardTests.run(level);
+        ElectroCommissionTests.run(level);
         WeeklyDailyTests.run(level);
         WeeklyStatTests.run(level);
         WeeklyRewardTests.run(level);

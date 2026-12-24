@@ -8,19 +8,19 @@ Earn Primogems and Mora through Katheryne’s commissions and weekly missions. S
 
 在凯瑟琳处接取每日委托和每周任务，赚取原石与摩拉，换购神化宝石、金色词缀装备和自动化所需的材料。
 
-[Download 1.2.0 / 下载正式版](https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/releases/tag/v1.2.0)
+[Download 1.2.1 / 下载正式版](https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/releases/tag/v1.2.1)
 
-> **Upgrade both sides together.** Remove the old `cir_daily_shop` JAR and install `teyvat_shop-1.2.0.jar` on the server and clients. The Black Gold Card editor uses a new network protocol. Back up the world before upgrading.
+> **Upgrade both sides together.** Replace the previous add-on JAR with `teyvat_shop-1.2.1.jar` on the server and clients. Upgrading from the 1.2.0 release preserves shop records and weekly progress.
 >
-> **双端同步更新。** 请移除旧的 `cir_daily_shop`，在客户端和服务端安装同一份 `teyvat_shop-1.2.0.jar`。黑金卡编辑器的通信协议已更新。升级前请备份存档。
+> **双端同步更新。** 请在客户端和服务端用 `teyvat_shop-1.2.1.jar` 替换旧版附属。从 1.2.0 正式版升级会保留商店记录和每周进度。
 
 ## English
 
 [Installation](#installation) · [Daily commissions](#daily-commissions) · [Weekly missions](#weekly-missions) · [Cards](#cards) · [Shops](#shops) · [Traders](#traders) · [Gem filters](#gem-filters) · [Server tools](#server-tools)
 
-This guide covers **1.2.0**. If you played 1.1.0, talk to Katheryne and open **Weekly Missions** next to **Daily Commissions**. Two players can visit the same Katheryne and see different requests and daily offers. Purchases and progress are tracked separately for each player.
+This guide covers **1.2.1**. If you played 1.1.0, talk to Katheryne and open **Weekly Missions** next to **Daily Commissions**. Two players can visit the same Katheryne and see different requests and daily offers. Purchases and progress are tracked separately for each player.
 
-**Back up your world before upgrading.** When a pre-1.2.0 world (including beta-3) first loads in 1.2.0, the mod resets Katheryne commissions, shop stock, purchase limits, wish records and beta weekly progress for all players. Player inventories are preserved.
+**Back up your world before upgrading.** The first upgrade from a version before the 1.2.0 release (including beta-3) resets Katheryne commissions, shop stock, purchase limits, wish records and beta weekly progress for all players. Player inventories are preserved.
 
 ### Installation
 
@@ -31,7 +31,7 @@ This guide covers **1.2.0**. If you played 1.1.0, talk to Katheryne and open **W
 | [Teyvat’s Delight](https://www.curseforge.com/minecraft/mc-mods/teyvats-delight/files/10050362) | 1.2.1 only, with Farmer’s Delight 1.3.2+ |
 | [Apotheosis](https://www.curseforge.com/minecraft/mc-mods/apotheosis) | 8.9.0 or later in the 8.x series, with its dependencies |
 
-Install the same add-on version on the server and clients, then restart. Remove the previous `cir_daily_shop` JAR when installing `teyvat_shop`. Existing statistics and equipment tags are preserved. The one-time reset above applies to Katheryne and weekly data. Katheryne’s shop loader recognizes the old mod ID in offer conditions. The weekly interface and Create filters use client-side resources. English, Simplified Chinese, and Traditional Chinese are included.
+Install the same add-on version on the server and clients, then restart. Remove the previous `cir_daily_shop` JAR when installing `teyvat_shop`. Existing statistics and equipment tags are preserved. Katheryne’s shop loader recognizes the old mod ID in offer conditions. The weekly interface and Create filters use client-side resources. English, Simplified Chinese, and Traditional Chinese are included.
 
 **Optional integrations** include Create, Applied Energistics 2 (AE2), ExtendedAE, ExtendedAE Plus, and KubeJS. You can play without any of them.
 
@@ -39,12 +39,13 @@ Install the same add-on version on the server and clients, then restart. Remove 
 
 Hover over a commission name to read its full description. Hover over **Incomplete** for the objectives, progress and rewards.
 
-Up to six new repeatable objectives join the random pool. With the default settings, Katheryne offers up to **four ordinary commissions per refresh**. Complete four and claim **10 extra Primogems** from the bar at the top. Daily commissions follow the in-game schedule set by Teyvat’s Delight. Turn in deliveries through Katheryne’s commission menu.
+Up to seven new repeatable objectives join the random pool. With the default settings, Katheryne offers **four distinct commissions per game day**, including the welcome commission when available. Completed rows stay on the board until refresh. Claiming the top-bar bonus advances the weekly mission and leaves the daily counter unchanged. Complete four and claim **10 extra Primogems** from the bar at the top. Daily commissions follow the in-game schedule set by Teyvat’s Delight. Turn in deliveries through Katheryne’s commission menu.
 
 | Objective | Requirement | Primogems |
 | --- | --- | ---: |
 | Deal 50 Cryo damage | Damage must be credited to you | 3 by default |
 | Deal 50 Pyro damage | Only the fire portion counts | 3 by default |
+| Deal 50 lightning damage | Channeling strikes, Cataclysm lightning and Apotheosis Thunderstruck splash count. Physical hits and natural lightning are excluded. | 3 by default |
 | Submit 64 gold ingots | Deliver the full stack at once | 10 |
 | Submit 1 Enchanted Book | Exactly one vanilla enchantment, any level | 3 |
 | Submit 10 Singularities | AE2 installed, `ae2:singularity` only | 10 |
@@ -164,9 +165,9 @@ The lifetime **Active Playtime** statistic counts seconds across weeks. A vanill
 
 [安装](#安装) · [每日委托](#每日委托) · [每周任务](#每周任务) · [卡片](#卡片) · [凯瑟琳商店](#凯瑟琳商店) · [村民与流浪商人](#村民与流浪商人) · [宝石分拣](#宝石分拣) · [活跃在线榜](#活跃在线榜)
 
-本指南适用于 **1.2.0 正式版**。从 1.1.0 升级后，与凯瑟琳对话，在「每日委托」旁打开「每周任务」。即使两名玩家找的是同一位凯瑟琳，各自的委托、每日商品、限购次数和任务进度也互不影响。
+本指南适用于 **1.2.1 正式版**。从 1.1.0 升级后，与凯瑟琳对话，在「每日委托」旁打开「每周任务」。即使两名玩家找的是同一位凯瑟琳，各自的委托、每日商品、限购次数和任务进度也互不影响。
 
-**升级前请备份存档。** 旧存档（含 beta-3）首次加载正式版时，会一次性重置所有玩家的凯瑟琳委托、商店库存、限购记录、祈愿记录及测试版每周进度。玩家背包保留。
+**升级前请备份存档。** 从 1.2.0 正式版之前的版本（含 beta-3）首次升级到正式版时，会一次性重置所有玩家的凯瑟琳委托、商店库存、限购记录、祈愿记录及测试版每周进度。玩家背包保留。
 
 ### 安装
 
@@ -177,7 +178,7 @@ The lifetime **Active Playtime** statistic counts seconds across weeks. A vanill
 | [提瓦特乐事](https://www.curseforge.com/minecraft/mc-mods/teyvats-delight/files/10050362) | 指定 1.2.1，另需农夫乐事 1.3.2 及以上版本 |
 | [神化](https://www.curseforge.com/minecraft/mc-mods/apotheosis) | 8.x 系列，最低 8.9.0，另需安装其前置模组 |
 
-请在服务端和客户端安装同一版本的附属，重启后生效。安装 `teyvat_shop` 时请移除原来的 `cir_daily_shop` 文件。保留统计项和装备标签。凯瑟琳与每周任务的数据按上述说明重置一次。商店读取商品条件时自动识别旧模组 ID。每周任务界面和机械动力过滤器需要客户端资源，支持简体中文、繁体中文和英文。
+请在服务端和客户端安装同一版本的附属，重启后生效。安装 `teyvat_shop` 时请移除原来的 `cir_daily_shop` 文件。保留统计项和装备标签。商店读取商品条件时自动识别旧模组 ID。每周任务界面和机械动力过滤器需要客户端资源，支持简体中文、繁体中文和英文。
 
 **可选联动**包括机械动力、应用能源 2（AE2）、ExtendedAE、ExtendedAE Plus 和 KubeJS。未安装这些模组也能使用基础功能。
 
@@ -185,12 +186,13 @@ The lifetime **Active Playtime** statistic counts seconds across weeks. A vanill
 
 将鼠标移到委托名称上可阅读完整简介，移到右侧「未完成」上可查看任务目标、进度和奖励。
 
-普通随机池中最多新增 6 项可重复委托。委托沿用提瓦特乐事的游戏内刷新时间，交付类任务在凯瑟琳的委托界面提交。默认设置下，每次刷新最多发放 **4 项普通委托**。结算 4 项后，点击页面顶部的奖励栏，额外领取 **10 原石**。
+普通随机池中最多新增 7 项可重复委托。委托沿用提瓦特乐事的游戏内刷新时间，交付类任务在凯瑟琳的委托界面提交。默认设置下，每个游戏日会显示 **4 项不同的委托**，欢迎任务和当天已结算任务都占用名额。领取顶部奖励只增加每周全清领取次数。结算 4 项后，点击页面顶部的奖励栏，额外领取 **10 原石**。
 
 | 新增委托目标 | 完成条件 | 原石 |
 | --- | --- | ---: |
 | 累计造成 50 点冰元素伤害 | 伤害须能归属到玩家 | 默认 3 |
 | 累计造成 50 点火元素伤害 | 只计算火焰伤害部分 | 默认 3 |
+| 造成50点雷电/闪电伤害 | 计入引雷三叉戟的闪电、灾变武器的雷击和神化雷鸣溅射。自然雷击和物理直伤不计 | 默认 3 |
 | 提交 64 个金锭 | 一次交齐 | 10 |
 | 提交 1 本附魔书 | 只含一条原版魔咒，等级不限 | 3 |
 | 提交 10 个普通奇点 | 需安装 AE2，仅限 `ae2:singularity` | 10 |
