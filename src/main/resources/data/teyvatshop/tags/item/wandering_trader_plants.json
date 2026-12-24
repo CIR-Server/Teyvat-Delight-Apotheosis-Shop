@@ -1,0 +1,18 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:saplings",
+    "#minecraft:flowers",
+    "minecraft:fern",
+    "minecraft:sugar_cane",
+    "minecraft:kelp",
+    "minecraft:cactus",
+    "minecraft:wheat_seeds",
+    "minecraft:beetroot_seeds",
+    "minecraft:pumpkin_seeds",
+    "minecraft:melon_seeds",
+    "minecraft:vine",
+    "minecraft:lily_pad",
+    "minecraft:small_dripleaf"
+  ]
+}

@@ -1,5 +1,6 @@
 package cir.test;
 
+import cir.dailyshop.DailyShop;
 import com.guoche.teyvatdelight.entity.katheryne.KatheryneData;
 import com.guoche.teyvatdelight.entity.katheryne.ShopBook;
 import com.guoche.teyvatdelight.entity.katheryne.ShopDefinitions;
@@ -24,7 +25,37 @@ final class MythicPriceTests {
         verify(level, Items.MACE, 4, 64);
         var warden = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("deeperdarker:warden_chestplate"));
         warden.ifPresent(item -> verify(level, item, 4, 48));
+        verifyRestricted(level, Items.COMMAND_BLOCK);
+        BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("twilightforest:glass_sword"))
+            .ifPresent(item -> verifyRestricted(level, item));
         System.out.println("[CIR test] Preview, reload, underpayment, exact deduction and sold-out 16/24/48/64+core, Warden=" + warden.isPresent());
+    }
+
+    private static void verifyRestricted(ServerLevel level, Item forbidden) {
+        var shop = ShopDefinitions.get("daily_shop");
+        var gear = shop.offer("cir_mythic_gear");
+        var gem = shop.offer("cir_apotheosis_gem");
+        for (boolean bought : List.of(false, true)) {
+            var buyer = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "legacy-buyer"));
+            var old = new ShopBook(() -> {});
+            old.importDaily(buyer.getUUID(), ShopDefinitions.cycle(buyer.server, shop),
+                Map.of(gear.id(), new KatheryneData.DailyOffer(List.of(new ItemStack(forbidden)), bought)));
+            var previousGem = old.products(buyer, shop, gem).getFirst().icon().copy();
+            var loaded = new ShopBook(() -> {});
+            loaded.load(old.save(level.registryAccess()), level.registryAccess());
+            var row = loaded.row(buyer, shop, gear);
+            var replacement = row.outputs().getFirst().icon();
+            if (replacement.isEmpty() || replacement.is(forbidden)
+                    || DailyShop.restrictedGear(BuiltInRegistries.ITEM.getKey(replacement.getItem()))
+                    || row.remaining() != (bought ? 0 : 1))
+                throw new AssertionError("Invalid replacement or lost purchase count for " + forbidden);
+            var saved = new ShopBook(() -> {});
+            saved.load(loaded.save(level.registryAccess()), level.registryAccess());
+            if (!ItemStack.matches(replacement, saved.products(buyer, shop, gear).getFirst().icon())
+                    || !ItemStack.matches(previousGem, saved.products(buyer, shop, gem).getFirst().icon())
+                    || saved.remaining(buyer, shop, gear) != row.remaining())
+                throw new AssertionError("Changed neighboring stock or rerolled gear after reload");
+        }
     }
 
     private static void verify(ServerLevel level, Item item, int sockets, int cost) {

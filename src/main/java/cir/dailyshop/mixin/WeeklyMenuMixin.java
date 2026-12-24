@@ -134,7 +134,7 @@ abstract class WeeklyMenuMixin implements GemTimerView {
         KatheryneMenu menu = (KatheryneMenu) (Object) this;
         if (serverPlayer != player || player.containerMenu != menu || katheryne == null
                 || player.level() != katheryne.level() || !menu.stillValid(player)) return;
-        if (revision != frame || cir$last == null || !Long.toString(cir$last.week()).equals(week)) {
+        if (revision != frame || cir$last == null || !cir$last.actionId().equals(week)) {
             cir$notice = "stale";
         } else {
             ActiveInput.mark(player);

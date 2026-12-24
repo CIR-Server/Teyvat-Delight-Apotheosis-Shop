@@ -18,6 +18,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -32,13 +33,14 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
-@EventBusSubscriber(modid = "cir_daily_shop")
+@EventBusSubscriber(modid = "teyvat_shop")
 public final class WeeklyTasks extends SavedData {
     private static final Factory<WeeklyTasks> FACTORY = new Factory<>(WeeklyTasks::new, WeeklyTasks::load);
     private static final String FILE = "cir_daily_shop_weekly";
+    private static final String WEEKLY = "gui.cir_daily_shop.weekly.";
     private static final LocalTime RESET = LocalTime.of(4, 0);
     private static final long SIX_HOURS = 21_600_000L;
-    private static final int FORMAT = 1;
+    private static final int FORMAT = 2;
     private static final List<String> MATERIALS = List.of("salt", "pepper", "cheese", "sausage", "jam");
     // Only direct world harvests. The broader specialty tag also contains processed ingredients.
     private static final List<String> HARVESTS = List.of("starconch", "yeboshi", "shipo", "coral_pearl",
@@ -48,7 +50,7 @@ public final class WeeklyTasks extends SavedData {
     private static final class Progress {
         int bonuses, pots, invaders, earnedMask;
         boolean materialPaid, specialtyPaid, claimed;
-        long onlineMs;
+        long onlineMs, cycleWeek, resetAt;
         String specialty, material;
         String prize = "";
     }
@@ -60,6 +62,10 @@ public final class WeeklyTasks extends SavedData {
     private Period period;
 
     record Period(long day, long week, long start, long nextDay, long end) {}
+
+    public static long weekKey() {
+        return period(System.currentTimeMillis(), ZoneId.systemDefault()).week();
+    }
 
     static Period period(long now, ZoneId zone) {
         var local = Instant.ofEpochMilli(now).atZone(zone);
@@ -92,20 +98,22 @@ public final class WeeklyTasks extends SavedData {
         return BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("teyvatdelight", name));
     }
 
-    private long seed(ServerPlayer player) {
+    private static long seed(ServerPlayer player, long cycleWeek) {
         UUID id = player.getUUID();
         return player.server.overworld().getSeed() ^ id.getLeastSignificantBits()
-            ^ Long.rotateLeft(id.getMostSignificantBits(), 23) ^ week;
+            ^ Long.rotateLeft(id.getMostSignificantBits(), 23) ^ cycleWeek;
     }
 
-    private String draw(ServerPlayer player) {
-        List<String> candidates = HARVESTS.stream().filter(id -> item(id) != Items.AIR
-            && item(id).getDefaultInstance().is(TeyvatTags.Items.TEYVAT_SPECIALTIES)).toList();
-        if (candidates.isEmpty()) return "starconch";
-        return candidates.get(RandomSource.create(seed(player)).nextInt(candidates.size()));
+    private static String draw(List<String> candidates, long seed, String previous) {
+        var random = RandomSource.create(seed);
+        int index = random.nextInt(candidates.size());
+        if (candidates.size() > 1 && candidates.get(index).equals(previous)) {
+            index = (index + 1 + random.nextInt(candidates.size() - 1)) % candidates.size();
+        }
+        return candidates.get(index);
     }
 
-    private static String prize(ServerPlayer player, String fallback) {
+    private static String prize(ServerPlayer player, String fallback, String previous) {
         var shop = ShopDefinitions.get("daily_shop");
         List<String> selectors = shop == null ? List.of() : shop.offers().stream()
             .filter(offer -> offer.id().equals("specialty_sale"))
@@ -113,27 +121,52 @@ public final class WeeklyTasks extends SavedData {
         var choices = CommissionConfig.itemChoices(selectors);
         if (choices.isEmpty()) choices = CommissionConfig.itemChoices(List.of("#teyvatdelight:teyvat_specialties"));
         if (choices.isEmpty()) return "teyvatdelight:" + fallback;
+        if (!previous.isEmpty()) {
+            var others = choices.stream().filter(choice -> !previous.equals(choice.id())).toList();
+            if (!others.isEmpty()) choices = others;
+        }
         return CommissionConfig.drawChoices(player, choices, 1, false).getFirst();
+    }
+
+    private static Progress newCycle(ServerPlayer player, long cycleWeek, Progress previous) {
+        Progress fresh = new Progress();
+        fresh.cycleWeek = cycleWeek;
+        long seed = seed(player, cycleWeek);
+        List<String> candidates = HARVESTS.stream().filter(id -> item(id) != Items.AIR
+            && item(id).getDefaultInstance().is(TeyvatTags.Items.TEYVAT_SPECIALTIES)).toList();
+        fresh.specialty = candidates.isEmpty() ? "starconch"
+            : draw(candidates, seed, previous == null ? "" : previous.specialty);
+        // Separate streams so the ingredient and the requested wild specialty are independent.
+        fresh.material = draw(MATERIALS, seed ^ 0x7480dac96b3e2a11L, previous == null ? "" : previous.material);
+        if (previous != null) fresh.prize = prize(player, fresh.specialty, previous.prize);
+        return fresh;
     }
 
     private Progress progress(ServerPlayer player, long now) {
         refresh(now);
         return players.computeIfAbsent(player.getUUID(), unused -> {
-            Progress fresh = new Progress();
-            fresh.specialty = draw(player);
-            // Separate streams so the ingredient and the requested wild specialty are independent.
-            var random = RandomSource.create(seed(player) ^ 0x7480dac96b3e2a11L);
-            fresh.material = MATERIALS.get(random.nextInt(MATERIALS.size()));
             setDirty();
-            return fresh;
+            return newCycle(player, week, null);
         });
+    }
+
+    /** Advance only this player's missions. The next real Monday still clears the weekly ledger. */
+    public static void resetWeek(ServerPlayer player) {
+        long now = System.currentTimeMillis();
+        WeeklyTasks tasks = data(player.server);
+        Progress previous = tasks.progress(player, now);
+        Progress fresh = newCycle(player, previous.cycleWeek + 7, previous);
+        fresh.resetAt = now;
+        tasks.players.put(player.getUUID(), fresh);
+        tasks.setDirty();
     }
 
     static void active(ServerPlayer player, long wall, long endedAgo, long duration) {
         WeeklyTasks tasks = data(player.server);
         Progress p = tasks.progress(player, wall);
         if (p.onlineMs >= SIX_HOURS) return;
-        long credit = Math.min(duration, wall - tasks.period.start() - endedAgo);
+        // An activity probe may span the reset. Lifetime stats still count its entire interval.
+        long credit = Math.min(duration, wall - Math.max(tasks.period.start(), p.resetAt) - endedAgo);
         if (credit <= 0) return;
         p.onlineMs = Math.min(SIX_HOURS, p.onlineMs + credit);
         tasks.setDirty();
@@ -164,30 +197,45 @@ public final class WeeklyTasks extends SavedData {
         tasks.sessions.advance();
     }
 
+    // Like CommissionBook.notify, show either the new counter or the ready message, never both.
+    // Only committed mission changes come here. Inventory previews and active time stay silent.
+    private static void notifyProgress(ServerPlayer player, String task, int current, int target, Object... args) {
+        Component title = Component.translatable(WEEKLY + task, args);
+        player.displayClientMessage(current >= target
+            ? Component.translatable(WEEKLY + "ready_named_message", title)
+            : Component.translatable(WEEKLY + "progress_message", title, current, target), true);
+    }
+
     public static void dailyComplete(ServerPlayer player) {
         WeeklyTasks tasks = data(player.server);
         Progress p = tasks.progress(player, System.currentTimeMillis());
-        if (p.bonuses < 5) {
+        int target = 5;
+        if (p.bonuses < target) {
             p.bonuses++;
             tasks.setDirty();
+            notifyProgress(player, "bonus", p.bonuses, target);
         }
     }
 
     public static void onPot(ServerPlayer player) {
         WeeklyTasks tasks = data(player.server);
         Progress p = tasks.progress(player, System.currentTimeMillis());
-        if (p.pots < 10) {
+        int target = 10;
+        if (p.pots < target) {
             p.pots++;
             tasks.setDirty();
+            notifyProgress(player, "pots", p.pots, target);
         }
     }
 
     public static void onInvader(ServerPlayer player) {
         WeeklyTasks tasks = data(player.server);
         Progress p = tasks.progress(player, System.currentTimeMillis());
-        if (p.invaders < 5) {
+        int target = 5;
+        if (p.invaders < target) {
             p.invaders++;
             tasks.setDirty();
+            notifyProgress(player, "invaders", p.invaders, target);
         }
     }
 
@@ -196,13 +244,14 @@ public final class WeeklyTasks extends SavedData {
         WeeklyTasks tasks = data(player.server);
         Progress p = tasks.progress(player, now);
         if (p.prize.isEmpty()) {
-            p.prize = prize(player, p.specialty);
+            p.prize = prize(player, p.specialty, "");
             tasks.setDirty();
         }
         Inventory inventory = player.getInventory();
         return new WeeklyView(tasks.week, p.bonuses, p.pots, p.materialPaid, p.specialtyPaid, p.invaders,
             (int) (p.onlineMs / 60000), p.specialty, p.material, count(inventory, item(p.material), 16),
-            count(inventory, item(p.specialty), 5), p.claimed, (int) ((tasks.period.end() - now + 3599999) / 3600000), p.prize, p.earnedMask);
+            count(inventory, item(p.specialty), 5), p.claimed, (int) ((tasks.period.end() - now + 3599999) / 3600000),
+            p.prize, p.earnedMask, p.cycleWeek);
     }
 
     private static int count(Inventory inventory, Item wanted, int target) {
@@ -251,7 +300,7 @@ public final class WeeklyTasks extends SavedData {
     public static String act(ServerPlayer player, int action, String shownWeek) {
         WeeklyTasks tasks = data(player.server);
         WeeklyView shown = view(player);
-        if (!Long.toString(shown.week()).equals(shownWeek) || player.isSpectator()) return "stale";
+        if (!shown.actionId().equals(shownWeek) || player.isSpectator()) return "stale";
         Progress p = tasks.players.get(player.getUUID());
         Inventory inventory = player.getInventory();
         boolean bundle = action == WeeklyView.CLAIM;
@@ -270,9 +319,11 @@ public final class WeeklyTasks extends SavedData {
             if (!pack(copy, item("primogem"), gems)) return "full";
             if (bundle) {
                 if (!pack(copy, item("mora"), WeeklyView.WEEKLY_MORA)
-                        || !pack(copy, BuiltInRegistries.ITEM.get(ResourceLocation.parse(p.prize)), WeeklyView.WEEKLY_SPECIALTIES)) return "full";
+                        || !pack(copy, BuiltInRegistries.ITEM.get(ResourceLocation.parse(p.prize)), WeeklyView.WEEKLY_SPECIALTIES)
+                        || !pack(copy, BlackGoldCard.CARD.get(), WeeklyView.WEEKLY_CARDS)) return "full";
                 p.claimed = true;
             } else {
+                if (row == WeeklyView.INVADERS && !pack(copy, BlackGoldCard.RESET.get(), 1)) return "full";
                 p.earnedMask |= 1 << row;
             }
             for (int i = 0; i < copy.size(); i++) {
@@ -287,7 +338,12 @@ public final class WeeklyTasks extends SavedData {
         } else return "stale";
         inventory.setChanged();
         tasks.setDirty();
-        return bundle || individual ? "success" : "";
+        if (bundle || individual) return "success";
+        boolean material = action == WeeklyView.MATERIAL;
+        int target = shown.target(action);
+        notifyProgress(player, material ? "materials" : "specialty", target, target,
+            Component.translatable(WEEKLY + "item." + (material ? p.material : p.specialty)));
+        return "";
     }
 
     @Override
@@ -302,6 +358,10 @@ public final class WeeklyTasks extends SavedData {
             row.putInt("Pots", p.pots);
             row.putInt("Invaders", p.invaders);
             row.putLong("OnlineMs", p.onlineMs);
+            if (p.cycleWeek != week) {
+                row.putLong("CycleWeek", p.cycleWeek);
+                row.putLong("ResetAt", p.resetAt);
+            }
             row.putString("Specialty", p.specialty);
             row.putString("Prize", p.prize);
             row.putString("Material", p.material);
@@ -317,7 +377,7 @@ public final class WeeklyTasks extends SavedData {
 
     private static WeeklyTasks load(CompoundTag tag, HolderLookup.Provider registries) {
         var tasks = new WeeklyTasks();
-        // Test builds auto-paid rewards. Start the release with a fresh weekly ledger.
+        // Earlier betas used automatic payouts or weekly format 1. Reset both once on upgrade.
         if (tag.getInt("WeeklyFormat") < FORMAT) {
             tasks.setDirty();
             return tasks;
@@ -331,6 +391,8 @@ public final class WeeklyTasks extends SavedData {
             p.pots = row.getInt("Pots");
             p.invaders = row.getInt("Invaders");
             p.onlineMs = row.getLong("OnlineMs");
+            p.cycleWeek = row.contains("CycleWeek", Tag.TAG_LONG) ? row.getLong("CycleWeek") : tasks.week;
+            p.resetAt = row.getLong("ResetAt");
             p.specialty = row.getString("Specialty");
             ResourceLocation prize = ResourceLocation.tryParse(row.getString("Prize"));
             if (prize != null && BuiltInRegistries.ITEM.get(prize) != Items.AIR) p.prize = prize.toString();

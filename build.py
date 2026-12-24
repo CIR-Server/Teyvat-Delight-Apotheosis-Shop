@@ -9,10 +9,17 @@ import zipfile
 
 here = Path(__file__).resolve().parent
 parser = argparse.ArgumentParser()
-parser.add_argument("--mods", type=Path, default=here.parents[1] / "mods")
+parser.add_argument("--mods", type=Path, default=os.environ.get("CIR_MODS_DIR"),
+                    help="Mod dependency directory (or set CIR_MODS_DIR)")
 parser.add_argument("--classpath-file", type=Path, default=os.environ.get("CIR_CLASSPATH_FILE"))
 parser.add_argument("--jdk", type=Path, default=os.environ.get("CIR_JDK21") or os.environ.get("JAVA_HOME"))
 args = parser.parse_args()
+if args.mods is None:
+    # Retain support for the original instance/_ops checkout and standalone projects.
+    args.mods = next((folder for folder in (here / "mods", here.parents[1] / "mods")
+                      if folder.is_dir()), None)
+if args.mods is None or not args.mods.is_dir():
+    parser.error("Provide --mods pointing to the modpack's mods directory or set CIR_MODS_DIR.")
 if not args.classpath_file:
     parser.error("Provide --classpath-file pointing to a NeoForge development classpath.")
 def dependency(mask):
@@ -20,7 +27,7 @@ def dependency(mask):
     if len(jars) != 1:
         parser.error(f"Expected one {mask} under {args.mods}, found {len(jars)}")
     return str(jars[0])
-deps = [dependency(mask) for mask in ("*teyvatdelight-1.2.1.jar", "*Apotheosis-1.21.1-8.9.0.jar", "*ApothicEnchanting-1.21.1-*.jar", "*Placebo-*.jar")]
+deps = [dependency(mask) for mask in ("*teyvatdelight-1.2.1.jar", "*Apotheosis-1.21.1-8.9.0.jar", "*ApothicEnchanting-1.21.1-*.jar", "*ApothicAttributes-1.21.1-*.jar", "*Placebo-*.jar")]
 classpath = os.pathsep.join(deps + [args.classpath_file.read_text(encoding="utf-8-sig").strip()])
 sources = here / "src/main"
 assets = sources / "resources"

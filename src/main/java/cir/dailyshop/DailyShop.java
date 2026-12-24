@@ -30,11 +30,12 @@ import net.neoforged.fml.common.Mod;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-@Mod("cir_daily_shop")
+@Mod("teyvat_shop")
 public final class DailyShop {
     private static final Logger LOG = LoggerFactory.getLogger("CIR Daily Shop");
     private static final ResourceLocation MACE = ResourceLocation.withDefaultNamespace("mace");
-    private static final ResourceLocation MYTHIC = ResourceLocation.parse("apotheosis:mythic");
+    static final ResourceLocation GLASS_SWORD = ResourceLocation.parse("twilightforest:glass_sword");
+    static final ResourceLocation MYTHIC = ResourceLocation.parse("apotheosis:mythic");
     private static final TagKey<Item> GEAR = TagKey.create(Registries.ITEM, ResourceLocation.parse("cir_daily_shop:mythic_gear"));
     private static final Set<String> GEAR_MODS = Set.of("minecraft", "deeperdarker", "twilightforest", "farmersdelight", "apothic_compats");
     private static final List<String> PARTS = List.of("helmet", "chestplate", "leggings", "boots", "sword", "axe", "pickaxe", "shovel");
@@ -53,6 +54,7 @@ public final class DailyShop {
 
     public DailyShop(IEventBus bus) {
         WeeklyStats.register(bus);
+        BlackGoldCard.register(bus);
     }
 
     public static List<ItemStack> finish(List<ItemStack> rolled, ServerPlayer player, String id) {
@@ -95,9 +97,16 @@ public final class DailyShop {
         return gem.toStack(purity);
     }
 
+    // The gear tag also supplies invader weapons. Restrict shop rolls and saved offers only.
+    public static boolean restrictedGear(ResourceLocation id) {
+        String path = id.getPath();
+        return GLASS_SWORD.equals(id) || path.contains("creative") || path.contains("command");
+    }
+
     private static boolean allowed(ItemStack base) {
         Item item = base.getItem();
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
+        if (restrictedGear(id)) return false;
         // Older packs already include Warden equipment in the ordinary Mythic tag.
         if (MACE.equals(id) || !GEAR_MODS.contains(id.getNamespace()) || premium(id) || id.getPath().contains("netherite")) return false;
         if ("twilightforest".equals(id.getNamespace()) && id.getPath().startsWith("travellers_")) return false;

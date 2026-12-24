@@ -6,7 +6,7 @@ modId="cir_daily_test"
 version="1.0.0"
 displayName="Daily Commission Integration Tests"
 [[dependencies.cir_daily_test]]
-modId="cir_daily_shop"
+modId="teyvat_shop"
 type="required"
 versionRange="[1.1.0,)"
 ordering="AFTER"

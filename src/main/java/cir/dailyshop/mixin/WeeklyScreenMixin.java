@@ -2,12 +2,15 @@ package cir.dailyshop.mixin;
 
 import cir.dailyshop.GemTimerView;
 import cir.dailyshop.WeeklyView;
+import cir.dailyshop.client.DailyRow;
 import cir.dailyshop.client.MythicReveal;
 import cir.dailyshop.client.PerfectGemBadge;
 import cir.dailyshop.client.ShopNavigation;
 import cir.dailyshop.client.WeeklyPanel;
 import com.guoche.teyvatdelight.client.katheryne.KatheryneItemHitMap;
 import com.guoche.teyvatdelight.client.katheryne.KatheryneScreen;
+import com.guoche.teyvatdelight.entity.katheryne.CommissionBook.ObjectiveView;
+import com.guoche.teyvatdelight.entity.katheryne.CommissionBook.View;
 import com.guoche.teyvatdelight.entity.katheryne.KatheryneMenu;
 import com.guoche.teyvatdelight.entity.katheryne.KatheryneNetwork;
 import com.guoche.teyvatdelight.entity.katheryne.KatheryneSnapshot;
@@ -18,7 +21,9 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -47,12 +52,15 @@ abstract class WeeklyScreenMixin extends AbstractContainerScreen<KatheryneMenu> 
     @Shadow private int tabOffset;
     @Shadow private int scroll;
     @Shadow private KatheryneSnapshot renderedSnapshot;
+    @Shadow private Component title(View quest) { throw new AssertionError(); }
+    @Shadow private Component targetName(ObjectiveView goal) { throw new AssertionError(); }
     @Shadow private void claimMarker(GuiGraphics graphics, Button button) { throw new AssertionError(); }
     @Shadow private void updateButtons() { throw new AssertionError(); }
 
     @Unique private final ShopNavigation cir$nav = new ShopNavigation();
     @Unique private long cir$claimRevision = -1;
     @Unique private WeeklyPanel cir$panel;
+    @Unique private final Map<View, DailyRow> cir$dailyRows = new IdentityHashMap<>();
     @Unique private KatheryneSnapshot cir$source;
     @Unique private Button[] cir$rows;
     @Unique private Button cir$claim;
@@ -66,6 +74,7 @@ abstract class WeeklyScreenMixin extends AbstractContainerScreen<KatheryneMenu> 
     @Unique private WeeklyPanel cir$current() {
         if (cir$source != menu.snapshot()) {
             cir$source = menu.snapshot();
+            cir$dailyRows.clear();
             var value = WeeklyView.read(cir$source.commissions());
             cir$panel = value == null ? null : new WeeklyPanel(value);
             boolean weekly = cir$nav.weekly();
@@ -166,6 +175,7 @@ abstract class WeeklyScreenMixin extends AbstractContainerScreen<KatheryneMenu> 
     @Inject(method = "init", at = @At("TAIL"))
     private void cir$init(CallbackInfo ci) {
         cir$gem.hide();
+        cir$dailyRows.clear();
         cir$rows = new Button[WeeklyView.ROWS];
         for (int i = 0; i < cir$rows.length; i++) cir$rows[i] = cir$button(i);
         cir$claim = addRenderableWidget(Button.builder(WeeklyPanel.text("claim"), b -> cir$send(WeeklyView.CLAIM))
@@ -187,11 +197,21 @@ abstract class WeeklyScreenMixin extends AbstractContainerScreen<KatheryneMenu> 
         if (cir$claimRevision == renderedSnapshot.revision()) return;
         cir$claimRevision = renderedSnapshot.revision();
         KatheryneNetwork.sendAction(menu.containerId, WeeklyView.ACTION, row, cir$claimRevision,
-            Long.toString(cir$panel.view().week()));
+            cir$panel.view().actionId());
     }
 
     @Inject(method = "updateButtons", at = @At("TAIL"))
     private void cir$buttons(CallbackInfo ci) {
+        if (cir$dailyList()) {
+            var quests = menu.commissionView().quests();
+            for (int i = 0; i < purchases.size() && scroll + i < quests.size(); i++) {
+                Button action = purchases.get(i);
+                View quest = quests.get(scroll + i);
+                // Keep the native settlement checks, full story rows and item preview on valid submissions.
+                if (!action.active && !quest.done()) action.setMessage(DailyRow.unfinished());
+                if (!action.active || !quest.pendingSubmission()) action.setTooltip(null);
+            }
+        }
         int hiddenRow = MythicReveal.INDEX - scroll;
         if (cir$reveal.hidden() && hiddenRow >= 0 && hiddenRow < purchases.size()) {
             Button buy = purchases.get(hiddenRow);
@@ -224,6 +244,43 @@ abstract class WeeklyScreenMixin extends AbstractContainerScreen<KatheryneMenu> 
         cir$claim.visible = true;
         cir$claim.active = !value.claimed() && value.points() >= WeeklyView.REQUIRED;
         cir$claim.setMessage(WeeklyPanel.text(value.claimed() ? "claimed" : cir$claim.active ? "claim" : "locked"));
+    }
+
+    @Unique private boolean cir$dailyList() {
+        return cir$panel != null && !cir$nav.weekly() && cir$source.stores().active().isEmpty() && !submit.visible;
+    }
+
+    @Unique private DailyRow cir$dailyRow(View quest) {
+        DailyRow row = cir$dailyRows.get(quest);
+        if (row == null) {
+            row = new DailyRow(quest, title(quest), this::targetName);
+            cir$dailyRows.put(quest, row);
+        }
+        return row;
+    }
+
+    // Leave the body hover (including the unabridged story) to Katheryne. The second listSize
+    // is the list-tooltip loop, after the claim markers. Inactive buttons still need hover hints.
+    @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE", ordinal = 1,
+        target = "Lcom/guoche/teyvatdelight/client/katheryne/KatheryneScreen;listSize()I"), require = 1, allow = 1)
+    private int cir$dailyTip(int size, GuiGraphics g, int x, int y, float partial) {
+        if (!cir$dailyList() || x < leftPos + DailyRow.ACTION_X) return size;
+        for (int i = 0; i < purchases.size() && scroll + i < size; i++) {
+            Button action = purchases.get(i);
+            if (!action.visible || !DailyRow.contains(x - action.getX(), y - action.getY(),
+                    action.getWidth(), action.getHeight())) continue;
+            if (action.getTooltip() == null) {
+                cir$dailyRow(menu.commissionView().quests().get(scroll + i)).render(g, font, x, y);
+            }
+            break;
+        }
+        return 0;
+    }
+
+    // The native details click area extends into the left side of the submit button.
+    @ModifyConstant(method = "mouseClicked", constant = @Constant(intValue = 269), require = 1, allow = 1)
+    private int cir$detailsEdge(int edge) {
+        return cir$dailyList() ? DailyRow.ACTION_X : edge;
     }
 
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)

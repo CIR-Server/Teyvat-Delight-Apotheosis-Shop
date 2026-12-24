@@ -19,6 +19,11 @@ abstract class InvaderGearMixin {
         at = @At(value = "INVOKE", target = "Lnet/minecraft/util/RandomSource;nextInt(I)I", ordinal = 0),
         require = 1, allow = 1)
     private void cir$equipment(Mob mob, GenContext ctx, LootRarity rarity, CallbackInfo ci) {
-        InvaderGear.equip(mob, ctx.rand());
+        InvaderGear.equip(mob, ctx.rand(), rarity);
+    }
+
+    @Inject(method = "initBoss", at = @At("TAIL"), require = 1, allow = 1)
+    private void cir$curseGlassSwords(Mob mob, GenContext ctx, LootRarity rarity, CallbackInfo ci) {
+        InvaderGear.curseGlassSwords(mob);
     }
 }

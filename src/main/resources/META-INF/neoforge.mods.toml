@@ -4,69 +4,77 @@ license="MIT"
 issueTrackerURL="https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/issues"
 
 [[mods]]
-modId="cir_daily_shop"
-version="1.2.0beta-2"
-displayName="提瓦特乐事-神化商店"
+modId="teyvat_shop"
+version="1.2.0"
+displayName="teyvat_shop"
 authors="Real_Infinistar"
 logoFile="shop-cover.png"
 displayURL="https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop"
-description="Teyvat Delight - Apotheosis Shop. Daily commissions, weekly missions, active playtime and merchant trades, with optional Create, AE2, ExtendedAE and ExtendedAE Plus integrations."
+description="Teyvat Shop. Black Gold Cards, Reset Cards, daily commissions, weekly missions, active playtime and merchant trades, with optional Create, AE2, ExtendedAE and ExtendedAE Plus integrations."
 
 [[mixins]]
 config="cir_daily_shop.mixins.json"
 
-[[dependencies.cir_daily_shop]]
+[[dependencies.teyvat_shop]]
 modId="minecraft"
 type="required"
 versionRange="[1.21.1]"
 ordering="AFTER"
 side="BOTH"
 
-[[dependencies.cir_daily_shop]]
+[[dependencies.teyvat_shop]]
 modId="neoforge"
 type="required"
 versionRange="[21.1.267,21.2)"
 ordering="AFTER"
 side="BOTH"
 
-[[dependencies.cir_daily_shop]]
+[[dependencies.teyvat_shop]]
 modId="teyvatdelight"
 type="required"
 versionRange="[1.2.1]"
 ordering="AFTER"
 side="BOTH"
 
-[[dependencies.cir_daily_shop]]
+[[dependencies.teyvat_shop]]
 modId="apotheosis"
 type="required"
 versionRange="[8.9.0,9)"
 ordering="AFTER"
 side="BOTH"
 
-[[dependencies.cir_daily_shop]]
+[[dependencies.teyvat_shop]]
 modId="create"
 type="optional"
 versionRange="[0,)"
 ordering="NONE"
 side="BOTH"
 
-[[dependencies.cir_daily_shop]]
+[[dependencies.teyvat_shop]]
 modId="ae2"
 type="optional"
 versionRange="[0,)"
 ordering="NONE"
 side="BOTH"
 
-[[dependencies.cir_daily_shop]]
+[[dependencies.teyvat_shop]]
 modId="extendedae"
 type="optional"
 versionRange="[0,)"
 ordering="NONE"
 side="BOTH"
 
-[[dependencies.cir_daily_shop]]
+[[dependencies.teyvat_shop]]
 modId="extendedae_plus"
 type="optional"
 versionRange="[0,)"
 ordering="NONE"
 side="BOTH"
+
+[[dependencies.teyvat_shop]]
+modId="cir_daily_shop"
+type="incompatible"
+versionRange="[0,)"
+ordering="NONE"
+side="BOTH"
+reason="Remove the previous cir_daily_shop JAR before installing teyvat_shop."

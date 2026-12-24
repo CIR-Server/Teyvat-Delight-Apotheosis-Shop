@@ -25,21 +25,36 @@ public final class CommissionTests {
     private static void check(boolean ok, String msg) {
         if (!ok) throw new IllegalStateException(msg);
     }
-    private static void checkCurrencyColors() {
-        var primogem = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("teyvatdelight:primogem")));
-        var mora = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("teyvatdelight:mora")));
-        var beforeGem = primogem.copy();
-        var beforeMora = mora.copy();
+    private static void checkCurrencyColors(ServerLevel level) {
+        var rainbow = dev.shadowsoffire.apotheosis.socket.gem.Purity.PERFECT.getColor();
         var mythic = dev.shadowsoffire.apotheosis.loot.RarityRegistry.INSTANCE.getValue(ResourceLocation.parse("apotheosis:mythic"));
-        check(primogem.getHoverName().getStyle().getColor() == dev.shadowsoffire.apotheosis.socket.gem.Purity.PERFECT.getColor(),
-            "Primogems should use the live rainbow color");
-        check(mythic.color().equals(mora.getHoverName().getStyle().getColor()), "Mora should use Mythic gold");
-        check(ItemStack.matches(beforeGem, primogem) && ItemStack.matches(beforeMora, mora), "Currencies changed on display");
         var manual = net.minecraft.network.chat.Component.literal("test").withColor(0x328CA2);
-        mora.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, manual);
-        check(manual.equals(mora.getHoverName()), "Custom color was overwritten");
+        for (String path : new String[]{"primogem", "primogem_block", "primogem_knife", "mora", "mora_block"}) {
+            var stack = new ItemStack(BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("teyvatdelight:" + path)).orElseThrow());
+            var before = stack.copy();
+            var actual = stack.getHoverName().getStyle().getColor();
+            check(path.startsWith("primogem") ? actual == rainbow : mythic.color().equals(actual), "Incorrect color for " + path);
+            check(ItemStack.matches(before, stack), "Display changed " + path);
+            stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, manual);
+            check(manual.equals(stack.getHoverName()), "Custom color overwritten for " + path);
+        }
+        var tab = com.guoche.teyvatdelight.registry.ModCreativeTabs.TEYVAT_DELIGHT_TAB.get();
+        for (int refresh = 0; refresh < 2; refresh++) {
+            tab.buildContents(new CreativeModeTab.ItemDisplayParameters(level.enabledFeatures(), false, level.registryAccess()));
+            for (var item : new Item[]{cir.dailyshop.BlackGoldCard.CARD.get(), cir.dailyshop.BlackGoldCard.RESET.get()}) {
+                var stack = new ItemStack(item);
+                check(tab.getDisplayItems().stream().filter(s -> s.is(item)).count() == 1, "Missing or duplicated card " + item);
+                var color = stack.getHoverName().getStyle().getColor();
+                check(item == cir.dailyshop.BlackGoldCard.CARD.get() ? color == rainbow : mythic.color().equals(color),
+                    "Card name color " + item);
+                check(stack.hasFoil(), "Lost card glint " + item);
+                stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, manual);
+                check(manual.equals(stack.getHoverName()), "Recolored named card " + item);
+            }
+        }
+        System.out.println("[CIR test] Teyvat creative tab twice, card colors, glint and custom names passed");
         check(new ItemStack(Items.EMERALD).getHoverName().getStyle().getColor() == null, "Unrelated currency changed");
-        System.out.println("[CIR test] Primogem rainbow, Mora Mythic gold, custom and unrelated names and stack integrity passed");
+        System.out.println("[CIR test] Primogem rainbow (currency, block, knife), Mora Mythic gold (currency, block), custom and unrelated names and stack integrity passed");
     }
 
     private static CommissionBook.Instance give(ServerPlayer player, CommissionBook book, CommissionBook.State state, String name) throws Exception {
@@ -311,7 +326,7 @@ public final class CommissionTests {
     private static void exercise(ServerLevel level, ServerPlayer p) throws Exception {
         ReleaseResetTests.run(level);
         ShopNavigationTests.run();
-        checkCurrencyColors();
+        checkCurrencyColors(level);
         MythicPriceTests.run(level);
         MythicMaceTests.run(level);
         NetheritePoolTests.run(level);
@@ -336,6 +351,14 @@ public final class CommissionTests {
         check(assigned == 4 && settings.limit() == 4, "expected 4 ordinary tasks, got " + assigned);
         check(state.milestoneEvery == 4 && state.nextBonus.getFirst().count() == 10, "wrong milestone");
         state.quests.clear();
+        // The damage assertions below use exact amounts. Apothic Attributes can also crit on
+        // elemental damage and uses the victim's random source. Only normalize this test attacker.
+        var critChance = p.getAttribute(dev.shadowsoffire.apothic_attributes.api.ALObjects.Attributes.CRIT_CHANCE);
+        var critDamage = p.getAttribute(dev.shadowsoffire.apothic_attributes.api.ALObjects.Attributes.CRIT_DAMAGE);
+        System.out.println("[CIR test] Normalizing test-only elemental crits: " + critChance.getValue() + " x" + critDamage.getValue());
+        critChance.setBaseValue(0);
+        critDamage.setBaseValue(1);
+        check(critChance.getValue() == 0 && critDamage.getValue() == 1, "Expected deterministic test damage");
         var ice = give(p, book, state, "ice");
         var fire = give(p, book, state, "fire");
         var gold = give(p, book, state, "alchemy");

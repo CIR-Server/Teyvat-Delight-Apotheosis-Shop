@@ -7,19 +7,25 @@ import com.google.gson.JsonParseException;
 /** A player-specific extension of the existing Katheryne commission snapshot. */
 public record WeeklyView(long week, int bonusClaims, int pots, boolean materialPaid, boolean specialtyPaid,
                          int invaders, int minutes, String specialty, String material, int materialCount, int specialtyCount,
-                         boolean claimed, int hoursLeft, String prize, Integer earnedMask) {
+                         boolean claimed, int hoursLeft, String prize, Integer earnedMask, long cycleWeek) {
     public static final String TAB = "cir_daily_shop:weekly";
     public static final int ACTION = 214;
-    public static final int MATERIAL = 2, SPECIALTY = 3, TWO_HOURS = 5, SIX_HOURS = 6;
+    public static final int MATERIAL = 2, SPECIALTY = 3, INVADERS = 4, TWO_HOURS = 5, SIX_HOURS = 6;
     public static final int ROWS = 7, CLAIM = 7, REQUIRED = 10;
     public static final int FIRST_ROW_CLAIM = CLAIM + 1;
     public static final int GEMS_PER_POINT = 10;
-    public static final int WEEKLY_GEMS = 160, WEEKLY_MORA = 100, WEEKLY_SPECIALTIES = 10;
+    public static final int WEEKLY_GEMS = 160, WEEKLY_MORA = 100, WEEKLY_SPECIALTIES = 10, WEEKLY_CARDS = 1;
     private static final Gson JSON = new Gson();
+
+    // A reset previews next week's missions without changing the calendar deadline.
+    // Neither a pre-reset click nor a click from the future calendar week may be reused.
+    public String actionId() {
+        return cycleWeek > week ? week + "/" + cycleWeek : Long.toString(week);
+    }
 
     public int target(int row) {
         return switch (row) {
-            case 0, SPECIALTY, 4 -> 5;
+            case 0, SPECIALTY, INVADERS -> 5;
             case 1 -> 10;
             case MATERIAL -> 16;
             case TWO_HOURS -> 120;
@@ -34,7 +40,7 @@ public record WeeklyView(long week, int bonusClaims, int pots, boolean materialP
             case 1 -> pots;
             case MATERIAL -> materialPaid ? target(row) : materialCount;
             case SPECIALTY -> specialtyPaid ? target(row) : specialtyCount;
-            case 4 -> invaders;
+            case INVADERS -> invaders;
             case TWO_HOURS, SIX_HOURS -> Math.min(minutes, target(row));
             default -> throw new IllegalArgumentException();
         };
@@ -45,7 +51,7 @@ public record WeeklyView(long week, int bonusClaims, int pots, boolean materialP
             case 0, TWO_HOURS -> 3;
             case SIX_HOURS -> 5;
             case 1, MATERIAL -> 1;
-            case SPECIALTY, 4 -> 2;
+            case SPECIALTY, INVADERS -> 2;
             default -> throw new IllegalArgumentException();
         };
     }

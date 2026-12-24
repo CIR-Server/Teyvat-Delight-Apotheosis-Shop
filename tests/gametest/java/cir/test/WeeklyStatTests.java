@@ -82,8 +82,8 @@ final class WeeklyStatTests {
                 "Rejected, support-toggle or spectator interaction counted");
             int opened = cook.menus;
             use(level, cook, pos, ItemStack.EMPTY);
-            check(cook.menus == opened + 1 && WeeklyStats.potUses(cook) == baseline + 1
-                && WeeklyTasks.view(cook).pots() == 1, "Opening the real cooking pot must count once");
+            check(cook.menus == opened + 1 && WeeklyStats.potUses(cook) == baseline
+                && WeeklyTasks.view(cook).pots() == 0, "Opening a menu counted as serving");
 
             // Seed the actual meal display and serving container without a compile-time FD dependency.
             var be = level.getBlockEntity(pos);
@@ -96,9 +96,25 @@ final class WeeklyStatTests {
             use(level, cook, pos, new ItemStack(Items.BOWL));
             check(cook.menus == opened + 1 && cook.getInventory().countItem(Items.MUSHROOM_STEW) == 1,
                 "The cooking pot did not serve a bowl directly");
-            check(WeeklyStats.potUses(cook) == baseline + 2 && WeeklyTasks.view(cook).pots() == 2,
+            check(WeeklyStats.potUses(cook) == baseline + 1 && WeeklyTasks.view(cook).pots() == 1,
                 "Direct serving must count exactly once");
-            for (int i = 0; i < 8; i++) use(level, cook, pos, ItemStack.EMPTY);
+            for (int i = 0; i < 12; i++) use(level, cook, pos, ItemStack.EMPTY);
+            var menu = ((MenuProvider) be).createMenu(2, cook.getInventory(), cook);
+            int output = be.getClass().getField("OUTPUT_SLOT").getInt(null);
+            check(menu.quickMoveStack(cook, output).isEmpty(), "Unexpected extra meal");
+            inventory.setStackInSlot(output, new ItemStack(Items.BREAD, 3));
+            inventory.extractItem(output, 3, false);
+            check(WeeklyStats.potUses(cook) == baseline + 1 && WeeklyTasks.view(cook).pots() == 1,
+                "Empty slot, automation or open menu advanced the task");
+            inventory.setStackInSlot(output, new ItemStack(Items.BREAD, 3));
+            menu.clicked(output, 0, net.minecraft.world.inventory.ClickType.PICKUP, cook);
+            check(menu.getCarried().getCount() == 3 && WeeklyTasks.view(cook).pots() == 2, "Pickup must count once per stack");
+            menu.setCarried(ItemStack.EMPTY);
+            for (int i = 0; i < 8; i++) {
+                inventory.setStackInSlot(output, new ItemStack(Items.BREAD, 3));
+                check(!menu.quickMoveStack(cook, output).isEmpty() && WeeklyTasks.view(cook).pots() == i + 3,
+                    "Quick move missed or duplicated a serving");
+            }
             check(WeeklyStats.potUses(cook) == baseline + 10 && WeeklyTasks.view(cook).pots() == 10,
                 "Ten interactions did not complete the cooking task");
         } finally {
@@ -138,7 +154,12 @@ final class WeeklyStatTests {
             && cook.getInventory().countItem(gems) == 0, "Spectator claimed a weekly reward");
         cook.watching = false;
         WeeklyRewardTests.claim(cook, 1);
-        WeeklyRewardTests.claim(cook, 4);
-        System.out.println("[CIR test] 10 pot interactions, denied/spectator actions, 5 Apotheosis kill credits passed");
+        WeeklyRewardTests.claim(cook, WeeklyView.INVADERS);
+        int totalPots = WeeklyStats.potUses(cook);
+        WeeklyTasks.resetWeek(cook);
+        WeeklyStats.cookingPot(cook);
+        check(WeeklyStats.potUses(cook) == totalPots + 1 && WeeklyTasks.view(cook).pots() == 1,
+            "Reset erased lifetime pot uses or counted past uses again");
+        System.out.println("[CIR test] 10 meal pickups, empty/automation/menu ignored, denied/spectator actions, 5 Apotheosis kill credits passed");
     }
 }

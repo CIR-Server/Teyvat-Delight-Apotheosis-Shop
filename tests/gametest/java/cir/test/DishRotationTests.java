@@ -17,6 +17,8 @@ import net.minecraft.world.entity.monster.ZombieVillager;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.storage.DimensionDataStorage;
@@ -96,6 +98,42 @@ final class DishRotationTests {
         return loaded;
     }
 
+    private static void legacyPrices(ServerLevel level) throws Exception {
+        dawn(level, 60);
+        for (int cost : new int[]{1, 4, 12}) {
+            var v = EntityType.VILLAGER.create(level);
+            v.getRandom().setSeed(1473L);
+            int slot = expert(v, 2);
+            var dish = v.getOffers().get(slot);
+            var saved = new MerchantOffer(new ItemCost(Items.EMERALD, cost), dish.getItemCostB(),
+                dish.getResult().copy(), 1, 1, dish.getXp(), dish.getPriceMultiplier(), 2);
+            saved.setSpecialPriceDiff(-1);
+            v.getOffers().set(slot, saved);
+            v = reload(level, v);
+            var before = entry(level, v);
+            var other = v.getOffers().get(1 - slot);
+            var prior = v.getOffers().get(slot);
+            v.moveTo(level.getSharedSpawnPos().getCenter());
+            check(level.addFreshEntity(v), "Could not load saved expert");
+            var updated = v.getOffers().get(slot);
+            if (cost == 1 || cost == 4) {
+                check(updated.getBaseCostA().getCount() == 4 && updated.getResult().is(dish.getResult().getItem())
+                    && updated.getMaxUses() == 2 && updated.getUses() == 1 && !updated.isOutOfStock()
+                    && updated.getDemand() == prior.getDemand()
+                    && updated.getSpecialPriceDiff() == prior.getSpecialPriceDiff()
+                    && updated.getXp() == prior.getXp() && before.equals(entry(level, v)), "Legacy offer migration");
+                updated.increaseUses();
+                check(updated.isOutOfStock(), "Legacy offer gained more than one extra serving");
+            } else {
+                check(updated == prior && updated.getBaseCostA().getCount() == cost && entry(level, v) == null,
+                    "Repriced an externally modified trade");
+            }
+            check(v.getOffers().get(1 - slot) == other, "Migration changed the other offer");
+            v.discard();
+        }
+        System.out.println("[CIR test] Legacy dish repricing, stock, discounts, rotation and custom price passed");
+    }
+
     private static void daily(ServerLevel level) throws Exception {
         dawn(level, 1);
         var v = EntityType.VILLAGER.create(level);
@@ -127,9 +165,10 @@ final class DishRotationTests {
         forceRoll(v, 29);
         v.restock();
         var swapped = v.getOffers().get(slot);
-        check(!swapped.getResult().is(original) && stars(swapped) == 3 && !swapped.getResult().is(SPECIAL),
+        check(!swapped.getResult().is(original) && stars(swapped) == 3 && swapped.getBaseCostA().getCount() == 8
+            && !swapped.getResult().is(SPECIAL),
             "Wrong expert replacement");
-        check(other == v.getOffers().get(1 - slot) && swapped.getUses() == 0 && swapped.getMaxUses() == 1
+        check(other == v.getOffers().get(1 - slot) && swapped.getUses() == 0 && swapped.getMaxUses() == 2
             && swapped.getSpecialPriceDiff() == -2 && old.getDemand() == swapped.getDemand()
             && old.getXp() == swapped.getXp(), "Trade metadata or other slot changed");
         for (int day = 12; day <= 18; day++) {
@@ -179,8 +218,11 @@ final class DishRotationTests {
             int slot = expert(v, grade);
             var old = v.getOffers().get(slot);
             var other = v.getOffers().get(1 - slot);
+            old.increaseUses();
             promote.invoke(v);
             var changed = v.getOffers().get(slot);
+            check(changed.getBaseCostA().getCount() == (stars(changed) == 4 ? 24 : grade == 3 ? 8 : 4)
+                && changed.getMaxUses() == 2 && changed.getUses() == 1, "Master price or stock");
             check(v.getVillagerData().getLevel() == 5 && v.getOffers().size() > 2 && v.getOffers().get(1 - slot) == other,
                 "Vanilla master offers damaged");
             check(!changed.getResult().is(old.getResult().getItem()) && !changed.getResult().is(SPECIAL), "Promotion failed");
@@ -203,17 +245,22 @@ final class DishRotationTests {
         check(stars(v.getOffers().get(slot)) == 4, "Missing four-star fixture");
         v = reload(level, v);
         var bonus = v.getOffers().get(slot);
-        check(stars(bonus) == 4, "Reload triggered a promotion");
+        check(stars(bonus) == 4 && bonus.getBaseCostA().getCount() == 24, "Reload changed the special or its price");
         v.restock();
         check(v.getOffers().get(slot) == bonus, "Repeated same-day change");
         bonus.increaseUses();
+        check(!bonus.isOutOfStock(), "Missing second four-star serving");
+        bonus.increaseUses();
+        check(bonus.isOutOfStock(), "Excess four-star servings");
         v.moveTo(level.getSharedSpawnPos().getCenter());
         check(level.addFreshEntity(v), "Could not load master");
         var other = v.getOffers().get(1 - slot);
         dawn(level, 31);
         var returned = v.getOffers().get(slot);
-        check(stars(returned) == 3 && !returned.getResult().is(original) && !returned.getResult().is(SPECIAL)
-            && returned.isOutOfStock() && v.getOffers().get(1 - slot) == other, "Four-star expiry altered stock or grade");
+        check(stars(returned) == 3 && returned.getBaseCostA().getCount() == 8
+            && !returned.getResult().is(original) && !returned.getResult().is(SPECIAL)
+            && returned.getMaxUses() == 2 && returned.isOutOfStock()
+            && v.getOffers().get(1 - slot) == other, "Four-star expiry altered stock or grade");
         for (int day = 31; day <= 38; day++) {
             dawn(level, day);
             forceRoll(v, 0);
@@ -231,7 +278,8 @@ final class DishRotationTests {
             break;
         }
         v.restock();
-        check(stars(v.getOffers().get(slot)) == 4, "Regular change did not allow a four-star dish");
+        check(stars(v.getOffers().get(slot)) == 4 && v.getOffers().get(slot).getBaseCostA().getCount() == 24,
+            "Regular change did not offer a four-star dish for 24 emeralds");
         // As in Zombie.killedEntity, copy only the vanilla offers and job after conversion.
         var zombie = v.convertTo(EntityType.ZOMBIE_VILLAGER, false);
         zombie.setVillagerData(v.getVillagerData());
@@ -244,7 +292,8 @@ final class DishRotationTests {
         cure.invoke(zombie, level);
         Villager healed = level.getEntitiesOfClass(Villager.class, v.getBoundingBox().inflate(1))
             .stream().filter(candidate -> candidate.getVillagerData().getLevel() == 5).findFirst().orElseThrow();
-        check(entry(level, healed) != null && stars(healed.getOffers().get(slot)) == 3, "Cure left a permanent four-star dish");
+        check(entry(level, healed) != null && stars(healed.getOffers().get(slot)) == 3
+            && healed.getOffers().get(slot).getBaseCostA().getCount() == 8, "Cure left a four-star dish or price");
         healed.discard();
         check(entry(level, healed) == null, "Discarded villager stayed registered");
         System.out.println("[CIR test] Ordinary master upgrade, conversion and cure passed");
@@ -282,6 +331,7 @@ final class DishRotationTests {
             daily(level);
             masters(level);
             unloaded(level);
+            legacyPrices(level);
         } finally {
             level.setDayTime(old);
         }

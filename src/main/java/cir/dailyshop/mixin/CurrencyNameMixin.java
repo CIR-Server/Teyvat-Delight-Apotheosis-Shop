@@ -15,7 +15,12 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(ItemStack.class)
 abstract class CurrencyNameMixin {
     @Unique private static final ResourceLocation cir$primogem = ResourceLocation.parse("teyvatdelight:primogem");
+    @Unique private static final ResourceLocation cir$primogemBlock = ResourceLocation.parse("teyvatdelight:primogem_block");
+    @Unique private static final ResourceLocation cir$primogemKnife = ResourceLocation.parse("teyvatdelight:primogem_knife");
     @Unique private static final ResourceLocation cir$mora = ResourceLocation.parse("teyvatdelight:mora");
+    @Unique private static final ResourceLocation cir$moraBlock = ResourceLocation.parse("teyvatdelight:mora_block");
+    @Unique private static final ResourceLocation cir$blackCard = ResourceLocation.parse("teyvatshop:dawei_black_gold_card");
+    @Unique private static final ResourceLocation cir$resetCard = ResourceLocation.parse("teyvatshop:reset_card");
     @Unique private static final ResourceLocation cir$mythic = ResourceLocation.parse("apotheosis:mythic");
 
     @ModifyReturnValue(method = "getHoverName", at = @At("RETURN"))
@@ -23,10 +28,11 @@ abstract class CurrencyNameMixin {
         ItemStack stack = (ItemStack) (Object) this;
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         TextColor color;
-        if (cir$primogem.equals(id)) {
+        if (cir$primogem.equals(id) || cir$primogemBlock.equals(id) || cir$primogemKnife.equals(id)
+                || cir$blackCard.equals(id)) {
             // The same live Placebo GradientColor.RAINBOW that CIR Addition uses.
             color = Purity.PERFECT.getColor();
-        } else if (cir$mora.equals(id)) {
+        } else if (cir$mora.equals(id) || cir$moraBlock.equals(id) || cir$resetCard.equals(id)) {
             // Before rarity sync, FLAWLESS matches the default Mythic gold (#ED7014).
             var rarity = RarityRegistry.INSTANCE.getValue(cir$mythic);
             color = rarity == null ? Purity.FLAWLESS.getColor() : rarity.color();

@@ -19,7 +19,9 @@ import net.minecraft.world.entity.npc.VillagerData;
 import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -30,7 +32,7 @@ import net.neoforged.neoforge.event.entity.living.LivingConversionEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /** One overworld file across dimensions. No entity ticks, chunk tickets or edits to the food stacks. */
-@EventBusSubscriber(modid = "cir_daily_shop")
+@EventBusSubscriber(modid = "teyvat_shop")
 public final class FarmerDishData extends SavedData {
     private static final String FILE = "cir_daily_shop_farmer_dishes";
     private static final Factory<FarmerDishData> FACTORY = new Factory<>(FarmerDishData::new, FarmerDishData::load);
@@ -112,7 +114,7 @@ public final class FarmerDishData extends SavedData {
             if (listing == null) return;
             ServerLevel world = level.getServer().overworld();
             FarmerDishData data = world.getDataStorage().computeIfAbsent(FACTORY, FILE);
-            if (data.trackedOffer(cured, listing) == null) return;
+            if (data.trackedOffer(cured, listing, true) == null) return;
             long day = Math.floorDiv(world.getDayTime(), DAY);
             listing.advance(day);
             data.farmers.put(cured.getUUID(), listing);
@@ -126,7 +128,11 @@ public final class FarmerDishData extends SavedData {
         if (!(event.getEntity() instanceof Villager v) || !(event.getLevel() instanceof ServerLevel level)
                 || !eligible(v.getVillagerData())) return;
         FarmerDishData data = existing(level.getServer());
-        if (data != null) data.expire(v, Math.floorDiv(level.getServer().overworld().getDayTime(), DAY));
+        if (data == null) return;
+        Listing listing = data.farmers.get(v.getUUID());
+        if (listing != null && data.trackedOffer(v, listing, true) != null) {
+            data.expire(v, Math.floorDiv(level.getServer().overworld().getDayTime(), DAY));
+        }
     }
 
     @SubscribeEvent
@@ -187,7 +193,7 @@ public final class FarmerDishData extends SavedData {
     }
 
     private void change(Villager v, Listing listing, long day, boolean promotion) {
-        MerchantOffer old = trackedOffer(v, listing);
+        MerchantOffer old = trackedOffer(v, listing, false);
         if (old == null) return;
         Item normal = VillagerOffers.alternative(old.getResult(), v.getRandom());
         if (normal == null) return;
@@ -203,33 +209,50 @@ public final class FarmerDishData extends SavedData {
     private void expire(Villager v, long day) {
         Listing listing = farmers.get(v.getUUID());
         if (listing == null || listing.successor == null || day < listing.expires) return;
-        MerchantOffer old = trackedOffer(v, listing);
+        MerchantOffer old = trackedOffer(v, listing, false);
         if (old == null) return;
         Listing next = new Listing(listing.slot, listing.successor, listing.firstRollDay, null, 0);
         next.advance(day);
         replace(v, old, next, true);
     }
 
-    private MerchantOffer trackedOffer(Villager v, Listing listing) {
+    private MerchantOffer trackedOffer(Villager v, Listing listing, boolean loading) {
         if (eligible(v.getVillagerData()) && listing.slot < v.getOffers().size()) {
             MerchantOffer offer = v.getOffers().get(listing.slot);
-            if (offer.getBaseCostA().is(Items.EMERALD) && offer.getBaseCostA().getCount() == 1
-                    && offer.getCostB().isEmpty() && offer.getMaxUses() == 1 && offer.getResult().getCount() == 1
-                    && BuiltInRegistries.ITEM.getKey(offer.getResult().getItem()).equals(listing.dish)) return offer;
+            if (offer.getBaseCostA().is(Items.EMERALD)
+                    && offer.getCostB().isEmpty() && offer.getResult().getCount() == 1
+                    && BuiltInRegistries.ITEM.getKey(offer.getResult().getItem()).equals(listing.dish)) {
+                int price = VillagerOffers.dishPrice(offer.getResult());
+                int savedPrice = offer.getBaseCostA().getCount();
+                if (price > 0 && savedPrice == price && offer.getMaxUses() == VillagerOffers.DISH_STOCK) return offer;
+                // Both legacy prices used one serving per restock. Carry purchases across the upgrade.
+                if (loading && offer.getMaxUses() == 1 && price > 0 && (savedPrice == 1 || savedPrice == price)) {
+                    MerchantOffer updated = pricedDish(offer, offer.getResult().copy(), price);
+                    v.getOffers().set(listing.slot, updated);
+                    return updated;
+                }
+            }
         }
         // Never take over a slot that another mod or an administrator replaced.
         forget(v);
         return null;
     }
 
+    private static MerchantOffer pricedDish(MerchantOffer old, ItemStack serving, int price) {
+        MerchantOffer replacement = new MerchantOffer(new ItemCost(Items.EMERALD, price), old.getItemCostB(),
+            serving, old.getUses(), VillagerOffers.DISH_STOCK, old.getXp(),
+            old.getPriceMultiplier(), old.getDemand());
+        replacement.setSpecialPriceDiff(old.getSpecialPriceDiff());
+        return replacement;
+    }
+
     private void replace(Villager v, MerchantOffer old, Listing next, boolean sendOffers) {
         Item item = BuiltInRegistries.ITEM.get(next.dish);
         if (item == Items.AIR) return;
-        MerchantOffer replacement = new MerchantOffer(old.getItemCostA(), old.getItemCostB(),
-            item.getDefaultInstance().copyWithCount(1), old.getUses(), old.getMaxUses(), old.getXp(),
-            old.getPriceMultiplier(), old.getDemand());
-        replacement.setSpecialPriceDiff(old.getSpecialPriceDiff());
-        v.getOffers().set(next.slot, replacement);
+        ItemStack serving = item.getDefaultInstance().copyWithCount(1);
+        int price = VillagerOffers.dishPrice(serving);
+        if (price == 0) return;
+        v.getOffers().set(next.slot, pricedDish(old, serving, price));
         farmers.put(v.getUUID(), next);
         setDirty();
         var player = v.getTradingPlayer();

@@ -1,5 +1,6 @@
 package cir.test;
 
+import cir.dailyshop.BlackGoldCard;
 import cir.dailyshop.WeeklyTasks;
 import cir.dailyshop.WeeklyView;
 import com.google.gson.Gson;
@@ -102,11 +103,15 @@ final class WeeklyClockTests {
         inv.setItem(25, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("teyvatdelight:" + first.specialty())), 5));
         WeeklyTasks.act(player, WeeklyView.MATERIAL, week);
         WeeklyTasks.act(player, WeeklyView.SPECIALTY, week);
-        check(WeeklyTasks.view(player).points() == 17 && inv.countItem(gems) == 0, "Automatic payout on completion");
-        check("success".equals(WeeklyTasks.act(player, WeeklyView.CLAIM, week)) && inv.countItem(gems) == 160,
+        var card = BlackGoldCard.CARD.get();
+        check(WeeklyTasks.view(player).points() == 17 && inv.countItem(gems) == 0 && inv.countItem(card) == 0,
+            "Automatic payout on completion");
+        check("success".equals(WeeklyTasks.act(player, WeeklyView.CLAIM, week))
+            && inv.countItem(gems) == 160 && inv.countItem(card) == 1,
             "Weekly bundle should be available independently of row claims");
         for (int row = WeeklyView.ROWS - 1; row >= 0; row--) WeeklyRewardTests.claim(player, row);
-        check(inv.countItem(gems) == 330, "Combined weekly payout");
+        check(inv.countItem(gems) == 330 && inv.countItem(card) == 1
+            && inv.countItem(BlackGoldCard.RESET.get()) == 1, "Combined weekly payout");
         System.out.println("[CIR test] All seven missions, 17 points, 170 + 160 Primogems passed");
     }
 
@@ -215,19 +220,58 @@ final class WeeklyClockTests {
             check("stale".equals(WeeklyTasks.act(player, WeeklyView.claimAction(1), week)), "Reload revived a paid reward");
             WeeklyRewardTests.claim(player, WeeklyView.TWO_HOURS);
 
-            // An unversioned beta ledger must never carry a test payout into release.
-            saved.remove("WeeklyFormat");
-            storage.set("cir_daily_shop_weekly", factory.deserializer().apply(saved, level.registryAccess()));
-            var fresh = WeeklyTasks.view(player);
-            check(fresh.points() == 0 && !fresh.claimed() && fresh.minutes() == 0, "Beta ledger not reset");
-            for (int i = 0; i < WeeklyView.ROWS; i++) {
-                check(!fresh.rewardClaimed(i), "Beta claim flag survived " + i);
-                check("stale".equals(WeeklyTasks.act(player, WeeklyView.claimAction(i), week)), "Beta reward survived " + i);
+            // Both the initial unversioned builds and the later format-1 betas start fresh.
+            for (int oldFormat : new int[]{0, 1}) {
+                if (oldFormat == 0) saved.remove("WeeklyFormat");
+                else saved.putInt("WeeklyFormat", oldFormat);
+                storage.set("cir_daily_shop_weekly", factory.deserializer().apply(saved, level.registryAccess()));
+                var fresh = WeeklyTasks.view(player);
+                check(fresh.points() == 0 && !fresh.claimed() && fresh.minutes() == 0, "Beta ledger not reset");
+                for (int i = 0; i < WeeklyView.ROWS; i++) {
+                    check(!fresh.rewardClaimed(i), "Beta claim flag survived " + i);
+                    check("stale".equals(WeeklyTasks.act(player, WeeklyView.claimAction(i), week)), "Beta reward survived " + i);
+                }
             }
         } finally {
             storage.set("cir_daily_shop_weekly", live);
         }
-        System.out.println("[CIR test] Pending rewards survived reload and legacy automatic payouts cannot be claimed again");
+        System.out.println("[CIR test] Pending rewards survived reload, unversioned and beta-3 weekly progress cleared once");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void resetBoundary(ServerLevel level) throws Exception {
+        var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "weekly-reset"));
+        credit(player, 7_200_000L);
+        WeeklyTasks.resetWeek(player);
+        var current = WeeklyTasks.view(player);
+        var storage = level.getServer().overworld().getDataStorage();
+        var live = ledger(level);
+        var factory = (SavedData.Factory<WeeklyTasks>) field(null, "FACTORY");
+        var saved = live.save(new CompoundTag(), level.registryAccess());
+        var row = saved.getList("Players", Tag.TAG_COMPOUND).stream().map(CompoundTag.class::cast)
+            .filter(tag -> tag.getUUID("Player").equals(player.getUUID())).findFirst().orElseThrow();
+        check(row.getLong("CycleWeek") == current.cycleWeek() && row.getLong("ResetAt") > 0,
+            "Missing reset boundary in weekly save");
+        long start = (long) field(field(live, "period"), "start");
+        long end = (long) field(field(live, "period"), "end");
+        // Use an isolated copy to simulate a probe straddling a reset and the next real Monday.
+        row.putLong("ResetAt", start + 180_000L);
+        var isolated = factory.deserializer().apply(saved, level.registryAccess());
+        try {
+            storage.set("cir_daily_shop_weekly", isolated);
+            check(WeeklyTasks.view(player).equals(current), "Reset target or claim id lost on reload");
+            var active = WeeklyTasks.class.getDeclaredMethod("active", ServerPlayer.class, long.class, long.class, long.class);
+            active.setAccessible(true);
+            active.invoke(null, player, start + 270_000L, 30_000L, 120_000L);
+            check(WeeklyTasks.view(player).minutes() == 1, "Counted activity from before reset");
+            var refresh = WeeklyTasks.class.getDeclaredMethod("refresh", long.class);
+            refresh.setAccessible(true);
+            refresh.invoke(isolated, end);
+            check((long) field(isolated, "week") == current.week() + 7
+                && ((Map<?, ?>) field(isolated, "players")).isEmpty(), "Preview carried over into the real next week");
+        } finally {
+            storage.set("cir_daily_shop_weekly", live);
+        }
     }
 
     @SuppressWarnings("unchecked")
@@ -257,6 +301,7 @@ final class WeeklyClockTests {
         ActiveTimeTests.run(level);
         menu(level);
         claimMigration(level);
+        resetBoundary(level);
         reload(level);
         System.out.println("[CIR test] Katheryne per-viewer snapshots, actions and disk reload passed");
     }

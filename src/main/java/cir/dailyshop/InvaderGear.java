@@ -2,6 +2,8 @@ package cir.dailyshop;
 
 import dev.shadowsoffire.apotheosis.affix.AffixHelper;
 import dev.shadowsoffire.apotheosis.loot.LootCategory;
+import dev.shadowsoffire.apotheosis.loot.LootRarity;
+import dev.shadowsoffire.apotheosis.loot.RarityRegistry;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -19,6 +21,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.item.TieredItem;
+import net.minecraft.world.item.enchantment.Enchantments;
 
 /** Augment the rolled set before Apotheosis selects its guaranteed affix slot. */
 public final class InvaderGear {
@@ -40,7 +43,7 @@ public final class InvaderGear {
         return id.getNamespace().equals("minecraft") && id.getPath().startsWith("netherite_");
     }
 
-    public static void equip(Mob mob, RandomSource random) {
+    public static void equip(Mob mob, RandomSource random, LootRarity rarity) {
         // Only swap occupied slots. Don't turn banners, animal armor or empty slots into bonus drops.
         List<EquipmentSlot> eligible = new ArrayList<>(4);
         for (EquipmentSlot slot : SLOTS) {
@@ -54,8 +57,20 @@ public final class InvaderGear {
             }
         }
         if (!eligible.isEmpty()) replaceArmor(mob, eligible.get(random.nextInt(eligible.size())), random, false);
-        swapHand(mob, EquipmentSlot.MAINHAND, random);
-        swapHand(mob, EquipmentSlot.OFFHAND, random);
+        boolean mythic = rarity != null && rarity == RarityRegistry.INSTANCE.getValue(DailyShop.MYTHIC);
+        swapHand(mob, EquipmentSlot.MAINHAND, random, mythic);
+        swapHand(mob, EquipmentSlot.OFFHAND, random, mythic);
+    }
+
+    // Apotheosis can replace the stack when rolling its guaranteed affix. Curse the final
+    // stack in either hand, including glass swords supplied by a custom invader gear set.
+    public static void curseGlassSwords(Mob mob) {
+        for (ItemStack stack : mob.getHandSlots()) {
+            if (stack.isEmpty() || !DailyShop.GLASS_SWORD.equals(BuiltInRegistries.ITEM.getKey(stack.getItem()))) continue;
+            var vanishing = mob.registryAccess().registryOrThrow(Registries.ENCHANTMENT)
+                .getHolderOrThrow(Enchantments.VANISHING_CURSE);
+            stack.enchant(vanishing, 1);
+        }
     }
 
     private static void replaceArmor(Mob mob, EquipmentSlot slot, RandomSource random, boolean required) {
@@ -77,7 +92,7 @@ public final class InvaderGear {
         }
     }
 
-    private static void swapHand(Mob mob, EquipmentSlot slot, RandomSource random) {
+    private static void swapHand(Mob mob, EquipmentSlot slot, RandomSource random, boolean mythic) {
         Item held = mob.getItemBySlot(slot).getItem();
         if (!(held instanceof BowItem || held instanceof TieredItem || held instanceof ShieldItem)
                 || held instanceof CrossbowItem || netherite(BuiltInRegistries.ITEM.getKey(held))
@@ -89,6 +104,7 @@ public final class InvaderGear {
             Item item = holder.value();
             var id = BuiltInRegistries.ITEM.getKey(item);
             if (!id.getNamespace().equals("twilightforest")) continue;
+            if (!mythic && DailyShop.GLASS_SWORD.equals(id)) continue;
             // Preserve skeleton bow AI, shield use and the original hand. A flail isn't a bow.
             boolean matches = held instanceof BowItem ? item instanceof BowItem
                 : held instanceof ShieldItem ? item instanceof ShieldItem

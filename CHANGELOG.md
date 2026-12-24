@@ -1,3 +1,51 @@
+# 1.2.0 · Release / 正式版
+
+## Upgrading from 1.1.0
+
+Install the same build on clients and servers. Remove the old `cir_daily_shop` JAR before installing `teyvat_shop-1.2.0.jar`. Back up your world before the one-time reset described below.
+
+- Katheryne offers four ordinary commissions per in-game day by default, a 10-Primogem completion bonus, and seven weekly missions. At 10 points, claim 160 Primogems, 100 Mora, 10 of one random Local Specialty and a Black Gold Card.
+- The Daily Shop adds Perfect gems, a 40-tick Mythic gear reveal and new material offers. Create filters migrate the old gem tags. Farmers sell rotating dishes, and the weekly invader mission grants a Reset Card.
+
+## 从 1.1.0 升级
+
+请先备份存档，移除旧的 `cir_daily_shop`，在客户端和服务端安装相同的 `teyvat_shop-1.2.0.jar`。首次升级的数据重置范围见下文。
+
+- 凯瑟琳默认每个游戏日提供四项普通委托，完成四项可额外领取 10 原石。新增七项每周任务，累计 10 分可领取 160 原石、100 摩拉、10 个同种随机特产和一张大伟黑金卡。
+- 每日商店新增完美宝石、40 刻神话装备揭晓和材料选项。机械动力过滤器自动迁移旧宝石标签。农民可轮换出售料理，每周入侵者任务提供重置卡。
+
+## Changes since beta-3 / 测试版后的调整
+
+- Wandering traders roll once for a **25%** chance to replace one random rare sale with 1 Primogem for 32 emeralds. They independently have a **50%** chance to sell 2 Mora for 16 emeralds in place of a random plant or sapling, or in an extra slot if none are present. Both trades allow 5 purchases. Existing Mora sales keep their used stock.
+- Hold the Black Gold Card in your main hand and the equipment in your offhand. Adjust the original stat or cycle through two pre-rolled replacements with fixed 40%–100% rolls. Update both client and server for the new card editor.
+- Restored the daily commission names and descriptions. Hover over Incomplete to see the objectives, progress and rewards. Weekly mission updates appear on the action bar, except for active playtime.
+- The weekly Cooking Pot mission counts 10 successful servings. Opening the menu gives no progress.
+- Primogem Blocks, Primogem Knives and Dawei’s Black Gold Card share the Perfect rainbow name color. Mora Blocks and Reset Cards share the Mythic gold name color. Both cards appear in the Teyvat’s Delight creative tab.
+- **Back up your world before upgrading.** On first load, 1.2.0 resets Katheryne commissions, shop stock, purchase and wish records, and weekly progress from older versions including beta-3. Player inventories are preserved.
+
+- 流浪商人有 **25%** 概率随机替换一格稀有交易，32 个绿宝石换 1 原石。另有 **50%** 概率出售摩拉，16 个绿宝石换 2 摩拉，随机移除一项植物或树苗交易，没有可替换项时直接追加。两项均限购 5 次，旧摩拉交易保留已购次数。
+- 黑金卡仅支持主手持卡、副手持装备。调整原属性和更换属性互斥，两个随机候选的数值档位固定在 40%–100%。黑金卡编辑界面需要客户端和服务端同步更新。
+- 每日委托列表恢复名称和简介。将鼠标移到「未完成」上可查看目标、进度和奖励。除活跃时长外，每周任务的进度和达标通知会显示在动作栏。
+- 每周任务「使用厨锅烹饪」按成功取餐 10 次结算，打开界面不计次数。
+- 原石块、原石刀和大伟黑金卡沿用原石的完美彩虹色，摩拉块和重置卡沿用摩拉的神话金色。两张卡均已加入提瓦特乐事创造物品栏。
+- **升级前请备份存档。** 从旧版（含 beta-3）首次进入正式版时，一次性重置凯瑟琳委托、商店库存、购买与祈愿记录及每周进度。玩家背包保留。
+
+# 1.2.0beta-3 · Local test / 本地测试版
+
+- The mod is now `teyvat_shop`. Remove the old `cir_daily_shop` JAR on both sides. Existing stat IDs, save keys and shop conditions remain supported.
+- Added Dawei’s Black Gold Card to the weekly bonus and buried treasure. Edit one compatible Apotheosis stat or upgrade a gem to Perfect. Buried treasure rolls once at 10% plus 2 percentage points per positive Luck, up to 50%, with a maximum of one card.
+- Claim a Reset Card with the weekly invader reward. Hold it in your main hand and right-click Katheryne to refresh your commissions, missions, shop stock and purchases once per calendar week. Claim outstanding rewards first.
+- Farmers now sell up to two servings per restock. Each 2★, 3★ or 4★ serving costs 4, 8 or 24 emeralds respectively. Existing offers update when the farmer loads, preserving purchases and the rotation schedule.
+- Daily commissions now use the weekly mission layout. Each row shows the objective, reward and progress. Hover for all requirements and rewards, or click the objective to read the story.
+- The Daily Shop excludes the Twilight Forest Glass Sword and equipment with `creative` or `command` in its item ID path. Existing restricted offers are rerolled without resetting purchase limits. Mythic invaders can still wield Glass Swords with Curse of Vanishing.
+
+- 模组更名为 `teyvat_shop`，双端升级时请移除旧版 `cir_daily_shop`。保留原有统计和存档键，兼容旧版商店条件。
+- 新增大伟黑金卡，可编辑一条神化属性或将宝石升级为完美品质。每周总奖励新增 1 张。埋藏的宝藏有 10% 概率出现 1 张，每点正幸运增加 2 个百分点，最高 50%。
+- 每周入侵者任务奖励新增 1 张重置卡。主手持卡右键凯瑟琳可刷新个人委托、每周任务、两类商店及购买记录，每自然周限用 1 次。使用前请先领取待领奖励。
+- 农民出售的二星、三星和四星料理每份基础价格分别调整为 4、8、24 个绿宝石，每次补货限购 2 份。农民加载时自动更新旧交易，保留已购买次数和换菜进度。
+- 每日委托改用每周任务的单行布局，直接显示目标、奖励和进度。悬停查看全部条件与奖励，点击目标仍可阅读剧情。
+- 每日商店禁售暮色森林玻璃剑，以及物品 ID 路径含 `creative` 或 `command` 的装备。已刷出的禁售商品将单独重抽，保留限购记录。神话入侵者仍可装备玻璃剑，且必带消失诅咒。
+
 # 1.2.0beta-2
 
 ## English

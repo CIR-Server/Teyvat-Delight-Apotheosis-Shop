@@ -26,7 +26,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
-@EventBusSubscriber(modid = "cir_daily_shop")
+@EventBusSubscriber(modid = "teyvat_shop")
 public final class ElementalCommissions {
     private static final String ICE = "cir_daily_shop:ice_damage";
     private static final String FIRE = "cir_daily_shop:fire_damage";

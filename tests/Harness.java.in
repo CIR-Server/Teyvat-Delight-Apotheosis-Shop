@@ -59,6 +59,10 @@ class BuiltInRegistries {
 class ItemStack extends GemStackMixin {
  final Item item; int count=1,sockets; DynamicHolder<Gem> gem; Purity purity; LootRarity tier;
  ItemStack(Item item){this.item=item;}
+ ItemStack(Item item,int n){this(item); count=n;}
+ int getCount(){return count;}
+ boolean is(Item other){return item.id.equals(other.id);}
+ static boolean isSameItemSameComponents(ItemStack a,ItemStack b){return a.is(b.item);}
  boolean isEmpty(){return count==0;}
  Item getItem(){return item;}
  ItemStack copyWithCount(int n){ItemStack c=new ItemStack(item);c.count=n;c.gem=gem;c.purity=purity;c.sockets=sockets;return c;}
@@ -100,7 +104,16 @@ class LootController {static ItemStack createLootItem(ItemStack stack,LootRarity
 class AffixHelper {static boolean hasAffixes(ItemStack s){return s.tier!=null;}static LootRarity getRarity(ItemStack s){return s.tier;}}
 class Level {static String OVERWORLD="minecraft:overworld";boolean isClientSide(){return false;}}
 record ItemCost(Item item,int count){}
-record MerchantOffer(ItemCost cost, ItemStack product,int uses,int xp,float multiplier){}
+record MerchantOffer(ItemCost cost, ItemStack product,int uses,int xp,float multiplier){
+ ItemStack getBaseCostA(){return new ItemStack(cost.item(),cost.count());}
+ ItemStack getCostB(){return new ItemStack(Items.EMERALD,0);}
+ ItemStack getResult(){return product;}
+ int getMaxUses(){return uses;}
+ int getXp(){return xp;}
+ float getPriceMultiplier(){return multiplier;}
+ int getUses(){return 0;}
+ void increaseUses(){throw new AssertionError("Use the real merchant for migration tests");}
+}
 class MerchantOffers extends ArrayList<MerchantOffer>{}
 class WanderingTrader extends ServerPlayer {
  final MerchantOffers offers=new MerchantOffers();
@@ -109,6 +122,7 @@ class WanderingTrader extends ServerPlayer {
 }
 
 interface IEventBus {}
+class BlackGoldCard {static void register(IEventBus bus){}}
 class WeeklyStats {static void register(IEventBus bus){}}
 class MythicMace {
  static ItemStack roll(ServerPlayer p){
@@ -168,11 +182,15 @@ class Harness {
    final RandomSource miss=new RandomSource(){@Override public int nextInt(int bound){return bound-1;}};
    @Override RandomSource getRandom(){return miss;}
   };
-  for(String id:List.of(sword,helm,"minecraft:mace","ae2:fluix_sword","cataclysm:black_steel_axe","create:cardboard_sword","unknown:sword","twilightforest:travellers_gloves")){
+  for(String id:List.of("create:cardboard_sword","minecraft:create_sword","twilightforest:giant_sword")){
+   assert !DailyShop.restrictedGear(ResourceLocation.parse(id)):id;
+  }
+  for(String id:List.of(sword,helm,"minecraft:mace","ae2:fluix_sword","cataclysm:black_steel_axe","create:cardboard_sword","unknown:sword","twilightforest:travellers_gloves",
+                         "twilightforest:glass_sword","minecraft:creative_sword","minecraft:command_block_sword","minecraft:command_staff")){
    var product=DailyShop.finish(List.of(new ItemStack(new Item(id))),ordinary,"cir_mythic_gear").getFirst();
    assert product.item.id.equals(base):id;
   }
-  for(String id:List.of(base,"twilightforest:fiery_sword","deeperdarker:resonarium_axe","farmersdelight:iron_knife","apothic_compats:ornate_ring")){
+  for(String id:List.of(base,"minecraft:create_sword","twilightforest:giant_sword","twilightforest:fiery_sword","deeperdarker:resonarium_axe","farmersdelight:iron_knife","apothic_compats:ornate_ring")){
    var product=DailyShop.finish(List.of(new ItemStack(new Item(id))),ordinary,"cir_mythic_gear").getFirst();
    assert product.item.id.equals(id):id;
   }
@@ -258,10 +276,10 @@ class Harness {
    if(rare!=bucket && trader.offers.size()==2) allThree++;
    if(trader.offers.size()==2)both++;
    for(MerchantOffer offer:trader.offers){
-    assert offer.cost().item()==Items.EMERALD && offer.product().count==1 && offer.multiplier()==0;
+    assert offer.cost().item()==Items.EMERALD && offer.multiplier()==0;
     ItemStack s=offer.product();
-    if(s.item.id.equals("teyvatdelight:mora")){mora++;assert offer.cost().count()==32 && offer.uses()==5;continue;}
-    assert offer.uses()==1;gemTotal++;
+    if(s.item.id.equals("teyvatdelight:mora")){mora++;assert offer.cost().count()==16 && s.count==2 && offer.uses()==5;continue;}
+    assert offer.uses()==1 && s.count==1;gemTotal++;
     assert (s.purity==Purity.NORMAL && offer.cost().count()==64)||(s.purity==Purity.FLAWED && offer.cost().count()==32);
     Gem g=s.gem.get();types.add(g.getId().toString());
     int away=g.constraints().dimensions().isEmpty()||g.constraints().dimensions().contains(Level.OVERWORLD)?0:1;
@@ -269,9 +287,9 @@ class Harness {
    }
   }
   assert types.size()==22 && types.contains("apotheosis:the_end/mageslayer") && !types.contains("apotheosis:the_end/endersurge");
-  assert Math.abs(mora-50000)<1200&&Math.abs(gemTotal-50000)<1200&&Math.abs(both-5000)<350;
+  assert Math.abs(mora-250000)<2000&&Math.abs(gemTotal-50000)<1200&&Math.abs(both-25000)<900;
   for(int[] row:stats)for(int x:row)assert Math.abs(x-12500)<550;
-  assert Math.abs(primogems-50000)<1200 && Math.abs(allThree-500)<100;
+  assert Math.abs(primogems-125000)<1800 && Math.abs(allThree-6250)<420;
   BuiltInRegistries.ITEM.present.remove("teyvatdelight:primogem");
   for(int i=0;i<500;i++) assert TraderOffers.rollPrimogem(bucket,trader.getRandom())==bucket;
   System.out.println("Mock traders "+trials+" primogems="+primogems+" allThree="+allThree+" mora="+mora+" gem="+gemTotal+" both="+both+" flawed / normal [home,away] "+Arrays.deepToString(stats));
@@ -286,6 +304,7 @@ class Harness {
     assert a.size()==6;
     for(int i=0;i<3;i++){
      JsonObject entry=a.get(i).getAsJsonObject(), ref=configured.getAsJsonArray("offers").get(i).getAsJsonObject();
+     if(initial==configured)assert entry.getAsJsonArray("conditions").get(0).getAsJsonObject().get("id").getAsString().equals("teyvat_shop");
      assert entry.get("dailyLimit").equals(ref.get("dailyLimit"))&&entry.get("cost").equals(ref.get("cost"));
      if(i==2&&mask!=3){assert entry.get("id").getAsString().equals("cir_diamond_gear") && !entry.toString().contains("kubejs:");}
      else if(i==2){
@@ -297,7 +316,8 @@ class Harness {
      else {assert entry.get("id").equals(ref.get("id"))&&entry.get("source").equals(ref.get("source"));}
     }
     for(int i=3;i<6;i++)assert initial.getAsJsonArray("offers").get(i).equals(a.get(i));
-    assert ShopDefaults.prepare("custom:daily_shop",initial.deepCopy()).equals(initial);
+    JsonObject migrated=ShopDefaults.prepare("custom:daily_shop",initial.deepCopy());
+    assert migrated.toString().equals(initial.toString().replace("\"cir_daily_shop\"", "\"teyvat_shop\""));
    }
   }
   checkMythicRolls();

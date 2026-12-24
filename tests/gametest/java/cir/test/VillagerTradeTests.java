@@ -44,7 +44,9 @@ final class VillagerTradeTests {
     private static void checkRestock(ServerLevel level, Villager v, MerchantOffer offer) {
         Item item = offer.getResult().getItem();
         offer.increaseUses();
-        check(offer.isOutOfStock(), "Dish sold more than once");
+        check(!offer.isOutOfStock() && offer.getUses() == 1, "Missing second serving");
+        offer.increaseUses();
+        check(offer.isOutOfStock(), "Dish sold more than twice");
         CompoundTag data = new CompoundTag();
         v.saveWithoutId(data);
         Villager loaded = EntityType.VILLAGER.create(level);
@@ -52,7 +54,7 @@ final class VillagerTradeTests {
         var saved = loaded.getOffers().stream().filter(o -> o.getResult().is(item)).findFirst().orElseThrow();
         check(saved.isOutOfStock(), "Reload reset dish stock");
         loaded.restock();
-        check(!saved.isOutOfStock() && loaded.getOffers().contains(saved) && saved.getResult().is(item),
+        check(saved.getUses() == 0 && saved.getMaxUses() == 2 && loaded.getOffers().contains(saved) && saved.getResult().is(item),
             "Restock changed the dish");
     }
 
@@ -96,8 +98,10 @@ final class VillagerTradeTests {
                 if (result.is(Items.SUSPICIOUS_STEW)) slots++;
                 if (!BuiltInRegistries.ITEM.getKey(result.getItem()).getNamespace().equals("teyvatdelight")) continue;
                 checkSale(o, 1);
-                check(o.getBaseCostA().getCount() == 1 && o.getMaxUses() == 1, "Dish price or stock");
                 int rank = TeyvatItemData.getDisplayStars(result);
+                int price = rank == 2 ? 4 : 8;
+                check(o.getBaseCostA().getCount() == price && o.getCostA().getCount() == price
+                    && o.getMaxUses() == 2, "Dish price or stock: " + result);
                 check((rank == 2 || rank == 3) && result.is(TeyvatTags.Items.TEYVAT_DISHES)
                     && result.has(DataComponents.FOOD) && result.getUseAnimation() == UseAnim.EAT, "Unexpected dish " + result);
                 check(!result.is(DishRotationTests.SPECIAL), "Specialty in farmer pool " + result);

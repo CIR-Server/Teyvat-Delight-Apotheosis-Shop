@@ -28,6 +28,7 @@ import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
@@ -85,7 +86,7 @@ final class InvaderGearTests {
         var zombie = new TestZombie(level);
         var slot = ((ArmorItem) stack.getItem()).getEquipmentSlot();
         zombie.setItemSlot(slot, stack);
-        InvaderGear.equip(zombie, RandomSource.create(45L));
+        InvaderGear.equip(zombie, RandomSource.create(45L), RarityRegistry.INSTANCE.getValue(MYTHIC));
         check(zombie.getItemBySlot(slot).is(ARMOR), "Disallowed armor survived on invader " + stack);
         for (EquipmentSlot other : EquipmentSlot.values()) {
             if (other != slot) check(zombie.getItemBySlot(other).isEmpty(), "Filled an empty slot " + other);
@@ -101,7 +102,8 @@ final class InvaderGearTests {
         var invader = InvaderRegistry.INSTANCE.getValue(ResourceLocation.parse("apotheosis:overworld/zombie"));
         var rarity = RarityRegistry.INSTANCE.getValue(MYTHIC);
         var context = GenContext.standalone(RandomSource.create(24719L), WorldTier.HAVEN, 0, level, BlockPos.ZERO);
-        int changed = 0, affixedChanges = 0, twilightWeapons = 0;
+        int changed = 0, affixedChanges = 0, twilightWeapons = 0, glassSwords = 0;
+        var curse = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.VANISHING_CURSE);
         for (int i = 0; i < 128; i++) {
             var zombie = new TestZombie(level);
             zombie.getRandom().setSeed(1000L + i);
@@ -127,6 +129,11 @@ final class InvaderGearTests {
                     check(!id.getPath().startsWith("travellers_"), "Traveller equipped " + id);
                 } else if (slot == EquipmentSlot.MAINHAND && id.getNamespace().equals("twilightforest")) {
                     check(stack.is(SHOP), "Unknown Twilight weapon " + id);
+                    if (id.getPath().equals("glass_sword")) {
+                        check(EnchantmentHelper.getEnchantmentsForCrafting(stack).getLevel(curse) == 1,
+                            "Missing Curse of Vanishing after invader affixes");
+                        glassSwords++;
+                    }
                     twilightWeapons++;
                 }
             }
@@ -135,8 +142,22 @@ final class InvaderGearTests {
         }
         check(changed > 0 && affixedChanges > 0, "No new armor received a guaranteed affix");
         check(twilightWeapons > 0 || !twilight, "No Twilight weapon on 128 HAVEN invaders");
+        if (twilight) {
+            var glass = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("twilightforest:glass_sword")).orElseThrow();
+            var mob = new TestZombie(level);
+            var offhand = glass.getDefaultInstance();
+            var sharpness = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.SHARPNESS);
+            offhand.enchant(sharpness, 3);
+            mob.setItemSlot(EquipmentSlot.OFFHAND, offhand);
+            var ordinary = new ItemStack(net.minecraft.world.item.Items.IRON_SWORD);
+            mob.setItemSlot(EquipmentSlot.MAINHAND, ordinary);
+            InvaderGear.curseGlassSwords(mob);
+            var enchants = EnchantmentHelper.getEnchantmentsForCrafting(offhand);
+            check(enchants.getLevel(curse) == 1 && enchants.getLevel(sharpness) == 3 && !ordinary.isEnchanted(),
+                "Off-hand curse missing, replaced enchantments or affected unrelated weapon");
+        }
         System.out.println("[CIR test] 128 invaders, armor changes=" + changed + ", guaranteed on replacements="
-            + affixedChanges + ", Twilight weapons=" + twilightWeapons);
+            + affixedChanges + ", Twilight weapons=" + twilightWeapons + ", cursed glass swords=" + glassSwords);
     }
 
     private static void checkShop(ServerLevel level, boolean twilight) {
@@ -154,6 +175,10 @@ final class InvaderGearTests {
             do random.setSeed(++seed); while (random.nextInt(200) < 84);
             random.setSeed(seed);
             var products = DailyShop.finish(List.of(item.getDefaultInstance()), buyer, "cir_mythic_gear");
+            if (id.getPath().equals("glass_sword")) {
+                check(products.size() == 1 && !products.getFirst().is(item), "Glass sword survived a shop draw");
+                continue;
+            }
             if (products.size() != 1 || !products.getFirst().is(item)) {
                 substituted.add(id + " (" + LootCategory.forItem(item.getDefaultInstance()).getKey() + ")");
                 continue;
@@ -166,7 +191,7 @@ final class InvaderGearTests {
             tested++;
         }
         check(substituted.isEmpty(), "Shop substituted " + substituted);
-        check(tested == (twilight ? 54 : 0), "Twilight shop sale count " + tested);
+        check(tested == (twilight ? 53 : 0), "Twilight shop sale count " + tested);
         System.out.println("[CIR test] Twilight shop products checked=" + tested);
     }
 }

@@ -27,6 +27,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -40,12 +41,22 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(value = ShopBook.class, remap = false)
 public abstract class ShopBookMixin implements PerfectGemStock {
     @Shadow @Final private Map<UUID, Map<String, ShopStockAccess>> players;
+    @Shadow @Final private Map<UUID, ?> trades;
     @Shadow @Final private Runnable dirty;
     @Unique private static final String cir$untilKey = "cir_daily_shop:perfect_until";
     @Unique private static final String cir$daily = "daily_shop";
     @Unique private static final ResourceLocation cir$quantum = ResourceLocation.parse("kubejs:stella_quantum_gem");
     // No record for other offers. -1 means frozen until seen. Otherwise this is a gameTime deadline.
     @Unique private final Map<UUID, Long> cir$until = new HashMap<>();
+
+    @Override public void cir$clearPurchases(ServerPlayer player) {
+        // Ordinary daily refresh preserves locked gems. A reset card discards the entire personal stock.
+        UUID id = player.getUUID();
+        cir$until.remove(id);
+        players.remove(id);
+        trades.remove(id);
+        dirty.run();
+    }
 
     @Override public int cir$gemSeconds(ServerPlayer player) {
         Long end = cir$until.get(player.getUUID());
@@ -111,6 +122,21 @@ public abstract class ShopBookMixin implements PerfectGemStock {
             CompoundTag data = root.getCompound(id.toString()).getCompound(cir$daily);
             if (data.contains(cir$untilKey, Tag.TAG_LONG)) cir$until.put(id, data.getLong(cir$untilKey));
         });
+    }
+
+    // The second read guards random draws. Let ShopBook replace a forbidden saved roll
+    // on the original Entry, preserving Bought and every other offer.
+    @ModifyExpressionValue(method = "products", at = @At(value = "FIELD",
+        target = "Lcom/guoche/teyvatdelight/entity/katheryne/ShopBook$Entry;rolled:Ljava/util/List;",
+        opcode = Opcodes.GETFIELD, ordinal = 1), require = 1, allow = 1, remap = false)
+    private List<ItemStack> cir$checkSavedGear(List<ItemStack> rolled, ServerPlayer player,
+            ShopDefinitions.Shop shop, ShopDefinitions.Offer offer) {
+        if (rolled == null || !cir$daily.equals(shop.id())
+                || !("cir_mythic_gear".equals(offer.id()) || "cir_diamond_gear".equals(offer.id()))) return rolled;
+        for (var stack : rolled) {
+            if (DailyShop.restrictedGear(BuiltInRegistries.ITEM.getKey(stack.getItem()))) return null;
+        }
+        return rolled;
     }
 
     // Modify only the newly drawn list, before the original code saves it to Entry.rolled.

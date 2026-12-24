@@ -33,6 +33,11 @@ final class ReleaseResetTests {
         }
         var tag = old.save(new CompoundTag(), level.registryAccess());
         tag.remove("cir_daily_shop:stock_format");
+        var unversioned = (KatheryneData) load.invoke(null, tag.copy(), level.registryAccess());
+        var initial = unversioned.save(new CompoundTag(), level.registryAccess());
+        check(unversioned.isDirty() && initial.getCompound("Stores").isEmpty()
+            && initial.getCompound("Commissions").isEmpty(), "Unversioned shop data survived");
+        tag.putInt("cir_daily_shop:stock_format", 1); // beta-3
         var fresh = (KatheryneData) load.invoke(null, tag, level.registryAccess());
         check(fresh.isDirty(), "Missing first-release save");
         var clean = fresh.save(new CompoundTag(), level.registryAccess());
@@ -56,6 +61,6 @@ final class ReleaseResetTests {
             check(ItemStack.matches(fresh.stores.products(player, shop, offer).getFirst().icon(),
                     loaded.stores.products(player, shop, offer).getFirst().icon()), "Daily stock rerolled on restart");
         }
-        System.out.println("[CIR test] Old Katheryne ledger wiped once, both offline players and reload passed");
+        System.out.println("[CIR test] Old Katheryne ledger wiped once, unversioned and beta-3, both offline players and reload passed");
     }
 }

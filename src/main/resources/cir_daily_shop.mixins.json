@@ -30,6 +30,7 @@
     "TwilightArmorMixin",
     "WeeklyDailyCompletionMixin",
     "WeeklyCookingPotMixin",
+    "WeeklyCookingPotResultMixin",
     "WeeklyInvaderMixin",
     "WeeklyMenuMixin",
     "ActiveInputMixin",

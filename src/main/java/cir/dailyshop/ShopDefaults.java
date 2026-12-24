@@ -18,6 +18,23 @@ public final class ShopDefaults {
     private ShopDefaults() {}
 
     public static JsonObject prepare(String resource, JsonObject shop) {
+        // Old server packs gate the first three offers on the former mod ID.
+        // Only migrate the conditions on the validated in-memory copy, never tag or resource IDs.
+        if (shop.has("offers") && shop.get("offers").isJsonArray()) {
+            for (var entry : shop.getAsJsonArray("offers")) {
+                if (!entry.isJsonObject()) continue;
+                var conditions = entry.getAsJsonObject().get("conditions");
+                if (conditions == null || !conditions.isJsonArray()) continue;
+                for (var element : conditions.getAsJsonArray()) {
+                    if (!element.isJsonObject()) continue;
+                    var condition = element.getAsJsonObject();
+                    if (condition.has("type") && "mod_loaded".equals(condition.get("type").getAsString())
+                        && condition.has("id") && "cir_daily_shop".equals(condition.get("id").getAsString())) {
+                        condition.addProperty("id", "teyvat_shop");
+                    }
+                }
+            }
+        }
         if ("teyvatdelight:shop".equals(resource) || "shop".equals(resource)) {
             JsonArray regular = shop.getAsJsonArray("offers");
             if (regular != null) {

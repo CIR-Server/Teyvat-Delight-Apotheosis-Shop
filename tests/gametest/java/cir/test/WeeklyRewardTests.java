@@ -1,5 +1,6 @@
 package cir.test;
 
+import cir.dailyshop.BlackGoldCard;
 import cir.dailyshop.WeeklyTasks;
 import cir.dailyshop.WeeklyView;
 import com.guoche.teyvatdelight.api.TeyvatTags;
@@ -7,8 +8,12 @@ import com.guoche.teyvatdelight.entity.katheryne.CommissionConfig;
 import com.guoche.teyvatdelight.entity.katheryne.KatheryneData;
 import com.guoche.teyvatdelight.entity.katheryne.ShopDefinitions;
 import com.mojang.authlib.GameProfile;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -31,16 +36,22 @@ final class WeeklyRewardTests {
     private static void progress(ServerPlayer player, int points, int gems, boolean claimed) {
         var view = WeeklyTasks.view(player);
         int actual = player.getInventory().countItem(item("teyvatdelight:primogem"));
+        check(player.getInventory().countItem(BlackGoldCard.CARD.get()) == (claimed ? 1 : 0),
+            "Expected exactly one card per claimed weekly bundle and none for individual tasks");
         check(view.points() == points && actual == gems && view.claimed() == claimed,
             player.getGameProfile().getName() + " got " + view.points() + " points, " + actual
                 + " primogems, claimed=" + view.claimed() + " (expected " + points + "/" + gems + "/" + claimed + ")");
     }
 
     private static void reject(ServerPlayer player, int action, long week, String reason) {
+        reject(player, action, Long.toString(week), reason);
+    }
+
+    private static void reject(ServerPlayer player, int action, String actionId, String reason) {
         var inventory = player.getInventory();
         var before = inventory.items.stream().map(ItemStack::copy).toList();
         var state = WeeklyTasks.view(player);
-        String result = WeeklyTasks.act(player, action, Long.toString(week));
+        String result = WeeklyTasks.act(player, action, actionId);
         check(reason.equals(result), "Weekly action " + action + " expected " + reason + ", got " + result);
         for (int i = 0; i < before.size(); i++) {
             check(ItemStack.matches(before.get(i), inventory.getItem(i)), "Rejected weekly action changed slot " + i);
@@ -57,14 +68,19 @@ final class WeeklyRewardTests {
         var before = WeeklyTasks.view(player);
         var gems = item("teyvatdelight:primogem");
         int count = player.getInventory().countItem(gems);
+        int cards = player.getInventory().countItem(BlackGoldCard.CARD.get());
+        int resets = player.getInventory().countItem(BlackGoldCard.RESET.get());
         int action = WeeklyView.claimAction(row);
         check(before.done(row) && !before.rewardClaimed(row), "Row should be ready to claim " + row);
         reject(player, action, before.week() - 7, "stale");
-        check("success".equals(WeeklyTasks.act(player, action, Long.toString(before.week()))), "Failed claim " + row);
+        check("success".equals(WeeklyTasks.act(player, action, before.actionId())), "Failed claim " + row);
         var after = WeeklyTasks.view(player);
         check(after.rewardClaimed(row) && after.done(row) && after.points() == before.points()
             && player.getInventory().countItem(gems) == count + WeeklyView.award(row) * 10, "Incorrect payout " + row);
-        reject(player, action, before.week(), "stale");
+        check(player.getInventory().countItem(BlackGoldCard.CARD.get()) == cards, "Individual task awarded a card " + row);
+        check(player.getInventory().countItem(BlackGoldCard.RESET.get()) == resets + (row == WeeklyView.INVADERS ? 1 : 0),
+            "Wrong number of reset cards for row " + row);
+        reject(player, action, before.actionId(), "stale");
     }
 
     private static void submit(ServerPlayer player, int row, Item ingredient, int count) {
@@ -113,6 +129,10 @@ final class WeeklyRewardTests {
         return KatheryneData.get(player.server).stores.products(player, shop, offer).getFirst().icon().copy();
     }
 
+    private static int slotsFor(String id, int count) {
+        return Math.ceilDiv(count, item(id).getDefaultInstance().getMaxStackSize());
+    }
+
     private static void earnAndClaim(ServerPlayer player, WeeklyView initial) throws Exception {
         for (int i = 0; i < 4; i++) WeeklyTasks.dailyComplete(player);
         for (int i = 0; i < 9; i++) WeeklyTasks.onPot(player);
@@ -151,6 +171,12 @@ final class WeeklyRewardTests {
         reject(player, WeeklyView.CLAIM, initial.week(), "full");
         progress(player, 10, 30, false);
         inv.clearContent();
+        // Exactly enough space for the original bundle, but no slot for the card.
+        int originalSlots = slotsFor("teyvatdelight:primogem", 160) + slotsFor("teyvatdelight:mora", 100)
+            + slotsFor(initial.prize(), 10);
+        for (int i = originalSlots; i < inv.items.size(); i++) inv.setItem(i, new ItemStack(Items.STONE, 64));
+        reject(player, WeeklyView.CLAIM, initial.week(), "full");
+        inv.setItem(originalSlots, ItemStack.EMPTY);
         reject(player, WeeklyView.CLAIM, initial.week() - 7, "stale");
         check("success".equals(WeeklyTasks.act(player, WeeklyView.CLAIM, Long.toString(initial.week()))),
             "Valid weekly claim failed");
@@ -158,19 +184,112 @@ final class WeeklyRewardTests {
         check(inv.countItem(item("teyvatdelight:mora")) == 100 && inv.countItem(item(initial.prize())) == 10,
             "Claim did not give the advertised mora and specialty");
         reject(player, WeeklyView.CLAIM, initial.week(), "stale");
+        for (int i = originalSlots + 1; i < inv.items.size(); i++) inv.setItem(i, ItemStack.EMPTY);
 
         for (int i = 0; i < 4; i++) WeeklyTasks.onInvader(player);
         progress(player, 10, 160, true);
         WeeklyTasks.onInvader(player);
         progress(player, 12, 160, true);
-        claim(player, 4);
+        check(inv.countItem(BlackGoldCard.RESET.get()) == 0, "Invader card paid before manual claim");
+        claim(player, WeeklyView.INVADERS);
         progress(player, 12, 180, true);
         WeeklyTasks.onInvader(player);
         progress(player, 12, 180, true);
         reject(player, WeeklyView.CLAIM, initial.week(), "stale");
     }
 
+    private static void advanceWeek(ServerPlayer player, ServerPlayer other) {
+        var old = WeeklyTasks.view(player);
+        var neighbor = WeeklyTasks.view(other);
+        var inv = player.getInventory();
+        var slots = inv.items.stream().map(ItemStack::copy).toList();
+        WeeklyTasks.resetWeek(player);
+        var fresh = WeeklyTasks.view(player);
+        check(fresh.week() == WeeklyTasks.weekKey() && fresh.week() == old.week() && fresh.cycleWeek() == old.week() + 7
+                && !fresh.actionId().equals(old.actionId()) && !fresh.actionId().equals(Long.toString(fresh.cycleWeek())),
+            "Reset changed the calendar deadline or reused an action id");
+        check(!fresh.material().equals(old.material()) && !fresh.specialty().equals(old.specialty())
+                && !fresh.prize().equals(old.prize()), "Reset failed to redraw targets or bonus specialty");
+        check(fresh.points() == 0 && fresh.minutes() == 0 && fresh.bonusClaims() == 0 && fresh.invaders() == 0
+                && fresh.pots() == 0 && !fresh.claimed() && fresh.earnedMask() == 0, "Weekly progress survived reset");
+        check(WeeklyTasks.view(other).equals(neighbor), "Another player's weekly progress was reset");
+        for (int i = 0; i < slots.size(); i++) {
+            check(ItemStack.matches(slots.get(i), inv.getItem(i)), "Reset changed an existing reward");
+        }
+        reject(player, WeeklyView.CLAIM, fresh.actionId(), "stale");
+        int claim = WeeklyView.claimAction(WeeklyView.INVADERS);
+        for (int i = 0; i < 5; i++) WeeklyTasks.onInvader(player);
+        reject(player, claim, old.actionId(), "stale");
+        reject(player, claim, fresh.cycleWeek(), "stale");
+        // The Primogems alone fit, but the extra reset card must fit too.
+        int gemSlots = slotsFor("teyvatdelight:primogem", 20);
+        for (int i = 0; i < slots.size(); i++) {
+            inv.setItem(i, i < gemSlots ? ItemStack.EMPTY : new ItemStack(Items.STONE, 64));
+        }
+        reject(player, claim, fresh.actionId(), "full");
+        for (int i = 0; i < slots.size(); i++) inv.setItem(i, slots.get(i));
+        claim(player, WeeklyView.INVADERS);
+        check(inv.countItem(BlackGoldCard.RESET.get()) == 2, "Repeat completion failed to grant the next reset card");
+    }
+
+    private static final String WEEKLY = "gui.cir_daily_shop.weekly.";
+
+    private static final class NoticePlayer extends FakePlayer {
+        final List<Component> notices = new ArrayList<>();
+
+        NoticePlayer(ServerLevel level) {
+            super(level, new GameProfile(UUID.randomUUID(), "weekly-notice"));
+        }
+
+        @Override public void displayClientMessage(Component message, boolean overlay) {
+            check(overlay, "Weekly progress went to chat");
+            notices.add(message);
+        }
+
+        void expect(Component message) {
+            check(notices.equals(List.of(message)), "Expected one weekly notice " + message + ", got " + notices);
+            notices.clear();
+        }
+    }
+
+    private static void checkCounter(NoticePlayer player, Consumer<ServerPlayer> advance, String key, int target) {
+        var title = Component.translatable(WEEKLY + key);
+        for (int i = 1; i <= target; i++) {
+            advance.accept(player);
+            player.expect(i == target ? Component.translatable(WEEKLY + "ready_named_message", title)
+                : Component.translatable(WEEKLY + "progress_message", title, i, target));
+        }
+        advance.accept(player);
+        check(player.notices.isEmpty(), "Counter continued notifying after completion: " + key);
+    }
+
+    private static void actionBars(ServerLevel level) throws Exception {
+        var player = new NoticePlayer(level);
+        var view = WeeklyTasks.view(player);
+        checkCounter(player, WeeklyTasks::dailyComplete, "bonus", 5);
+        checkCounter(player, WeeklyTasks::onPot, "pots", 10);
+        checkCounter(player, WeeklyTasks::onInvader, "invaders", 5);
+        for (int row : new int[]{WeeklyView.MATERIAL, WeeklyView.SPECIALTY}) {
+            String id = row == WeeklyView.MATERIAL ? view.material() : view.specialty();
+            String key = row == WeeklyView.MATERIAL ? "materials" : "specialty";
+            // submit also exercises insufficient inventory, previews, stale requests and duplicate submissions.
+            submit(player, row, item("teyvatdelight:" + id), view.target(row));
+            var title = Component.translatable(WEEKLY + key, Component.translatable(WEEKLY + "item." + id));
+            player.expect(Component.translatable(WEEKLY + "ready_named_message", title));
+        }
+        WeeklyClockTests.credit(player, 7_200_000L);
+        WeeklyClockTests.credit(player, 14_400_000L);
+        progress(player, 17, 0, false);
+        check(player.notices.isEmpty(), "Active time sent a weekly notice");
+        claim(player, WeeklyView.INVADERS);
+        check(player.notices.isEmpty(), "Claim repeated a weekly progress notice");
+        WeeklyTasks.resetWeek(player);
+        WeeklyTasks.onInvader(player);
+        player.expect(Component.translatable(WEEKLY + "progress_message", Component.translatable(WEEKLY + "invaders"), 1, 5));
+    }
+
     static void run(ServerLevel level) throws Exception {
+        actionBars(level);
         var first = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "weekly-prize-a"));
         var second = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "weekly-prize-b"));
         var a = WeeklyTasks.view(first);
@@ -186,6 +305,7 @@ final class WeeklyRewardTests {
         progress(first, 12, 180, true);
         check(ItemStack.matches(dailyA, shopSpecialty(first, a)) && ItemStack.matches(dailyB, shopSpecialty(second, b)),
             "Weekly actions changed daily shop rolls");
+        advanceWeek(first, second);
         System.out.println("[CIR test] 10 points, manual rewards, full bags, one claim per row and UUID, specialty pool passed");
     }
 }

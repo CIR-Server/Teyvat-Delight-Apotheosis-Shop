@@ -24,8 +24,9 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
 
-@EventBusSubscriber(modid = "cir_daily_shop")
+@EventBusSubscriber(modid = "teyvat_shop")
 public final class VillagerOffers {
+    static final int DISH_STOCK = 2;
     private static final ResourceLocation MORA = ResourceLocation.parse("teyvatdelight:mora");
     private static final ResourceLocation PEPPER = ResourceLocation.parse("teyvatdelight:pepper");
     private static final TagKey<Item> DRINKS = TagKey.create(Registries.ITEM, ResourceLocation.parse("c:drinks"));
@@ -35,6 +36,15 @@ public final class VillagerOffers {
     private static List<Item> fourStar = List.of();
 
     private VillagerOffers() {}
+
+    static int dishPrice(ItemStack dish) {
+        return switch (TeyvatItemData.getDisplayStars(dish)) {
+            case 2 -> 4;
+            case 3 -> 8;
+            case 4 -> 24;
+            default -> 0;
+        };
+    }
 
     @SubscribeEvent
     public static void refreshDishes(TagsUpdatedEvent event) {
@@ -121,8 +131,11 @@ public final class VillagerOffers {
             // Two stew variants can roll together. Only one coin flip and at most one replacement.
             if (random.nextBoolean()) {
                 Item dish = dishes.get(random.nextInt(dishes.size()));
-                offers.set(slot, new MerchantOffer(offer.getItemCostA(), dish.getDefaultInstance().copyWithCount(1),
-                    1, offer.getXp(), offer.getPriceMultiplier()));
+                ItemStack serving = dish.getDefaultInstance().copyWithCount(1);
+                int price = dishPrice(serving);
+                if (price == 0) return;
+                offers.set(slot, new MerchantOffer(new ItemCost(Items.EMERALD, price), serving,
+                    DISH_STOCK, offer.getXp(), offer.getPriceMultiplier()));
                 FarmerDishData.register(villager, slot, dish);
             }
             return;

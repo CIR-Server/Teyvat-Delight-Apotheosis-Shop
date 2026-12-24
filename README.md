@@ -1,4 +1,4 @@
-# Teyvat Delight – Apotheosis Shop / 提瓦特乐事-神化商店
+# teyvat_shop · 提瓦特乐事-神化商店
 
 [English](#english) · [简体中文](#简体中文) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/teyvat-delight-apotheosis-shop) · [Changelog / 更新日志](CHANGELOG.md) · [Issues / 问题反馈](https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/issues)
 
@@ -8,15 +8,19 @@ Earn Primogems and Mora through Katheryne’s commissions and weekly missions. S
 
 在凯瑟琳处接取每日委托和每周任务，赚取原石与摩拉，换购神化宝石、金色词缀装备和自动化所需的材料。
 
-**[1.2.0beta-2](https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/releases/tag/v1.2.0beta-2)** · [1.1.0 stable / 正式版](https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/releases/tag/v1.1.0)
+[Download 1.2.0 / 下载正式版](https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/releases/tag/v1.2.0)
+
+> **Upgrade both sides together.** Remove the old `cir_daily_shop` JAR and install `teyvat_shop-1.2.0.jar` on the server and clients. The Black Gold Card editor uses a new network protocol. Back up the world before upgrading.
+>
+> **双端同步更新。** 请移除旧的 `cir_daily_shop`，在客户端和服务端安装同一份 `teyvat_shop-1.2.0.jar`。黑金卡编辑器的通信协议已更新。升级前请备份存档。
 
 ## English
 
-[Installation](#installation) · [Daily commissions](#daily-commissions) · [Weekly missions](#weekly-missions) · [Shops](#shops) · [Traders](#traders) · [Gem filters](#gem-filters) · [Server tools](#server-tools)
+[Installation](#installation) · [Daily commissions](#daily-commissions) · [Weekly missions](#weekly-missions) · [Cards](#cards) · [Shops](#shops) · [Traders](#traders) · [Gem filters](#gem-filters) · [Server tools](#server-tools)
 
-This guide covers **1.2.0beta-2**. If you played 1.1.0, talk to Katheryne and open **Weekly Missions** next to **Daily Commissions**. Two players can visit the same Katheryne and see different requests and daily offers. Purchases and progress are tracked separately for each player.
+This guide covers **1.2.0**. If you played 1.1.0, talk to Katheryne and open **Weekly Missions** next to **Daily Commissions**. Two players can visit the same Katheryne and see different requests and daily offers. Purchases and progress are tracked separately for each player.
 
-**Back up your world before upgrading.** On the first load of an older save, this build resets Katheryne commissions, shop stock, purchase limits, wish records and beta weekly progress for all players. Player inventories are preserved.
+**Back up your world before upgrading.** When a pre-1.2.0 world (including beta-3) first loads in 1.2.0, the mod resets Katheryne commissions, shop stock, purchase limits, wish records and beta weekly progress for all players. Player inventories are preserved.
 
 ### Installation
 
@@ -27,11 +31,13 @@ This guide covers **1.2.0beta-2**. If you played 1.1.0, talk to Katheryne and op
 | [Teyvat’s Delight](https://www.curseforge.com/minecraft/mc-mods/teyvats-delight/files/10050362) | 1.2.1 only, with Farmer’s Delight 1.3.2+ |
 | [Apotheosis](https://www.curseforge.com/minecraft/mc-mods/apotheosis) | 8.9.0 or later in the 8.x series, with its dependencies |
 
-Install the same add-on version on the server and clients, then restart. Keep only one `cir_daily_shop` JAR, including when upgrading from CIR Daily Shop. The weekly interface and Create filters use client-side resources. English, Simplified Chinese, and Traditional Chinese are included.
+Install the same add-on version on the server and clients, then restart. Remove the previous `cir_daily_shop` JAR when installing `teyvat_shop`. Existing statistics and equipment tags are preserved. The one-time reset above applies to Katheryne and weekly data. Katheryne’s shop loader recognizes the old mod ID in offer conditions. The weekly interface and Create filters use client-side resources. English, Simplified Chinese, and Traditional Chinese are included.
 
 **Optional integrations** include Create, Applied Energistics 2 (AE2), ExtendedAE, ExtendedAE Plus, and KubeJS. You can play without any of them.
 
 ### Daily commissions
+
+Hover over a commission name to read its full description. Hover over **Incomplete** for the objectives, progress and rewards.
 
 Up to six new repeatable objectives join the random pool. With the default settings, Katheryne offers up to **four ordinary commissions per refresh**. Complete four and claim **10 extra Primogems** from the bar at the top. Daily commissions follow the in-game schedule set by Teyvat’s Delight. Turn in deliveries through Katheryne’s commission menu.
 
@@ -55,23 +61,36 @@ The add-on changes the stock combination of one commission and four slots to fou
 
 ### Weekly missions
 
-Completing a mission adds points immediately. Open **Weekly Missions** and claim **10 Primogems per point** for each completed mission. At **10 points**, claim your weekly bonus of **160 Primogems, 100 Mora, and 10 of one random Local Specialty**. The specialty comes from the daily shop pool. You can keep earning points after claiming. All seven missions add up to **17 points and 330 Primogems** including the weekly bonus, before daily rewards.
+The action bar shows progress and completion for all missions except active playtime.
 
-| Goal | Points | Claimable Primogems |
+Completing a mission adds points immediately. Open **Weekly Missions** and claim **10 Primogems per point** for each completed mission. At **10 points**, claim your weekly bonus of **160 Primogems, 100 Mora, 10 of one random Local Specialty and one Black Gold Card**. The specialty comes from the daily shop pool. You can keep earning points after claiming. All seven missions add up to **17 points and 330 Primogems** including the weekly bonus, before daily rewards.
+
+| Goal | Points | Reward |
 | --- | ---: | ---: |
-| Claim the top-bar daily commission bonus 5 times | 3 | 30 |
-| Open a Farmer’s Delight Cooking Pot or collect a meal from it 10 times | 1 | 10 |
-| Deliver 16 of this week’s ingredient from Teyvat’s Delight | 1 | 10 |
-| Deliver 5 of the requested wild Local Specialty | 2 | 20 |
-| Defeat 5 Apotheosis invaders | 2 | 20 |
-| Play actively for 2 hours | 3 | 30 |
-| Reach 6 active hours, including the first 2 | 5 | 50 |
+| Claim the top-bar daily commission bonus 5 times | 3 | 30 Primogems |
+| Collect food from a Farmer’s Delight Cooking Pot 10 times, directly or from the output slot. Each stack counts once | 1 | 10 Primogems |
+| Deliver 16 of this week’s ingredient from Teyvat’s Delight | 1 | 10 Primogems |
+| Deliver 5 of the requested wild Local Specialty | 2 | 20 Primogems |
+| Defeat 5 Apotheosis invaders | 2 | 20 Primogems + 1 Reset Card |
+| Play actively for 2 hours | 3 | 30 Primogems |
+| Reach 6 active hours, including the first 2 | 5 | 50 Primogems |
 
 **One way to reach 10 points** is to claim five daily bonuses, defeat five invaders, deliver five specialties, and play actively for two hours. Multiple successful bonus claims on the same day count.
 
 - **Reset** — Monday at 04:00 in the server’s system time zone. Your ingredient (Salt, Pepper, Cheese, Sausage, or Jam), requested specialty, and prize stay fixed for the week. Reopening the menu keeps your rolls.
 - **Active time** — Both milestones use real time. Spectators, fake players, and Carpet shadows are excluded. After ten minutes without movement or interaction, the clock pauses until you move or interact again.
 - **Inventory space** — Make room for the full reward before claiming a mission or the weekly bonus. If your inventory is full, free up space and try again.
+
+### Cards
+
+**Dawei’s Black Gold Card** (`teyvatshop:dawei_black_gold_card`) comes from the 10-point weekly bonus or buried treasure. Each buried treasure chest rolls once at 10%, plus 2 percentage points per positive Luck, capped at 50%. A chest can give at most one card.
+
+- Hold the card in your main hand and affix gear in your offhand. Right-click in the air and select one stat. **Adjust value** changes only the original stat. **Replace stat** cycles through up to two compatible alternatives and back to the original. The server rolls each alternative once when you open the editor and fixes its value at 40%–100% of the roll range for that rarity. Only confirming a change consumes one card. Overcharged stats are protected.
+- Craft one card with one valid Apotheosis gem to raise it to Perfect purity. A Perfect gem cannot consume a card.
+
+**Reset Card** (`teyvatshop:reset_card`) comes with each claim of the five-invader weekly mission. **Claim outstanding rewards first.** Right-click Katheryne with a card in your main hand to draw a new set of daily commissions, advance your missions by one week and refresh both stores. This clears your pending rewards, purchase history, limits and locked gem offer. You keep your inventory and lifetime statistics. Your reset has no effect on other players or the world clock.
+
+You may collect multiple Reset Cards. You can spend one per player per calendar week. The regular Monday 04:00 reset in the server’s time zone still applies. A failed attempt keeps the card.
 
 ### Shops
 
@@ -107,9 +126,12 @@ Completing a mission adds points immediately. Open **Weekly Missions** and claim
 | --- | --- | --- |
 | Apprentice cleric | 25% to replace the gold ingot trade | 24–36 emeralds for 2 Mora |
 | Apprentice farmer | 50% to replace one newly unlocked offer | 3 emeralds for 1 Pepper |
-| Expert farmer | 50% to replace one suspicious stew offer | 1 emerald for a random 2★ or 3★ dish, once per restock |
+| Expert farmer | 50% to replace one suspicious stew offer | 4 emeralds for a 2★ dish or 8 for a 3★ dish |
+| Master farmer | 10% when changing a 3★ dish | 24 emeralds for a 4★ dish until the next dawn |
 
-Farmers exclude drinks and character specialties. **Master farmers** change their existing dish once on promotion. When replacing a 3★ dish, a master has a **10% chance** to offer a 4★ dish until the next dawn. A 2★ menu stays at 2★.
+Each farmer stocks **two servings per restock**, shared by all players. A trade buys one serving. Changing the dish does not refill the stock. Cleric Mora and farmer Pepper keep the purchase limits of the offers they replace.
+
+Farmers exclude drinks and character specialties. **Master farmers** change their existing dish once on promotion. A 2★ menu stays at 2★. Prices follow the current dish's rating, with normal villager discounts and demand adjustments.
 
 <details>
 <summary>When does the menu change?</summary>
@@ -118,11 +140,13 @@ The dish first appears on day 1. On the first daytime restock, the chance to cha
 
 </details>
 
-**Wandering traders** roll three offers independently, each with a 10% chance.
+**Wandering traders** roll each offer independently.
 
-- 32 emeralds for 1 Primogem, up to 5 purchases. This replaces a rare offer from the fish bucket pool. With experimental trade rebalance enabled, the pufferfish bucket is replaced first if available.
-- 32 emeralds for 1 Mora, up to 5 purchases.
-- 32 emeralds for a Flawed gem or 64 for a Normal gem, one purchase. Both purities are equally likely. The trader picks between the universal/Overworld pool and the other-dimensions pool with equal odds. If one pool is empty, the other is used.
+- **Primogem (25%)** — 32 emeralds for 1 Primogem, up to 5 purchases. Each trader rolls once. A successful roll replaces one random rare trade. With experimental trade rebalance enabled, both rare sales are eligible and common fish buckets stay in place.
+- **Mora (50%)** — 16 emeralds for 2 Mora, up to 5 purchases. The trader drops one random plant or sapling sale and adds Mora in a new slot. If there are no plants, Mora takes an extra slot. Existing 32-emerald Mora offers convert on load and retain their purchase count.
+- **Apotheosis gem (10%)** — 32 emeralds for a Flawed gem or 64 for a Normal gem, one purchase. Both purities are equally likely. The trader picks between the universal/Overworld pool and the other-dimensions pool with equal odds. If one pool is empty, the other is used.
+
+Primogems, Primogem Blocks, Primogem Knives and Dawei’s Black Gold Card use the animated Perfect gem name color. Mora, Mora Blocks and Reset Cards use Mythic gold. Both cards appear in the Teyvat’s Delight creative tab. Explicit name colors take priority.
 
 ### Gem filters
 
@@ -138,11 +162,11 @@ The lifetime **Active Playtime** statistic counts seconds across weeks. A vanill
 
 ## 简体中文
 
-[安装](#安装) · [每日委托](#每日委托) · [每周任务](#每周任务) · [凯瑟琳商店](#凯瑟琳商店) · [村民与流浪商人](#村民与流浪商人) · [宝石分拣](#宝石分拣) · [活跃在线榜](#活跃在线榜)
+[安装](#安装) · [每日委托](#每日委托) · [每周任务](#每周任务) · [卡片](#卡片) · [凯瑟琳商店](#凯瑟琳商店) · [村民与流浪商人](#村民与流浪商人) · [宝石分拣](#宝石分拣) · [活跃在线榜](#活跃在线榜)
 
-本指南适用于 **1.2.0beta-2**。从 1.1.0 升级后，与凯瑟琳对话，在「每日委托」旁打开「每周任务」。即使两名玩家找的是同一位凯瑟琳，各自的委托、每日商品、限购次数和任务进度也互不影响。
+本指南适用于 **1.2.0 正式版**。从 1.1.0 升级后，与凯瑟琳对话，在「每日委托」旁打开「每周任务」。即使两名玩家找的是同一位凯瑟琳，各自的委托、每日商品、限购次数和任务进度也互不影响。
 
-**升级前请备份存档。** 旧存档首次加载此版本时，会一次性重置所有玩家的凯瑟琳委托、商店库存、限购记录、祈愿记录及测试版每周进度。玩家背包保留。
+**升级前请备份存档。** 旧存档（含 beta-3）首次加载正式版时，会一次性重置所有玩家的凯瑟琳委托、商店库存、限购记录、祈愿记录及测试版每周进度。玩家背包保留。
 
 ### 安装
 
@@ -153,11 +177,13 @@ The lifetime **Active Playtime** statistic counts seconds across weeks. A vanill
 | [提瓦特乐事](https://www.curseforge.com/minecraft/mc-mods/teyvats-delight/files/10050362) | 指定 1.2.1，另需农夫乐事 1.3.2 及以上版本 |
 | [神化](https://www.curseforge.com/minecraft/mc-mods/apotheosis) | 8.x 系列，最低 8.9.0，另需安装其前置模组 |
 
-请在服务端和客户端安装同一版本的附属，重启后生效。旧版 CIR Daily Shop 使用相同的模组 ID，`mods` 文件夹内只保留一个 `cir_daily_shop`。每周任务界面和机械动力过滤器需要客户端资源，支持简体中文、繁体中文和英文。
+请在服务端和客户端安装同一版本的附属，重启后生效。安装 `teyvat_shop` 时请移除原来的 `cir_daily_shop` 文件。保留统计项和装备标签。凯瑟琳与每周任务的数据按上述说明重置一次。商店读取商品条件时自动识别旧模组 ID。每周任务界面和机械动力过滤器需要客户端资源，支持简体中文、繁体中文和英文。
 
 **可选联动**包括机械动力、应用能源 2（AE2）、ExtendedAE、ExtendedAE Plus 和 KubeJS。未安装这些模组也能使用基础功能。
 
 ### 每日委托
+
+将鼠标移到委托名称上可阅读完整简介，移到右侧「未完成」上可查看任务目标、进度和奖励。
 
 普通随机池中最多新增 6 项可重复委托。委托沿用提瓦特乐事的游戏内刷新时间，交付类任务在凯瑟琳的委托界面提交。默认设置下，每次刷新最多发放 **4 项普通委托**。结算 4 项后，点击页面顶部的奖励栏，额外领取 **10 原石**。
 
@@ -181,23 +207,36 @@ The lifetime **Active Playtime** statistic counts seconds across weeks. A vanill
 
 ### 每周任务
 
-任务完成后立即计分，在「每周任务」界面按**每分 10 原石**逐项领取奖励。累计 **10 分**后，还可领取一次 **160 原石、100 摩拉和 10 个同种随机特产**。特产从每日商店的特产池中抽取。领完周奖仍可继续做其余任务，七项全做共 17 分，加上周奖共得 **330 原石**，每日委托收益另计。
+除两项活跃时长任务外，其余任务的进度和达标提示都会显示在动作栏。
 
-| 任务目标 | 积分 | 可领原石 |
+任务完成后立即计分，在「每周任务」界面按**每分 10 原石**逐项领取奖励。累计 **10 分**后，还可领取一次 **160 原石、100 摩拉、10 个同种随机特产和 1 张大伟黑金卡**。特产从每日商店的特产池中抽取。领完周奖仍可继续做其余任务，七项全做共 17 分，加上周奖共得 **330 原石**，每日委托收益另计。
+
+| 任务目标 | 积分 | 奖励 |
 | --- | ---: | ---: |
-| 成功领取每日委托页顶部的全清奖励 5 次 | 3 | 30 |
-| 打开农夫乐事厨锅界面或成功取餐，合计 10 次 | 1 | 10 |
-| 提交 16 份本周指定的提瓦特乐事材料 | 1 | 10 |
-| 提交 5 个本周指定的野外特产 | 2 | 20 |
-| 击败 5 名神化入侵者 | 2 | 20 |
-| 累计活跃 2 小时 | 3 | 30 |
-| 累计活跃 6 小时，包含前 2 小时 | 5 | 50 |
+| 成功领取每日委托页顶部的全清奖励 5 次 | 3 | 30 原石 |
+| 从农夫乐事厨锅中成功取餐 10 次。手持容器直接取餐、从成品槽取出均可，每次取餐只计一次 | 1 | 10 原石 |
+| 提交 16 份本周指定的提瓦特乐事材料 | 1 | 10 原石 |
+| 提交 5 个本周指定的野外特产 | 2 | 20 原石 |
+| 击败 5 名神化入侵者 | 2 | 20 原石 + 1 张重置卡 |
+| 累计活跃 2 小时 | 3 | 30 原石 |
+| 累计活跃 6 小时，包含前 2 小时 | 5 | 50 原石 |
 
 **凑够 10 分的一种方法**是领取 5 次全清奖励、击败 5 名入侵者、提交 5 个指定特产，再累计活跃 2 小时。同一天多次成功领取全清奖励，每次都计数。
 
 - **刷新时间**以服务端系统时区为准，每周一凌晨 4 点重置。指定材料从盐、胡椒、奶酪、香肠、果酱中抽取一种。每人本周的材料、指定特产和奖励特产在重开界面后保持不变。
 - **活跃时间**按现实时间累计。旁观模式、假人和 Carpet 的 `shadow` 状态均不计时。连续 10 分钟没有移动或交互后暂停，再次移动或交互时恢复。
 - **背包空间**需要能装下本次领取的全部奖励。若空间不足，腾出位置后可再次领取。
+
+### 卡片
+
+**大伟黑金卡**（`teyvatshop:dawei_black_gold_card`）可从每周 10 分总奖励或埋藏的宝藏中获得。每个宝箱只抽一次，基础概率 10%，每点正幸运增加 2 个百分点，最高 50%，最多 1 张。
+
+- 主手持卡、副手持神化装备，对空右键。选中一条属性后，点「调整数值」可拖动滑杆调整原属性。点「修改属性」后，用「刷新属性」在两个候选和原属性之间循环。打开界面时，服务端为每条原属性随机抽取最多两种合法候选，档位固定在当前品质的 40%–100%，无法调节。确认有效修改才消耗 1 张卡。超过常规上限的强化属性受保护。
+- 将 1 张黑金卡与 1 颗有效的神化宝石无序合成，可获得同种完美宝石。已达完美品质的宝石不会消耗卡片。
+
+**重置卡**（`teyvatshop:reset_card`）随每周「击败 5 名神化入侵者」的奖励一起领取。**请先领取尚未结算的奖励。** 主手持卡右键凯瑟琳，会重新抽取你的每日委托，将每周任务推进到下周的同一天，同时刷新两类商店，清除待领奖励、购买记录、限购和完美宝石锁定。玩家背包、累计统计、其他玩家进度和世界时间保持不变。
+
+重置卡可以多次获得，每人每个自然周只能使用 1 张，失败不扣卡。仍按服务器系统时区在每周一凌晨 4 点正常重置。
 
 ### 凯瑟琳商店
 
@@ -233,9 +272,12 @@ The lifetime **Active Playtime** statistic counts seconds across weeks. A vanill
 | --- | --- | --- |
 | 学徒牧师 | 出现金锭换绿宝石时，25% 概率替换 | 24–36 个绿宝石换 2 枚摩拉 |
 | 学徒农民 | 50% 概率替换一项新解锁的交易 | 3 个绿宝石换 1 个胡椒 |
-| 专家农民 | 出现谜之炖菜时，50% 概率替换其中一项 | 1 个绿宝石换 1 份随机二星或三星料理，每次补货限购 1 份 |
+| 专家农民 | 出现谜之炖菜时，50% 概率替换其中一项 | 二星料理 4 个绿宝石，三星料理 8 个绿宝石 |
+| 大师农民 | 三星料理换菜时有 10% 概率升级为四星 | 四星料理 24 个绿宝石，供应至次日黎明 |
 
-菜池排除饮品和角色特色料理。已有料理的农民**升至大师时立即换菜一次**。基础菜品为三星的大师农民，每次换菜有 **10% 概率**供应四星料理，持续到次日黎明。二星菜只会换成其他二星菜。
+每位农民的料理**每次补货限购 2 份**，所有玩家共享库存，每次交易买 1 份。换菜本身不会补货。牧师的摩拉和农民的胡椒沿用被替换交易的限购次数。
+
+菜池排除饮品和角色特色料理。已有料理的农民**升至大师时立即换菜一次**。二星菜只会换成其他二星菜。基础价格随当前料理星级调整，仍受原版村民折扣和供需影响。
 
 <details>
 <summary>农民什么时候换菜？</summary>
@@ -244,11 +286,13 @@ The lifetime **Active Playtime** statistic counts seconds across weeks. A vanill
 
 </details>
 
-**流浪商人**有三项独立判定的交易，每项出现概率均为 10%。
+**流浪商人**的三项交易独立抽取。
 
-- 32 个绿宝石换 1 原石，限购 5 次，替换河豚桶所在的稀有交易位。启用实验性交易平衡时，优先替换河豚桶。
-- 32 个绿宝石换 1 摩拉，限购 5 次。
-- 32 个绿宝石换 1 枚有瑕宝石，或 64 个绿宝石换 1 枚普通宝石，两档等概率，限购 1 次。符合纯度要求的通用及主世界宝石为一组，其他维度宝石为一组，两组各占 50%。若一组为空则从另一组抽取。
+- **原石（25%）** — 32 个绿宝石换 1 原石，限购 5 次。每位商人只判定一次，命中后从全部稀有交易中随机替换一格。开启实验性交易平衡时，两格稀有交易均可被选中，普通交易中的鱼桶保留。
+- **摩拉（50%）** — 16 个绿宝石换 2 摩拉，限购 5 次。随机移除一项植物或树苗交易，单独新增摩拉交易。没有植物或树苗时直接追加。旧版 32 个绿宝石换 1 摩拉的交易会在加载时更新，保留已购买次数。
+- **神化宝石（10%）** — 32 个绿宝石换 1 枚有瑕宝石，或 64 个绿宝石换 1 枚普通宝石，两档等概率，限购 1 次。符合纯度要求的通用及主世界宝石为一组，其他维度宝石为一组，两组各占 50%。若一组为空则从另一组抽取。
+
+原石、原石块、原石刀和大伟黑金卡的名称使用完美宝石的动态彩虹色，摩拉、摩拉块和重置卡使用神话金色。两张卡均可在提瓦特乐事创造物品栏找到。已明确设置的名称颜色优先。
 
 ### 宝石分拣
 
