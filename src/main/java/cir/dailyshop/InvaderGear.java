@@ -35,7 +35,7 @@ public final class InvaderGear {
     private InvaderGear() {}
 
     private static boolean excluded(ResourceLocation id) {
-        return TECH.contains(id.getNamespace()) ||
+        return DailyShop.resonarium(id) || TECH.contains(id.getNamespace()) ||
             (id.getNamespace().equals("twilightforest") && id.getPath().startsWith("travellers_"));
     }
 

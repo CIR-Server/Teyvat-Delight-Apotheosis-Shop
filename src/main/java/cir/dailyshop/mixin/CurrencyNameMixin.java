@@ -21,6 +21,8 @@ abstract class CurrencyNameMixin {
     @Unique private static final ResourceLocation cir$moraBlock = ResourceLocation.parse("teyvatdelight:mora_block");
     @Unique private static final ResourceLocation cir$blackCard = ResourceLocation.parse("teyvatshop:dawei_black_gold_card");
     @Unique private static final ResourceLocation cir$resetCard = ResourceLocation.parse("teyvatshop:reset_card");
+    @Unique private static final ResourceLocation cir$shopRefreshCard = ResourceLocation.parse("teyvatshop:shop_refresh_card");
+    @Unique private static final ResourceLocation cir$shopLockCard = ResourceLocation.parse("teyvatshop:shop_lock_card");
     @Unique private static final ResourceLocation cir$mythic = ResourceLocation.parse("apotheosis:mythic");
 
     @ModifyReturnValue(method = "getHoverName", at = @At("RETURN"))
@@ -32,6 +34,8 @@ abstract class CurrencyNameMixin {
                 || cir$blackCard.equals(id)) {
             // The same live Placebo GradientColor.RAINBOW that CIR Addition uses.
             color = Purity.PERFECT.getColor();
+        } else if (cir$shopRefreshCard.equals(id) || cir$shopLockCard.equals(id)) {
+            color = Purity.NORMAL.getColor();
         } else if (cir$mora.equals(id) || cir$moraBlock.equals(id) || cir$resetCard.equals(id)) {
             // Before rarity sync, FLAWLESS matches the default Mythic gold (#ED7014).
             var rarity = RarityRegistry.INSTANCE.getValue(cir$mythic);

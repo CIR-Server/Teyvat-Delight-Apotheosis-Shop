@@ -37,7 +37,7 @@ final class WeeklyRewardTests {
         var view = WeeklyTasks.view(player);
         int actual = player.getInventory().countItem(item("teyvatdelight:primogem"));
         check(player.getInventory().countItem(BlackGoldCard.CARD.get()) == (claimed ? 1 : 0),
-            "Expected exactly one card per claimed weekly bundle and none for individual tasks");
+            "Expected one Black Gold Card per weekly bundle and none for individual tasks");
         check(view.points() == points && actual == gems && view.claimed() == claimed,
             player.getGameProfile().getName() + " got " + view.points() + " points, " + actual
                 + " primogems, claimed=" + view.claimed() + " (expected " + points + "/" + gems + "/" + claimed + ")");
@@ -70,6 +70,7 @@ final class WeeklyRewardTests {
         int count = player.getInventory().countItem(gems);
         int cards = player.getInventory().countItem(BlackGoldCard.CARD.get());
         int resets = player.getInventory().countItem(BlackGoldCard.RESET.get());
+        int refreshes = player.getInventory().countItem(BlackGoldCard.SHOP_REFRESH.get());
         int action = WeeklyView.claimAction(row);
         check(before.done(row) && !before.rewardClaimed(row), "Row should be ready to claim " + row);
         reject(player, action, before.week() - 7, "stale");
@@ -77,9 +78,17 @@ final class WeeklyRewardTests {
         var after = WeeklyTasks.view(player);
         check(after.rewardClaimed(row) && after.done(row) && after.points() == before.points()
             && player.getInventory().countItem(gems) == count + WeeklyView.award(row) * 10, "Incorrect payout " + row);
-        check(player.getInventory().countItem(BlackGoldCard.CARD.get()) == cards, "Individual task awarded a card " + row);
+        check(player.getInventory().countItem(BlackGoldCard.CARD.get()) == cards, "Individual task awarded a Black Gold Card " + row);
         check(player.getInventory().countItem(BlackGoldCard.RESET.get()) == resets + (row == WeeklyView.INVADERS ? 1 : 0),
             "Wrong number of reset cards for row " + row);
+        int extra = switch (row) {
+            case WeeklyView.BONUS -> 5;
+            case WeeklyView.TWO_HOURS -> 1;
+            case WeeklyView.SIX_HOURS -> 4;
+            default -> 0;
+        };
+        check(player.getInventory().countItem(BlackGoldCard.SHOP_REFRESH.get()) == refreshes + extra,
+            "Wrong number of shop refresh cards for row " + row);
         reject(player, action, before.actionId(), "stale");
     }
 
@@ -165,8 +174,10 @@ final class WeeklyRewardTests {
         }
         reject(player, WeeklyView.claimAction(WeeklyView.TWO_HOURS), initial.week(), "full");
         reject(player, WeeklyView.CLAIM, initial.week(), "full");
-        // Freeing one slot allows a retry of the row but cannot fit the entire bundle.
+        // Enough space for Primogems alone must not consume the claim or partially pay it.
         inv.setItem(35, ItemStack.EMPTY);
+        reject(player, WeeklyView.claimAction(WeeklyView.TWO_HOURS), initial.week(), "full");
+        inv.setItem(34, ItemStack.EMPTY);
         claim(player, WeeklyView.TWO_HOURS);
         reject(player, WeeklyView.CLAIM, initial.week(), "full");
         progress(player, 10, 30, false);

@@ -53,7 +53,7 @@ final class InvaderGearTests {
         var expected = new HashMap<String, Integer>();
         expected.put("minecraft", 25);
         if (ModList.get().isLoaded("cataclysm")) expected.put("cataclysm", 13);
-        if (ModList.get().isLoaded("deeperdarker")) expected.put("deeperdarker", 8);
+        if (ModList.get().isLoaded("deeperdarker")) expected.put("deeperdarker", 4);
         boolean twilight = ModList.get().isLoaded("twilightforest");
         if (twilight) expected.put("twilightforest", 28);
         var counts = new HashMap<String, Integer>();
@@ -64,6 +64,12 @@ final class InvaderGearTests {
             var stack = item.getDefaultInstance();
             check(item instanceof ArmorItem armor && armor.getEquipmentSlot().getType() == EquipmentSlot.Type.HUMANOID_ARMOR
                 && !LootCategory.forItem(stack).isNone(), "Invalid invader armor " + id);
+        }
+        for (var id : BuiltInRegistries.ITEM.keySet()) {
+            if (!id.getNamespace().equals("deeperdarker") || !id.getPath().startsWith("resonarium_")) continue;
+            var stack = BuiltInRegistries.ITEM.get(id).getDefaultInstance();
+            check(!stack.is(ARMOR) && !stack.is(SHOP) && DailyShop.restrictedGear(id), "Resonarium in gear pool " + id);
+            if (stack.getItem() instanceof ArmorItem) verifyExcluded(level, stack);
         }
         if (twilight) for (String name : TRAVELLERS) {
             var id = ResourceLocation.parse("twilightforest:" + name);

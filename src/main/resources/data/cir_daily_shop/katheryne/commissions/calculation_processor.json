@@ -1,0 +1,28 @@
+{
+  "enabled": true,
+  "order": 221,
+  "title": "commission.cir_daily_shop.calculation_processor.title",
+  "description": "commission.cir_daily_shop.calculation_processor.description",
+  "icon": "ae2:calculation_processor",
+  "weight": 1,
+  "repeatable": true,
+  "important": false,
+  "urgent": false,
+  "conditions": [
+    {
+      "type": "mod_loaded",
+      "id": "ae2"
+    }
+  ],
+  "completionAdvancements": [],
+  "reward": "",
+  "targets": [
+    {
+      "type": "item",
+      "source": "ae2:calculation_processor",
+      "drawCount": 1,
+      "count": 1,
+      "repeat": false
+    }
+  ]
+}

@@ -19,6 +19,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
@@ -83,9 +84,53 @@ final class ElectroCommissionTests {
             cow.hurt(new DamageSource(type, bolt, player), 4);
             expect(quest, 10, "Cataclysm key and lightning tag must count once");
         }
-        bolt.setDamage(65);
+        int before = quest.objectives.getFirst().progress;
+        var channeling = new ItemStack(Items.TRIDENT);
+        channeling.enchant(level.registryAccess().registryOrThrow(Registries.ENCHANTMENT)
+                .getHolderOrThrow(Enchantments.CHANNELING), 1);
+        var thrown = new ThrownTrident(level, player, channeling);
+        var strike = EntityType.LIGHTNING_BOLT.create(level);
+        strike.setCause(player);
         cow.invulnerableTime = 0;
-        cow.thunderHit(level, bolt);
+        cow.hurt(level.damageSources().trident(trident, player), 8);
+        cow.thunderHit(level, strike);
+        expect(quest, before, "unenchanted trident cannot earn cooldown credit");
+
+        var other = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "other-electro"));
+        cow.invulnerableTime = 0;
+        cow.hurt(level.damageSources().trident(new ThrownTrident(level, other, channeling), other), 8);
+        cow.thunderHit(level, strike);
+        expect(quest, before, "another player's trident");
+
+        // Reproduce the ordering of ThrownTrident.onHitEntity without resetting the hit cooldown.
+        cow.invulnerableTime = 0;
+        cow.hurt(level.damageSources().trident(thrown, player), 8);
+        int cooldown = cow.invulnerableTime;
+        float health = cow.getHealth();
+        if (cooldown <= 10) throw new IllegalStateException("trident hit did not start a damage cooldown");
+        cow.thunderHit(level, EntityType.LIGHTNING_BOLT.create(level));
+        cow.setInvulnerable(true);
+        cow.thunderHit(level, strike);
+        cow.setInvulnerable(false);
+        expect(quest, before, "natural lightning and invulnerable target");
+        cow.thunderHit(level, strike);
+        cow.thunderHit(level, strike);
+        expect(quest, before + 5, "only the bolt amount counts during the trident cooldown");
+        if (cow.invulnerableTime != cooldown || cow.getHealth() != health) {
+            throw new IllegalStateException("commission credit changed combat");
+        }
+        cow.invulnerableTime = 0;
+        cow.thunderHit(level, strike);
+        expect(quest, before + 5, "later damaging flash after cooldown credit");
+        var nearby = EntityType.COW.create(level);
+        nearby.thunderHit(level, strike);
+        expect(quest, before + 10, "a separate victim of the same bolt");
+
+        var finalBolt = EntityType.LIGHTNING_BOLT.create(level);
+        finalBolt.setCause(player);
+        finalBolt.setDamage(65);
+        cow.invulnerableTime = 0;
+        cow.thunderHit(level, finalBolt);
         expect(quest, 50, "Electro objective cap");
         if (!quest.ready()) throw new IllegalStateException("Electro commission should be ready");
     }

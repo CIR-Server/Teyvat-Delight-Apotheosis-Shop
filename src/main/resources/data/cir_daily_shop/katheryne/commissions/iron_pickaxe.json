@@ -1,0 +1,25 @@
+{
+  "enabled": true,
+  "order": 222,
+  "title": "commission.cir_daily_shop.iron_pickaxe.title",
+  "description": "commission.cir_daily_shop.iron_pickaxe.description",
+  "icon": "minecraft:iron_pickaxe",
+  "weight": 1,
+  "repeatable": true,
+  "important": false,
+  "urgent": false,
+  "conditions": [],
+  "completionAdvancements": [],
+  "reward": "",
+  "targets": [
+    {
+      "type": "item",
+      "source": "minecraft:iron_pickaxe",
+      "drawCount": 1,
+      "count": 1,
+      "repeat": false,
+      "selection": "any",
+      "name": "commission.cir_daily_shop.gear.iron_pickaxe"
+    }
+  ]
+}

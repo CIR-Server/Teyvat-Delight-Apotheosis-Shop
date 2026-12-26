@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "ShopStockAccess",
+    "ShopEntryMixin",
     "ShopBookMixin",
     "DailyShopClockMixin",
     "ShopTimeSetMixin",
@@ -18,11 +19,16 @@
     "CurrencyNameMixin",
     "GemIngredientMixin",
     "CreateGemFilterMixin",
+    "ActivityCommissionMixin",
+    "DiscInventoryMixin",
+    "CommissionEffectMixin",
     "CommissionBookItemMixin",
     "CommissionDefaultsMixin",
     "DailyBoardStateMixin",
     "DailyBoardMixin",
     "CommissionLightningMixin",
+    "CommissionWindBurstMixin",
+    "ChannelingCooldownMixin",
     "WanderingTraderMixin",
     "VillagerOffersMixin",
     "FireTimerMixin",
@@ -36,6 +42,9 @@
     "WeeklyCookingPotResultMixin",
     "WeeklyInvaderMixin",
     "WeeklyMenuMixin",
+    "ScoutEntityAccess",
+    "ScoutDespawnMixin",
+    "RegionalShopMenuMixin",
     "ActiveInputMixin",
     "ActiveGameModeMixin"
   ],
@@ -44,6 +53,8 @@
   },
   "client": [
     "CommissionNamesMixin",
+    "KatheryneSkinMixin",
+    "GachaSkinMixin",
     "WeeklyScreenMixin"
   ]
 }

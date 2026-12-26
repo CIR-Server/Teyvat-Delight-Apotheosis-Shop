@@ -1,6 +1,7 @@
 {
   "replace": false,
   "entries": [
-    "teyvatshop:buried_card"
+    "teyvatshop:buried_card",
+    "teyvatshop:village_lock_card"
   ]
 }

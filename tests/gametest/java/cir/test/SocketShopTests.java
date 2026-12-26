@@ -1,6 +1,7 @@
 package cir.test;
 
 import cir.dailyshop.DailyShop;
+import cir.dailyshop.ShopEnchanting;
 import com.guoche.teyvatdelight.entity.katheryne.ShopBook;
 import com.guoche.teyvatdelight.entity.katheryne.ShopDefinitions;
 import com.mojang.authlib.GameProfile;
@@ -9,13 +10,16 @@ import dev.shadowsoffire.apotheosis.affix.AffixHelper;
 import dev.shadowsoffire.apotheosis.socket.SocketHelper;
 import java.util.UUID;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.tags.EnchantmentTags;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
@@ -53,10 +57,53 @@ public final class SocketShopTests {
         }
     }
 
-    private static boolean checkEquipment(ItemStack stack) {
+    private static void checkEnchantmentRules(ServerPlayer player) {
+        var registry = player.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
+        var chest = new ItemStack(Items.DIAMOND_CHESTPLATE);
+        chest.enchant(registry.getHolderOrThrow(Enchantments.PROTECTION), 4);
+        var original = chest.copy();
+        check(ShopEnchanting.valid(chest) && ItemStack.matches(chest, original), "Rejected or changed legal chestplate");
+        for (String key : new String[]{"minecraft:swift_sneak", "minecraft:loyalty", "minecraft:binding_curse",
+                "apothic_enchanting:miners_fervor", "apothic_enchanting:endless_quiver"}) {
+            var holder = registry.getHolder(ResourceLocation.parse(key));
+            if (holder.isEmpty() && key.startsWith("apothic_enchanting:")) continue;
+            var wrong = chest.copy();
+            wrong.enchant(holder.orElseThrow(), 1);
+            check(!ShopEnchanting.valid(wrong), "Incompatible chestplate enchantment " + key);
+        }
+        // Both are main-hand weapons. Checking only the active slot would miss this case.
+        var bow = new ItemStack(Items.BOW);
+        bow.enchant(registry.getHolderOrThrow(Enchantments.POWER), 5);
+        check(ShopEnchanting.valid(bow), "Legal bow enchantment rejected");
+        bow.enchant(registry.getHolderOrThrow(Enchantments.LOYALTY), 3);
+        check(!ShopEnchanting.valid(bow), "Bow accepted a trident enchantment");
+        BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("deeperdarker:resonarium_chestplate"))
+            .ifPresent(item -> {
+                var chestplate = new ItemStack(item);
+                chestplate.enchant(registry.getHolderOrThrow(Enchantments.LOYALTY), 3);
+                check(!ShopEnchanting.valid(chestplate), "Permissive Resonarium hook bypassed the enchantment's own rules");
+            });
+        var leggings = new ItemStack(Items.DIAMOND_LEGGINGS);
+        leggings.enchant(registry.getHolderOrThrow(Enchantments.SWIFT_SNEAK), 3);
+        check(ShopEnchanting.valid(leggings), "Valid treasure enchantment on leggings was lost");
+        var pick = new ItemStack(Items.DIAMOND_PICKAXE);
+        var silk = registry.getHolderOrThrow(Enchantments.SILK_TOUCH);
+        var fortune = registry.getHolderOrThrow(Enchantments.FORTUNE);
+        pick.enchant(silk, 1);
+        pick.enchant(fortune, 3);
+        check(ShopEnchanting.valid(pick) == Enchantment.areCompatible(silk, fortune), "Exclusive set ignored");
+    }
+
+    private static boolean checkEquipment(ServerPlayer player, ItemStack stack) {
+        check(ShopEnchanting.valid(stack), "Shop sold incompatible enchantments on " + stack);
         var enchants = EnchantmentHelper.getEnchantmentsForCrafting(stack).keySet();
         check(!enchants.isEmpty() && enchants.stream().noneMatch(h -> h.is(EnchantmentTags.CURSE)),
             "Expected a nonempty, curse-free enchantment roll");
+        for (var enchantment : enchants) {
+            check(enchantment.value().definition().supportedItems().contains(stack.getItemHolder())
+                    && enchantment.value().matchingSlot(player.getEquipmentSlotForItem(stack)),
+                "Bad item or equipment slot for " + enchantment + " on " + stack);
+        }
         check(AffixHelper.hasAffixes(stack) && AffixHelper.getRarity(stack).getId().toString().equals("apotheosis:mythic"),
             "Missing Mythic affixes");
         check(SocketHelper.getGems(stack).size() == SocketHelper.getSockets(stack)
@@ -77,7 +124,7 @@ public final class SocketShopTests {
                 ItemStack base = new ItemStack(i % 2 == 0 ? Items.DIAMOND_SWORD : Items.DIAMOND_CHESTPLATE);
                 var result = (ItemStack) generate.invoke(null, base, player, roll);
                 check(!base.isEnchanted() && !AffixHelper.hasAffixes(base), "Modified the original item");
-                if (checkEquipment(result)) treasure++;
+                if (checkEquipment(player, result)) treasure++;
                 int count = SocketHelper.getSockets(result);
                 check(band < 84 ? count == 4 : count >= 1 && count <= 3, "Incorrect socket band");
                 int price = band < 4 ? 64 : band < 19 || (band < 24 && warden) ? 48 : band < 84 ? 24 : 16;
@@ -98,13 +145,14 @@ public final class SocketShopTests {
     public static void mythicSockets(GameTestHelper helper) throws Exception {
         var level = helper.getLevel();
         var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "socket-buyer"));
+        checkEnchantmentRules(player);
         var shop = ShopDefinitions.get("daily_shop");
         var offer = shop.offer("cir_mythic_gear");
         var book = new ShopBook(() -> {});
         var preview = book.products(player, shop, offer).getFirst().icon().copy();
         check(AffixHelper.hasAffixes(preview) &&
             AffixHelper.getRarity(preview).getId().toString().equals("apotheosis:mythic"), "Missing Mythic gear");
-        checkEquipment(preview);
+        checkEquipment(player, preview);
         checkOdds(player);
         check(ItemStack.matches(preview, book.products(player, shop, offer).getFirst().icon()), "Reopened stock changed");
         var restored = new ShopBook(() -> {});

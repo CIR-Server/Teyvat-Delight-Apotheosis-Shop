@@ -3,6 +3,11 @@ package cir.dailyshop.mixin;
 import cir.dailyshop.DailyShop;
 import cir.dailyshop.GemTimerView;
 import cir.dailyshop.PerfectGemStock;
+import cir.dailyshop.RegionalShop;
+import cir.dailyshop.ShopDefaults;
+import cir.dailyshop.ShopLockView;
+import cir.dailyshop.ShopEnchanting;
+import com.guoche.teyvatdelight.entity.katheryne.CommissionConfig;
 import com.guoche.teyvatdelight.entity.katheryne.KatheryneShopConfig;
 import com.guoche.teyvatdelight.entity.katheryne.KatheryneSnapshot;
 import com.guoche.teyvatdelight.entity.katheryne.ShopBook;
@@ -25,6 +30,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.InstrumentTags;
+import net.minecraft.world.item.InstrumentItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.objectweb.asm.Opcodes;
@@ -49,11 +56,85 @@ public abstract class ShopBookMixin implements PerfectGemStock {
     // No record for other offers. -1 means frozen until seen. Otherwise this is a gameTime deadline.
     @Unique private final Map<UUID, Long> cir$until = new HashMap<>();
 
-    @Override public void cir$clearPurchases(ServerPlayer player) {
-        // Ordinary daily refresh preserves locked gems. A reset card discards the entire personal stock.
+    @Override public Map<String, Object> cir$dailyEntries(ServerPlayer player) {
+        var shops = players.get(player.getUUID());
+        var stock = shops == null ? null : shops.get(cir$daily);
+        return stock == null ? Map.of() : stock.cir$entries();
+    }
+
+    @Override public void cir$reserveOffer(ServerPlayer player, String key, ShopLockView.Entry entry) {
+        entry.cir$hold(true);
+        // A paid reservation supersedes the gem's independent countdown.
+        if (GemTimerView.OFFER.equals(key)) cir$until.remove(player.getUUID());
+        dirty.run();
+    }
+
+    @Inject(method = "record", at = @At("TAIL"))
+    private void cir$afterPurchase(ServerPlayer player, ShopDefinitions.Shop shop, ShopDefinitions.Offer offer,
+                                    CallbackInfo ci) {
+        if (!cir$daily.equals(shop.id())) return;
+        if (cir$dailyEntries(player).get(offer.id()) instanceof ShopLockView.Entry entry && entry.cir$isHeld()
+                && ((ShopBook) (Object) this).remaining(player, shop, offer) == 0) {
+            entry.cir$hold(false);
+            dirty.run();
+        }
+    }
+
+    @Override public boolean cir$refreshShops(ServerPlayer player) {
+        var regular = ShopDefinitions.get("shop");
+        var daily = ShopDefinitions.get(cir$daily);
+        if (!CommissionConfig.runtimeValid || !ShopDefinitions.available(player, regular)
+                || !ShopDefinitions.available(player, daily)) return false;
+
+        // Native refresh replaces a whole Stock before rolling its products. Stage both replacements
+        // together, preserving lifetime trade counts, custom shops and all commission state.
+        var book = (ShopBook) (Object) this;
         UUID id = player.getUUID();
-        cir$until.remove(id);
-        players.remove(id);
+        var previous = players.get(id);
+        Long timer = cir$until.get(id);
+        // A Perfect gem is also naturally locked until the player has seen it.
+        if (timer != null && timer != -1L) cir$until.remove(id);
+        players.put(id, previous == null ? new HashMap<>() : new HashMap<>(previous));
+        try {
+            book.refresh(player, regular);
+            book.refresh(player, daily);
+            // DailyShop.finish returns an empty list on a failed roll. Check the saved results
+            // before charging the card, skipping hidden/locked offers and unrelated add-ons.
+            for (var offer : daily.offers()) {
+                if (DailyShop.manages(offer.id()) && ShopDefinitions.available(player, daily, offer)
+                        && book.products(player, daily, offer).isEmpty()) {
+                    throw new IllegalStateException("Empty daily offer " + offer.id());
+                }
+            }
+            return true;
+        } catch (RuntimeException failure) {
+            if (previous == null) players.remove(id);
+            else players.put(id, previous);
+            if (timer == null) cir$until.remove(id);
+            else cir$until.put(id, timer);
+            org.slf4j.LoggerFactory.getLogger("Teyvat Shop").error("Failed to refresh shops for {}", id, failure);
+            return false;
+        }
+    }
+
+    @Override public void cir$clearPurchases(ServerPlayer player) {
+        // The full reset also rerolls ordinary goods. Leave paid reservations in place until
+        // refresh() transfers the same entries, including their existing purchase counts.
+        UUID id = player.getUUID();
+        boolean unseenPerfect = cir$until.getOrDefault(id, 0L) == -1L;
+        if (!unseenPerfect) cir$until.remove(id);
+        var shops = players.get(id);
+        if (shops != null) {
+            shops.keySet().removeIf(name -> !cir$daily.equals(name));
+            var saved = shops.get(cir$daily);
+            if (saved != null) {
+                saved.cir$entries().entrySet().removeIf(e ->
+                    !(unseenPerfect && GemTimerView.OFFER.equals(e.getKey()))
+                    && !((ShopLockView.Entry) e.getValue()).cir$isHeld());
+                if (saved.cir$entries().isEmpty()) shops.remove(cir$daily);
+            }
+            if (shops.isEmpty()) players.remove(id);
+        }
         trades.remove(id);
         dirty.run();
     }
@@ -86,24 +167,33 @@ public abstract class ShopBookMixin implements PerfectGemStock {
         if (cir$daily.equals(shop.id())) cir$expireGem(player);
     }
 
-    // Transfer only the one original Entry, including its rolled item and Bought count, across a reset.
+    // Carry the rolled stack and Bought count together on both a new day and a manual refresh.
     @WrapOperation(method = {"stock", "refresh(Lnet/minecraft/server/level/ServerPlayer;Lcom/guoche/teyvatdelight/entity/katheryne/ShopDefinitions$Shop;)V"},
         at = @At(value = "INVOKE", target = "Ljava/util/Map;put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
         require = 2, allow = 2)
     private Object cir$keepPerfect(Map<?, ?> map, Object key, Object replacement, Operation<Object> put,
                                     ServerPlayer player, ShopDefinitions.Shop shop) {
-        if (cir$daily.equals(key) && cir$until.containsKey(player.getUUID()) && !cir$expireGem(player)
-                && map.get(key) instanceof ShopStockAccess previous) {
-            Object entry = previous.cir$entries().get(GemTimerView.OFFER);
-            if (entry != null) ((ShopStockAccess) replacement).cir$entries().put(GemTimerView.OFFER, entry);
+        if (cir$daily.equals(key) && map.get(key) instanceof ShopStockAccess previous) {
+            boolean perfectTimer = cir$until.containsKey(player.getUUID()) && !cir$expireGem(player);
+            var next = ((ShopStockAccess) replacement).cir$entries();
+            for (var offer : shop.offers()) {
+                Object entry = previous.cir$entries().get(offer.id());
+                if (entry instanceof ShopLockView.Entry state
+                        && (state.cir$isHeld() || perfectTimer && GemTimerView.OFFER.equals(offer.id()))) {
+                    next.put(offer.id(), entry);
+                }
+            }
         }
         return put.call(map, key, replacement);
     }
 
     @ModifyReturnValue(method = "remaining", at = @At("RETURN"))
     private int cir$singlePerfect(int remaining, ServerPlayer player, ShopDefinitions.Shop shop, ShopDefinitions.Offer offer) {
-        if (!cir$daily.equals(shop.id()) || !GemTimerView.OFFER.equals(offer.id())
-                || !cir$until.containsKey(player.getUUID())) return remaining;
+        if (!cir$daily.equals(shop.id()) || !GemTimerView.OFFER.equals(offer.id())) return remaining;
+        // A reserved perfect gem has no timer. It must still be limited to one even after sale.
+        if (!cir$until.containsKey(player.getUUID())
+                && !(cir$dailyEntries(player).get(offer.id()) instanceof ShopLockView.Entry e && e.cir$isPerfect()))
+            return remaining;
         return remaining == offer.limit() ? 1 : 0;
     }
 
@@ -111,6 +201,15 @@ public abstract class ShopBookMixin implements PerfectGemStock {
     private void cir$saveGems(HolderLookup.Provider registries, CallbackInfoReturnable<CompoundTag> callback) {
         CompoundTag root = callback.getReturnValue();
         cir$until.forEach((id, end) -> root.getCompound(id.toString()).getCompound(cir$daily).putLong(cir$untilKey, end));
+        players.forEach((id, shops) -> {
+            var stock = shops.get(cir$daily);
+            if (stock == null) return;
+            var entries = root.getCompound(id.toString()).getCompound(cir$daily).getCompound("Entries");
+            stock.cir$entries().forEach((key, value) -> {
+                if (((ShopLockView.Entry) value).cir$isHeld())
+                    entries.getCompound(key).putBoolean(ShopLockView.SAVED_KEY, true);
+            });
+        });
     }
 
     @Inject(method = "load", at = @At("TAIL"))
@@ -118,9 +217,14 @@ public abstract class ShopBookMixin implements PerfectGemStock {
         cir$until.clear();
         players.forEach((id, shops) -> {
             var stock = shops.get(cir$daily);
-            if (stock == null || !stock.cir$entries().containsKey(GemTimerView.OFFER)) return;
+            if (stock == null) return;
             CompoundTag data = root.getCompound(id.toString()).getCompound(cir$daily);
-            if (data.contains(cir$untilKey, Tag.TAG_LONG)) cir$until.put(id, data.getLong(cir$untilKey));
+            var entries = data.getCompound("Entries");
+            stock.cir$entries().forEach((key, value) -> ((ShopLockView.Entry) value)
+                .cir$hold(entries.getCompound(key).getBoolean(ShopLockView.SAVED_KEY)));
+            if (stock.cir$entries().get(GemTimerView.OFFER) instanceof ShopLockView.Entry gem
+                    && !gem.cir$isHeld() && data.contains(cir$untilKey, Tag.TAG_LONG))
+                cir$until.put(id, data.getLong(cir$untilKey));
         });
     }
 
@@ -135,8 +239,19 @@ public abstract class ShopBookMixin implements PerfectGemStock {
                 || !("cir_mythic_gear".equals(offer.id()) || "cir_diamond_gear".equals(offer.id()))) return rolled;
         for (var stack : rolled) {
             if (DailyShop.restrictedGear(BuiltInRegistries.ITEM.getKey(stack.getItem()))) return null;
+            // Only the second slot guarantees a table roll. Diamond fallback gear is sold without one.
+            if ("cir_mythic_gear".equals(offer.id()) && !ShopEnchanting.valid(stack)) return null;
         }
         return rolled;
+    }
+
+    @Inject(method = "buy", at = @At("HEAD"), cancellable = true)
+    private void cir$checkRegion(ServerPlayer player, ShopDefinitions.Shop shop, ShopDefinitions.Offer offer,
+                                 CallbackInfoReturnable<String> result) {
+        if (RegionalShop.regional(offer) && (!(player.containerMenu instanceof RegionalShop.Menu menu)
+                || !menu.cir$allowsRegional(player, shop, offer))) {
+            result.setReturnValue("gui.teyvatdelight.katheryne.stale");
+        }
     }
 
     // Modify only the newly drawn list, before the original code saves it to Entry.rolled.
@@ -148,6 +263,11 @@ public abstract class ShopBookMixin implements PerfectGemStock {
     )
     private List<ItemStack> cir$generateProducts(List<ItemStack> rolled, ServerPlayer player,
                                                  ShopDefinitions.Shop shop, ShopDefinitions.Offer offer) {
+        if ("shop".equals(shop.id()) && RegionalShop.HORN.equals(offer.id()) && rolled.size() == 1
+                && rolled.getFirst().is(Items.GOAT_HORN)) {
+            // Persist the instrument on the rolled stack so the preview and the purchase agree.
+            InstrumentItem.setRandom(rolled.getFirst(), InstrumentTags.GOAT_HORNS, player.getRandom());
+        }
         if (!cir$daily.equals(shop.id())) return rolled;
         var result = DailyShop.finish(rolled, player, offer.id());
         if (GemTimerView.OFFER.equals(offer.id()) && result.size() == 1
@@ -165,11 +285,24 @@ public abstract class ShopBookMixin implements PerfectGemStock {
     )
     private List<KatheryneSnapshot.StackAmount> cir$priceProduct(List<KatheryneSnapshot.StackAmount> products,
             ServerPlayer player, ShopDefinitions.Shop shop, ShopDefinitions.Offer offer,
-            @Share("dailyStock") LocalRef<ItemStack> stock) {
-        if (cir$daily.equals(shop.id()) && products.size() == 1 &&
-                ("cir_mythic_gear".equals(offer.id()) || (GemTimerView.OFFER.equals(offer.id())
-                    && products.getFirst().icon().get(Apoth.Components.PURITY) == Purity.PERFECT))) {
-            stock.set(products.getFirst().icon());
+            @Share("dailyPrice") LocalRef<List<KatheryneShopConfig.RawStack>> price) {
+        if (!cir$daily.equals(shop.id()) || products.size() != 1) return products;
+        ItemStack stack = products.getFirst().icon();
+        if (ShopDefaults.RARITY_OFFER.equals(offer.id())) {
+            var tier = ShopDefaults.rarityMaterial(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+            if (tier != null) price.set(List.of(
+                new KatheryneShopConfig.RawStack("teyvatdelight:primogem", tier.primogems()),
+                new KatheryneShopConfig.RawStack("teyvatdelight:mora", tier.mora())));
+        } else if (GemTimerView.OFFER.equals(offer.id()) && stack.get(Apoth.Components.PURITY) == Purity.PERFECT) {
+            String material = BuiltInRegistries.ITEM.containsKey(cir$quantum)
+                ? cir$quantum.toString() : "minecraft:netherite_ingot";
+            price.set(List.of(new KatheryneShopConfig.RawStack("teyvatdelight:primogem", 64),
+                new KatheryneShopConfig.RawStack(material, 4)));
+        } else if ("cir_mythic_gear".equals(offer.id())) {
+            var gems = new KatheryneShopConfig.RawStack("teyvatdelight:primogem", DailyShop.mythicPrice(stack));
+            price.set(stack.is(Items.MACE)
+                ? List.of(gems, new KatheryneShopConfig.RawStack("minecraft:heavy_core", 1))
+                : List.of(gems));
         }
         return products;
     }
@@ -180,18 +313,7 @@ public abstract class ShopBookMixin implements PerfectGemStock {
         require = 3, allow = 3, remap = false
     )
     private List<KatheryneShopConfig.RawStack> cir$dailyCost(List<KatheryneShopConfig.RawStack> cost,
-            @Share("dailyStock") LocalRef<ItemStack> stock) {
-        ItemStack stack = stock.get();
-        if (stack == null) return cost;
-        if (stack.get(Apoth.Components.PURITY) == Purity.PERFECT) {
-            String material = BuiltInRegistries.ITEM.containsKey(cir$quantum)
-                ? cir$quantum.toString() : "minecraft:netherite_ingot";
-            var extra = new KatheryneShopConfig.RawStack(material, 4);
-            return List.of(new KatheryneShopConfig.RawStack("teyvatdelight:primogem", 64), extra);
-        }
-        var gems = new KatheryneShopConfig.RawStack("teyvatdelight:primogem", DailyShop.mythicPrice(stack));
-        return stack.is(Items.MACE)
-            ? List.of(gems, new KatheryneShopConfig.RawStack("minecraft:heavy_core", 1))
-            : List.of(gems);
+            @Share("dailyPrice") LocalRef<List<KatheryneShopConfig.RawStack>> price) {
+        return price.get() == null ? cost : price.get();
     }
 }

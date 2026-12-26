@@ -1,18 +1,33 @@
 package cir.dailyshop.mixin;
 
 import cir.dailyshop.ActiveInput;
+import cir.dailyshop.DailyRefresh;
+import cir.dailyshop.DailyRefreshView;
 import cir.dailyshop.DailyShopClock;
+import cir.dailyshop.Expeditions;
+import cir.dailyshop.GuildView;
+import cir.dailyshop.GuildScout;
+import cir.dailyshop.ScoutTracking;
+import java.util.UUID;
 import cir.dailyshop.GemTimerView;
 import cir.dailyshop.PerfectGemStock;
-import com.guoche.teyvatdelight.entity.katheryne.KatheryneData;
+import cir.dailyshop.ShopLockView;
 import cir.dailyshop.WeeklyTasks;
+import com.guoche.teyvatdelight.entity.katheryne.ShopDefinitions;
+import com.guoche.teyvatdelight.entity.katheryne.KatheryneSnapshot;
+import java.util.Map;
+import java.util.Set;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import cir.dailyshop.WeeklyView;
 import com.google.gson.Gson;
+import com.guoche.teyvatdelight.entity.katheryne.CommissionConfig;
+import com.guoche.teyvatdelight.entity.katheryne.KatheryneData;
 import com.guoche.teyvatdelight.entity.katheryne.KatheryneEntity;
 import com.guoche.teyvatdelight.entity.katheryne.KatheryneMenu;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import java.util.List;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
@@ -26,10 +41,15 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value = KatheryneMenu.class, remap = false)
-abstract class WeeklyMenuMixin implements GemTimerView {
+abstract class WeeklyMenuMixin implements GemTimerView, ScoutTracking.Menu {
     @Shadow @Final private ServerPlayer serverPlayer;
     @Shadow @Final private KatheryneEntity katheryne;
     @Shadow private long frame;
+    @Shadow private long lastRules;
+    @Shadow private long lastShopCycle;
+    @Unique private Map<String, Object> cir$previewEntries = Map.of();
+    @Shadow private String feedback;
+    @Unique private DailyRefreshView cir$refreshView;
     @Shadow private String activeStore;
     @Unique private DailyShopClock.StoreTimer cir$timer;
     @Unique private long cir$lockedSince = -1;
@@ -56,8 +76,45 @@ abstract class WeeklyMenuMixin implements GemTimerView {
 
     @Shadow protected abstract List<ItemStack> inventorySnapshot();
     @Shadow protected abstract void syncInventory(ServerPlayer player, List<ItemStack> before);
+    @Unique private GuildView cir$guild;
     @Unique private WeeklyView cir$last;
     @Unique private String cir$notice = "";
+
+    @Override public boolean cir$scouted(ServerPlayer player, UUID id, boolean existingMark) {
+        return serverPlayer == player && player.containerMenu == (Object) this && katheryne != null
+            && player.level() == katheryne.level() && player.containerMenu.stillValid(player)
+            // Only the server's existing marker may be upgraded from a different results page.
+            && cir$guild != null && (existingMark || cir$guild.report().rows().stream().anyMatch(t -> t.id().equals(id)));
+    }
+
+    @Override public boolean cir$payTracking(ServerPlayer player) {
+        var menu = (KatheryneMenu) (Object) this;
+        if (player != serverPlayer || player.containerMenu != menu || menu.getMoraBalance() < ScoutTracking.COST) {
+            return false;
+        }
+        // Match ShopBook.buy: prepare the entire payment across the player's slots
+        // (including offhand) before mutating any stack, then sync only changed slots.
+        var inventory = player.getInventory();
+        var mora = GuildView.item("mora");
+        if (mora == net.minecraft.world.item.Items.AIR) return false;
+        int[] costs = new int[inventory.getContainerSize()];
+        int remaining = ScoutTracking.COST;
+        for (int i = 0; i < costs.length && remaining > 0; i++) {
+            ItemStack stack = inventory.getItem(i);
+            if (stack.is(mora)) {
+                costs[i] = Math.min(remaining, stack.getCount());
+                remaining -= costs[i];
+            }
+        }
+        if (remaining != 0) return false;
+        var before = inventorySnapshot();
+        for (int i = 0; i < costs.length; i++) {
+            if (costs[i] > 0) inventory.getItem(i).shrink(costs[i]);
+        }
+        inventory.setChanged();
+        syncInventory(player, before);
+        return true;
+    }
 
     // Keep the parent's existing per-viewer packet, revision checks and inventory sync.
     @WrapOperation(method = "commissions", at = @At(value = "INVOKE",
@@ -65,7 +122,14 @@ abstract class WeeklyMenuMixin implements GemTimerView {
     private String cir$attach(Gson gson, Object commissions, Operation<String> original) {
         if (serverPlayer == null) return original.call(gson, commissions);
         cir$last = WeeklyTasks.view(serverPlayer);
-        return cir$last.attach(gson, commissions, cir$notice);
+        cir$refreshView = DailyRefresh.view(serverPlayer);
+        var locks = ShopLockView.DAILY.equals(activeStore)
+            ? ShopLockView.held(cir$book().cir$dailyEntries(serverPlayer)) : Set.<String>of();
+        long now = System.currentTimeMillis();
+        if (cir$guild == null || now >= cir$guild.nextReset()) {
+            cir$guild = Expeditions.get(serverPlayer).apply(serverPlayer, now, 0, "", cir$guild);
+        }
+        return cir$last.attach(gson, commissions, cir$notice, cir$refreshView, locks, cir$guild);
     }
 
     // A sale may expire mid-day without changing the shop cycle. Replace only its first Entry.
@@ -87,11 +151,102 @@ abstract class WeeklyMenuMixin implements GemTimerView {
 
     @Inject(method = "broadcastChanges", at = @At("TAIL"))
     private void cir$refresh(CallbackInfo ci) {
+        if (serverPlayer != null && cir$guild != null && cir$guild.report().scanning()) {
+            var completed = GuildScout.completed(serverPlayer);
+            if (completed != null) {
+                cir$guild = cir$guild.completed(completed);
+                ((KatheryneMenu) (Object) this).sendCommissionUpdate();
+                return;
+            }
+        }
         if (serverPlayer != null && serverPlayer.server.getTickCount() % 20 == 0
-                && !WeeklyTasks.view(serverPlayer).equals(cir$last)) {
+                && (cir$guild != null && System.currentTimeMillis() >= cir$guild.nextReset()
+                    || !WeeklyTasks.view(serverPlayer).equals(cir$last)
+                    || cir$refreshView != null && cir$refreshView.cycle() != DailyRefresh.cycle(serverPlayer))) {
             cir$notice = "";
             ((KatheryneMenu) (Object) this).sendCommissionUpdate();
         }
+    }
+
+    // Remember the identity of the entries actually shown. A same-day redraw can keep an
+    // offer ID and change its contents, so comparing only the shop cycle is insufficient.
+    @Inject(method = "storeView", at = @At("RETURN"))
+    private void cir$rememberOffers(boolean replace, int index, CallbackInfoReturnable<KatheryneSnapshot.StoreView> ci) {
+        if (serverPlayer == null || !replace) return;
+        cir$previewEntries = ShopLockView.DAILY.equals(activeStore)
+            ? Map.copyOf(cir$book().cir$dailyEntries(serverPlayer)) : Map.of();
+    }
+
+    @Unique private void cir$guildAction(ServerPlayer player, int kind, int index, long revision, String key) {
+        KatheryneMenu menu = (KatheryneMenu) (Object) this;
+        if (player == null || player != serverPlayer || player.containerMenu != menu || katheryne == null
+                || player.level() != katheryne.level() || !menu.stillValid(player) || !player.isAlive()
+                || player.isSpectator() || cir$guild == null) return;
+        boolean valid = revision == frame && lastRules == CommissionConfig.revision()
+            && (kind == GuildView.SCOUT ? index >= 0 : index == 0)
+            && key != null && (kind >= GuildView.SCOUT ? key.isEmpty() :
+                cir$guild.trips().stream().anyMatch(t -> t.key().equals(key)));
+        List<ItemStack> before = valid && kind == GuildView.CLAIM ? inventorySnapshot() : null;
+        cir$guild = valid && kind == GuildView.SCOUT
+            ? cir$guild.withReport(GuildScout.request(player, index))
+            : Expeditions.get(player).apply(player, System.currentTimeMillis(), valid ? kind : -1, key, cir$guild);
+        if (valid && kind != GuildView.SYNC) ActiveInput.mark(player);
+        if (before != null && "reward".equals(cir$guild.notice())) syncInventory(player, before);
+        feedback = "";
+        // Update the guild dialogue without regenerating or visiting any shop.
+        menu.sendCommissionUpdate();
+    }
+
+    @Unique private void cir$confirmLock(ServerPlayer player, int index, long revision, String key) {
+        KatheryneMenu menu = (KatheryneMenu) (Object) this;
+        if (player == null || serverPlayer != player || player.containerMenu != menu || katheryne == null
+                || player.level() != katheryne.level() || !menu.stillValid(player) || !player.isAlive()
+                || player.isSpectator()) return;
+        var result = ShopLockView.Result.STALE;
+        var daily = ShopDefinitions.get(ShopLockView.DAILY);
+        if (revision == frame && lastRules == CommissionConfig.revision() && CommissionConfig.runtimeValid
+                && ShopLockView.DAILY.equals(activeStore) && key != null && daily != null
+                && lastShopCycle == ShopDefinitions.cycle(player.server, daily) && !cir$book().cir$expireGem(player)) {
+            List<ItemStack> before = inventorySnapshot();
+            result = ShopLockView.confirm(player, KatheryneData.get(player.server).stores, index, key,
+                cir$previewEntries.get(key));
+            if (result == ShopLockView.Result.SUCCESS) {
+                ActiveInput.mark(player);
+                syncInventory(player, before);
+            }
+        }
+        String message = switch (result) {
+            case SUCCESS -> "success";
+            case MISSING -> "missing";
+            case STALE -> "stale";
+        };
+        feedback = "";
+        player.displayClientMessage(Component.translatable("gui.cir_daily_shop.lock." + message)
+            .withColor(result == ShopLockView.Result.SUCCESS ? 0xB5F454 : 0xFF5555), true);
+        menu.sendSnapshot();
+    }
+
+    @Unique private void cir$reroll(ServerPlayer player, int index, long revision, String questId) {
+        KatheryneMenu menu = (KatheryneMenu) (Object) this;
+        if (player == null || player != serverPlayer || player.containerMenu != menu || katheryne == null
+                || player.level() != katheryne.level() || !menu.stillValid(player)) return;
+        DailyRefresh.Result result = DailyRefresh.Result.STALE;
+        if (index == 0 && activeStore.isEmpty() && player.isAlive() && !player.isSpectator()
+                && revision == frame && lastRules == CommissionConfig.revision()
+                && cir$refreshView != null && "ready".equals(cir$refreshView.status(questId))) {
+            result = DailyRefresh.reroll(player, questId, menu.commissionView().revision(), cir$refreshView.cycle());
+        }
+        feedback = result == DailyRefresh.Result.STALE ? "gui.teyvatdelight.katheryne.stale" : "";
+        if (result == DailyRefresh.Result.SUCCESS) {
+            ActiveInput.mark(player);
+            katheryne.updateQuestVisual(player);
+            player.displayClientMessage(Component.translatable("gui.cir_daily_shop.daily.refresh.success",
+                cir$refreshView.remaining() - 1).withColor(0xB5F454), true);
+        } else if (result == DailyRefresh.Result.EMPTY) {
+            player.displayClientMessage(Component.translatable("gui.cir_daily_shop.daily.refresh.empty"), true);
+        }
+        // Also acknowledge an exhausted pool: the client debounces clicks by frame.
+        menu.sendSnapshot();
     }
 
     @Inject(method = "handleGacha", at = @At("HEAD"))
@@ -102,12 +257,27 @@ abstract class WeeklyMenuMixin implements GemTimerView {
 
     @Inject(method = "handleAction(Lnet/minecraft/server/level/ServerPlayer;IIJLjava/lang/String;)V",
         at = @At("HEAD"), cancellable = true)
-    private void cir$weeklyAction(ServerPlayer player, int kind, int index, long revision, String week, CallbackInfo ci) {
+    private void cir$weeklyAction(ServerPlayer player, int kind, int index, long revision, String key, CallbackInfo ci) {
+        if (kind >= GuildView.SEND && kind <= GuildView.SYNC) {
+            ci.cancel();
+            cir$guildAction(player, kind, index, revision, key);
+            return;
+        }
+        if (kind == ShopLockView.ACTION) {
+            ci.cancel();
+            cir$confirmLock(player, index, revision, key);
+            return;
+        }
+        if (kind == DailyRefreshView.ACTION) {
+            ci.cancel();
+            cir$reroll(player, index, revision, key);
+            return;
+        }
         if (kind == GemTimerView.SEEN) {
             ci.cancel();
             KatheryneMenu current = (KatheryneMenu) (Object) this;
             if (player == null || player != serverPlayer || player.containerMenu != current || revision != frame
-                    || !"daily_shop".equals(activeStore) || index != 0 || !GemTimerView.OFFER.equals(week)
+                    || !"daily_shop".equals(activeStore) || index != 0 || !GemTimerView.OFFER.equals(key)
                     || katheryne == null || player.level() != katheryne.level() || !current.stillValid(player)
                     || cir$lockedSince < 0 || player.server.overworld().getGameTime() - cir$lockedSince < 39L) return;
             // First broadcast and the next 39 ticks cover 40 displayed ticks. Replays cannot extend the timer.
@@ -134,12 +304,12 @@ abstract class WeeklyMenuMixin implements GemTimerView {
         KatheryneMenu menu = (KatheryneMenu) (Object) this;
         if (serverPlayer != player || player.containerMenu != menu || katheryne == null
                 || player.level() != katheryne.level() || !menu.stillValid(player)) return;
-        if (revision != frame || cir$last == null || !cir$last.actionId().equals(week)) {
+        if (revision != frame || cir$last == null || !cir$last.actionId().equals(key)) {
             cir$notice = "stale";
         } else {
             ActiveInput.mark(player);
             List<ItemStack> before = inventorySnapshot();
-            cir$notice = WeeklyTasks.act(player, index, week);
+            cir$notice = WeeklyTasks.act(player, index, key);
             syncInventory(player, before);
         }
         menu.sendSnapshot();

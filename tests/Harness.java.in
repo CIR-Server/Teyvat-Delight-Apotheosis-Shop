@@ -134,7 +134,7 @@ class MythicMace {
 }
 class ShopEnchanting {
  static ItemStack enchant(ItemStack stack, ServerPlayer player){return stack;}
- static boolean valid(ItemStack stack){return true;}
+ static boolean finish(ItemStack stack){return true;}
 }
 class Harness {
  static JsonObject load(String path) throws Exception {return JsonParser.parseString(Files.readString(Path.of(path))).getAsJsonObject();}
@@ -186,11 +186,11 @@ class Harness {
    assert !DailyShop.restrictedGear(ResourceLocation.parse(id)):id;
   }
   for(String id:List.of(sword,helm,"minecraft:mace","ae2:fluix_sword","cataclysm:black_steel_axe","create:cardboard_sword","unknown:sword","twilightforest:travellers_gloves",
-                         "twilightforest:glass_sword","minecraft:creative_sword","minecraft:command_block_sword","minecraft:command_staff")){
+                         "deeperdarker:resonarium_axe","deeperdarker:resonarium_chestplate","twilightforest:glass_sword","minecraft:creative_sword","minecraft:command_block_sword","minecraft:command_staff")){
    var product=DailyShop.finish(List.of(new ItemStack(new Item(id))),ordinary,"cir_mythic_gear").getFirst();
    assert product.item.id.equals(base):id;
   }
-  for(String id:List.of(base,"minecraft:create_sword","twilightforest:giant_sword","twilightforest:fiery_sword","deeperdarker:resonarium_axe","farmersdelight:iron_knife","apothic_compats:ornate_ring")){
+  for(String id:List.of(base,"minecraft:create_sword","twilightforest:giant_sword","twilightforest:fiery_sword","farmersdelight:iron_knife","apothic_compats:ornate_ring")){
    var product=DailyShop.finish(List.of(new ItemStack(new Item(id))),ordinary,"cir_mythic_gear").getFirst();
    assert product.item.id.equals(id):id;
   }
@@ -301,7 +301,24 @@ class Harness {
    for(JsonObject initial:List.of(vanilla,configured)){
     JsonObject changed=ShopDefaults.prepare("teyvatdelight:daily_shop",initial.deepCopy());
     JsonArray a=changed.getAsJsonArray("offers");
-    assert a.size()==6;
+    assert a.size()==7;
+    var rarity=a.get(3).getAsJsonObject();
+    assert rarity.get("id").getAsString().equals("cir_rarity_material") && rarity.get("dailyLimit").getAsInt()==2;
+    assert rarity.get("drawCount").getAsInt()==1 && rarity.get("count").getAsInt()==8;
+    assert !rarity.get("enchantEquipment").getAsBoolean();
+    assert ShopDefaults.prepare("daily_shop",changed.deepCopy()).equals(changed);
+    var weighted=rarity.getAsJsonObject("source").getAsJsonArray("include");
+    assert weighted.size()==3;
+    String[] materialIds={"apotheosis:luminous_crystal_shard","apotheosis:arcane_sands","apotheosis:godforged_pearl"};
+    int[] weights={45,35,20};
+    for(int i=0;i<3;i++){
+     var pair=weighted.get(i).getAsJsonArray();
+     assert pair.get(0).getAsString().equals(materialIds[i])&&pair.get(1).getAsInt()==weights[i];
+     var tier=ShopDefaults.rarityMaterial(materialIds[i]);
+     assert tier.primogems()==(6<<i)&&tier.mora()==(5<<i);
+     var batch=DailyShop.finish(List.of(new ItemStack(new Item(materialIds[i]),8)),new ServerPlayer(),ShopDefaults.RARITY_OFFER);
+     assert batch.size()==1&&batch.getFirst().getItem().id.equals(materialIds[i])&&batch.getFirst().getCount()==8;
+    }
     for(int i=0;i<3;i++){
      JsonObject entry=a.get(i).getAsJsonObject(), ref=configured.getAsJsonArray("offers").get(i).getAsJsonObject();
      if(initial==configured)assert entry.getAsJsonArray("conditions").get(0).getAsJsonObject().get("id").getAsString().equals("teyvat_shop");
@@ -315,7 +332,7 @@ class Harness {
      }
      else {assert entry.get("id").equals(ref.get("id"))&&entry.get("source").equals(ref.get("source"));}
     }
-    for(int i=3;i<6;i++)assert initial.getAsJsonArray("offers").get(i).equals(a.get(i));
+    for(int i=3;i<6;i++)assert initial.getAsJsonArray("offers").get(i).equals(a.get(i+1));
     JsonObject migrated=ShopDefaults.prepare("custom:daily_shop",initial.deepCopy());
     assert migrated.toString().equals(initial.toString().replace("\"cir_daily_shop\"", "\"teyvat_shop\""));
    }
@@ -352,6 +369,6 @@ class Harness {
   for(String id:List.of(ShopDefaults.CERTUS,ShopDefaults.REINFORCED))
    assert DailyShop.finish(List.of(new ItemStack(new Item(id))),player,"cir_certus_or_reinforced").getFirst().count==(id.equals(ShopDefaults.CERTUS)?1:16);
   assert rarities.equals(Set.of("common","uncommon","rare","epic"));
-  System.out.println("Shop: 2 config types x 4 item availability states, 4000 rarity rolls, quantities passed");
+  System.out.println("Shop: 2 config types x 4 item availability states, weighted 45/35/20 rarity materials, 4000 rarity rolls, quantities passed");
  }
 }

@@ -1,0 +1,33 @@
+{
+  "enabled": true,
+  "order": 224,
+  "title": "commission.cir_daily_shop.iron_chestplate.title",
+  "description": "commission.cir_daily_shop.iron_chestplate.description",
+  "icon": "minecraft:iron_chestplate",
+  "weight": 1,
+  "repeatable": true,
+  "important": false,
+  "urgent": false,
+  "conditions": [],
+  "completionAdvancements": [],
+  "reward": {
+    "items": [
+      {
+        "item": "teyvatdelight:primogem",
+        "count": 5
+      }
+    ],
+    "random": []
+  },
+  "targets": [
+    {
+      "type": "item",
+      "source": "minecraft:iron_chestplate",
+      "drawCount": 1,
+      "count": 1,
+      "repeat": false,
+      "selection": "any",
+      "name": "commission.cir_daily_shop.gear.iron_chestplate"
+    }
+  ]
+}

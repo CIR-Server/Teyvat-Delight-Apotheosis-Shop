@@ -2,6 +2,7 @@ package cir.test;
 
 import com.guoche.teyvatdelight.entity.katheryne.*;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import net.minecraft.core.registries.*;
 import net.minecraft.gametest.framework.*;
@@ -41,11 +42,15 @@ public final class CommissionTests {
         var tab = com.guoche.teyvatdelight.registry.ModCreativeTabs.TEYVAT_DELIGHT_TAB.get();
         for (int refresh = 0; refresh < 2; refresh++) {
             tab.buildContents(new CreativeModeTab.ItemDisplayParameters(level.enabledFeatures(), false, level.registryAccess()));
-            for (var item : new Item[]{cir.dailyshop.BlackGoldCard.CARD.get(), cir.dailyshop.BlackGoldCard.RESET.get()}) {
+            for (var item : new Item[]{cir.dailyshop.BlackGoldCard.CARD.get(), cir.dailyshop.BlackGoldCard.RESET.get(),
+                    cir.dailyshop.BlackGoldCard.SHOP_REFRESH.get()}) {
                 var stack = new ItemStack(item);
                 check(tab.getDisplayItems().stream().filter(s -> s.is(item)).count() == 1, "Missing or duplicated card " + item);
                 var color = stack.getHoverName().getStyle().getColor();
-                check(item == cir.dailyshop.BlackGoldCard.CARD.get() ? color == rainbow : mythic.color().equals(color),
+                check(item == cir.dailyshop.BlackGoldCard.CARD.get() ? color == rainbow
+                    : item == cir.dailyshop.BlackGoldCard.SHOP_REFRESH.get()
+                        ? dev.shadowsoffire.apotheosis.socket.gem.Purity.NORMAL.getColor().equals(color)
+                        : mythic.color().equals(color),
                     "Card name color " + item);
                 check(stack.hasFoil(), "Lost card glint " + item);
                 stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, manual);
@@ -183,6 +188,27 @@ public final class CommissionTests {
         }
     }
 
+    private static void checkArmor(ServerPlayer player, CommissionBook book, CommissionBook.State state,
+            String id, int slot) throws Exception {
+        var inventory = player.getInventory();
+        inventory.clearContent();
+        state.quests.clear();
+        var quest = give(player, book, state, id);
+        var armor = BuiltInRegistries.ITEM.get(ResourceLocation.parse("minecraft:" + id));
+        var gem = BuiltInRegistries.ITEM.get(ResourceLocation.parse("teyvatdelight:primogem"));
+        inventory.setItem(slot, new ItemStack(armor));
+        inventory.setItem(40, new ItemStack(armor));
+        book.submit(player, state, quest.id);
+        check(!quest.ready() && inventory.getItem(slot).is(armor) && inventory.getItem(40).is(armor),
+            "Gear commission used equipped gear or offhand " + id);
+        inventory.setItem(12, new ItemStack(armor));
+        check(book.submit(player, state, quest.id).isEmpty(), "Spare armor rejected " + id);
+        if (!quest.done) check(book.claimCommission(player, state, quest.id).isEmpty(), "Armor settlement " + id);
+        check(inventory.getItem(slot).is(armor) && inventory.getItem(40).is(armor) && !inventory.getItem(12).is(armor)
+            && inventory.countItem(gem) == 5, "Incorrect armor payment or reward " + id);
+        inventory.clearContent();
+    }
+
     private static void checkDelivery(ServerPlayer player, CommissionBook book, CommissionBook.State state,
             String mod, String name, String requested, String substitute, int count) throws Exception {
         boolean installed = net.neoforged.fml.ModList.get().isLoaded(mod);
@@ -274,10 +300,21 @@ public final class CommissionTests {
         var cfg = CommissionConfig.settings();
         check(cfg.dailyCount() == 4 && cfg.limit() == 4 && cfg.refreshTime() == 22000,
             "Expected four ordinary commissions at game time 22000");
-        var expected = new HashSet<>(Set.of(NS + "fire", NS + "ice", NS + "electro", NS + "alchemy", NS + "enchanting"));
+        var expected = new HashSet<>(Set.of(NS + "fire", NS + "ice", NS + "electro", NS + "anemo", NS + "alchemy", NS + "enchanting"));
         var mods = net.neoforged.fml.ModList.get();
-        if (mods.isLoaded("ae2")) expected.add(NS + "singularity");
-        if (mods.isLoaded("create")) expected.add(NS + "clockwork");
+        for (String id : List.of("single_hit_100", "apply_poison", "apply_slowness", "apply_weakness",
+                "kill_invader", "obtain_music_disc", "plant_seeds", "diamond_pair", "slime_balls", "gunpowder",
+                "iron_pickaxe", "iron_axe", "iron_chestplate", "iron_helmet", "golden_sword", "golden_shovel",
+                "golden_helmet", "golden_boots")) expected.add(NS + id);
+        if (mods.isLoaded("ae2")) {
+            for (String id : List.of("singularity", "silicon", "logic_processor", "calculation_processor"))
+                expected.add(NS + id);
+        }
+        if (mods.isLoaded("create")) {
+            expected.add(NS + "clockwork");
+            expected.add(NS + "electron_tubes");
+        }
+        if (mods.isLoaded("farmersdelight")) expected.add(NS + "milk_bottles");
         var registered = new HashSet<String>();
         for (var t : cfg.templates()) {
             if (!t.id().startsWith(NS)) continue;
@@ -297,7 +334,7 @@ public final class CommissionTests {
         try {
             // The initial visit is just before the first refresh. Stop once all installed
             // objectives have actually appeared and at least one day boundary has passed.
-            for (int day = 0; day < 96; day++) {
+            for (int day = 0; day < 384; day++) {
                 long refresh = 22_000L + day * 24_000L;
                 world.setDayTime(day == 0 ? refresh - 2 : refresh - 24_000L);
                 var state = book.state(player, null);
@@ -334,11 +371,18 @@ public final class CommissionTests {
         NetheritePoolTests.run(level);
         NetheriteDropTests.run(level);
         ShopRefreshTests.run(level);
+        ShopLockTests.run(level);
+        ExpeditionTests.run(level);
+        GuildScoutTests.run(level);
+        ScoutTrackingTests.run(level);
         PerfectGemTests.run(level);
         InvaderGearTests.run(level);
         checkDailyRotation(level);
         DailyBoardTests.run(level);
         ElectroCommissionTests.run(level);
+        AnemoCommissionTests.run(level);
+        CombatCommissionTests.run(level);
+        ActivityCommissionTests.run(level);
         WeeklyDailyTests.run(level);
         WeeklyStatTests.run(level);
         WeeklyRewardTests.run(level);
@@ -465,5 +509,10 @@ public final class CommissionTests {
         checkBook(p, book, state);
         checkDelivery(p, book, state, "ae2", "singularity", "singularity", "quantum_entangled_singularity", 10);
         checkDelivery(p, book, state, "create", "clockwork", "precision_mechanism", "incomplete_precision_mechanism", 8);
+        checkDelivery(p, book, state, "create", "electron_tubes", "electron_tube", "precision_mechanism", 4);
+        checkArmor(p, book, state, "iron_helmet", 39);
+        checkArmor(p, book, state, "iron_chestplate", 38);
+        checkArmor(p, book, state, "golden_helmet", 39);
+        checkArmor(p, book, state, "golden_boots", 36);
     }
 }

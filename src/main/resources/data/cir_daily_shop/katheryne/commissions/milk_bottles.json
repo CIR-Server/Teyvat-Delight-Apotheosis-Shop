@@ -1,0 +1,28 @@
+{
+  "enabled": true,
+  "order": 215,
+  "title": "commission.cir_daily_shop.milk_bottles.title",
+  "description": "commission.cir_daily_shop.milk_bottles.description",
+  "icon": "farmersdelight:milk_bottle",
+  "weight": 1,
+  "repeatable": true,
+  "important": false,
+  "urgent": false,
+  "conditions": [
+    {
+      "type": "mod_loaded",
+      "id": "farmersdelight"
+    }
+  ],
+  "completionAdvancements": [],
+  "reward": "",
+  "targets": [
+    {
+      "type": "item",
+      "source": "farmersdelight:milk_bottle",
+      "drawCount": 1,
+      "count": 8,
+      "repeat": false
+    }
+  ]
+}

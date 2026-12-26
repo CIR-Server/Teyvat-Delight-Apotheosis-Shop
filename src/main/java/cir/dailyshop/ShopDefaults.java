@@ -3,6 +3,7 @@ package cir.dailyshop;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 
@@ -15,7 +16,20 @@ public final class ShopDefaults {
     public static final String DEBRIS_DUST = "kubejs:ancient_debris_dust";
     public static final String NETHERITE_SCRAP = "minecraft:netherite_scrap";
 
+    public static final String RARITY_OFFER = "cir_rarity_material";
+    public static final int RARITY_BATCH = 8;
+    public record RarityMaterial(String item, int weight, int primogems, int mora) {}
+    private static final List<RarityMaterial> RARITY_MATERIALS = List.of(
+        new RarityMaterial("apotheosis:luminous_crystal_shard", 45, 6, 5),
+        new RarityMaterial("apotheosis:arcane_sands", 35, 12, 10),
+        new RarityMaterial("apotheosis:godforged_pearl", 20, 24, 20));
+
     private ShopDefaults() {}
+
+    public static RarityMaterial rarityMaterial(String item) {
+        for (var tier : RARITY_MATERIALS) if (tier.item().equals(item)) return tier;
+        return null;
+    }
 
     public static JsonObject prepare(String resource, JsonObject shop) {
         // Old server packs gate the first three offers on the former mod ID.
@@ -38,12 +52,13 @@ public final class ShopDefaults {
         if ("teyvatdelight:shop".equals(resource) || "shop".equals(resource)) {
             JsonArray regular = shop.getAsJsonArray("offers");
             if (regular != null) {
-                material(regular, "ae2:certus_quartz_crystal", 8, 1);
-                material(regular, "ae2:fluix_crystal", 4, 1);
-                material(regular, "extendedae:entro_crystal", 4, 2);
-                material(regular, "extendedae_plus:lattra_crystal", 2, 2);
-                material(regular, "create:rose_quartz", 4, 1);
-                material(regular, "create:andesite_alloy", 8, 1);
+                material(regular, "ae2:certus_quartz_crystal", 8, 2);
+                material(regular, "ae2:fluix_crystal", 4, 2);
+                material(regular, "extendedae:entro_crystal", 4, 4);
+                material(regular, "extendedae_plus:lattra_crystal", 2, 4);
+                material(regular, "create:rose_quartz", 4, 2);
+                material(regular, "create:andesite_alloy", 8, 2);
+                material(regular, "teyvatshop:shop_lock_card", 1, 10, 1);
             }
             return shop;
         }
@@ -56,7 +71,11 @@ public final class ShopDefaults {
             offers.set(2, offer("cir_certus_or_reinforced", "{}", 16, 10, 2));
         }
         JsonObject third = offers.get(2).getAsJsonObject();
-        if (!third.has("id") || !"cir_certus_or_reinforced".equals(third.get("id").getAsString())) return shop;
+        if (!third.has("id")) return shop;
+        String thirdId = third.get("id").getAsString();
+        if (!"cir_certus_or_reinforced".equals(thirdId) && !"cir_diamond_gear".equals(thirdId)) return shop;
+        insertRarityMaterials(offers);
+        if ("cir_diamond_gear".equals(thirdId)) return shop;
         if (present(CERTUS) && present(REINFORCED)) {
             // Rebuild the pool for both new shops and packs with the old two-item entry.
             JsonArray items = new JsonArray();
@@ -76,8 +95,32 @@ public final class ShopDefaults {
         return shop;
     }
 
+    private static void insertRarityMaterials(JsonArray offers) {
+        for (var element : offers) {
+            var existing = element.getAsJsonObject();
+            if (existing.has("id") && RARITY_OFFER.equals(existing.get("id").getAsString())) return;
+        }
+        // Native weighted candidates are drawn once per player and saved with the purchase count.
+        JsonArray candidates = new JsonArray();
+        for (var tier : RARITY_MATERIALS) {
+            JsonArray pair = new JsonArray();
+            pair.add(tier.item());
+            pair.add(tier.weight());
+            candidates.add(pair);
+        }
+        var base = RARITY_MATERIALS.getFirst();
+        var row = offer(RARITY_OFFER, "{}", base.primogems(), base.mora(), 2);
+        row.getAsJsonObject("source").add("include", candidates);
+        row.addProperty("count", RARITY_BATCH);
+        offers.asList().add(3, row);
+    }
+
     // Only add registered items. Keep a pack's existing offer (including a disabled one) intact.
     private static void material(JsonArray offers, String item, int count, int mora) {
+        material(offers, item, count, mora, 10);
+    }
+
+    private static void material(JsonArray offers, String item, int count, int mora, int limit) {
         if (!present(item)) return;
         for (var element : offers) {
             var entry = element.getAsJsonObject();
@@ -100,7 +143,7 @@ public final class ShopDefaults {
         JsonArray price = new JsonArray();
         price.add(cost("teyvatdelight:mora", mora));
         offer.add("cost", price);
-        offer.addProperty("dailyLimit", 10);
+        offer.addProperty("dailyLimit", limit);
         offers.add(offer);
     }
 

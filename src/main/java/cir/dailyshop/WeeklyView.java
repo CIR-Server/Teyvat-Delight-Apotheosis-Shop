@@ -3,6 +3,7 @@ package cir.dailyshop;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import java.util.Set;
 
 /** A player-specific extension of the existing Katheryne commission snapshot. */
 public record WeeklyView(long week, int bonusClaims, int pots, boolean materialPaid, boolean specialtyPaid,
@@ -10,7 +11,7 @@ public record WeeklyView(long week, int bonusClaims, int pots, boolean materialP
                          boolean claimed, int hoursLeft, String prize, Integer earnedMask, long cycleWeek) {
     public static final String TAB = "cir_daily_shop:weekly";
     public static final int ACTION = 214;
-    public static final int MATERIAL = 2, SPECIALTY = 3, INVADERS = 4, TWO_HOURS = 5, SIX_HOURS = 6;
+    public static final int BONUS = 0, MATERIAL = 2, SPECIALTY = 3, INVADERS = 4, TWO_HOURS = 5, SIX_HOURS = 6;
     public static final int ROWS = 7, CLAIM = 7, REQUIRED = 10;
     public static final int FIRST_ROW_CLAIM = CLAIM + 1;
     public static final int GEMS_PER_POINT = 10;
@@ -25,7 +26,7 @@ public record WeeklyView(long week, int bonusClaims, int pots, boolean materialP
 
     public int target(int row) {
         return switch (row) {
-            case 0, SPECIALTY, INVADERS -> 5;
+            case BONUS, SPECIALTY, INVADERS -> 5;
             case 1 -> 10;
             case MATERIAL -> 16;
             case TWO_HOURS -> 120;
@@ -36,7 +37,7 @@ public record WeeklyView(long week, int bonusClaims, int pots, boolean materialP
 
     public int progress(int row) {
         return switch (row) {
-            case 0 -> bonusClaims;
+            case BONUS -> bonusClaims;
             case 1 -> pots;
             case MATERIAL -> materialPaid ? target(row) : materialCount;
             case SPECIALTY -> specialtyPaid ? target(row) : specialtyCount;
@@ -48,11 +49,20 @@ public record WeeklyView(long week, int bonusClaims, int pots, boolean materialP
 
     public static int award(int row) {
         return switch (row) {
-            case 0, TWO_HOURS -> 3;
+            case BONUS, TWO_HOURS -> 3;
             case SIX_HOURS -> 5;
             case 1, MATERIAL -> 1;
             case SPECIALTY, INVADERS -> 2;
             default -> throw new IllegalArgumentException();
+        };
+    }
+
+    public static int shopRefreshCards(int row) {
+        return switch (row) {
+            case BONUS -> 5;
+            case TWO_HOURS -> 1;
+            case SIX_HOURS -> 4;
+            default -> 0;
         };
     }
 
@@ -84,11 +94,21 @@ public record WeeklyView(long week, int bonusClaims, int pots, boolean materialP
         return result;
     }
 
-    public record Envelope(WeeklyView cirWeekly, String cirWeeklyNotice) {}
+    public record Envelope(WeeklyView cirWeekly, String cirWeeklyNotice, DailyRefreshView cirDailyRefresh,
+                           Set<String> cirShopLocks, GuildView cirGuild) {}
 
-    public String attach(Gson gson, Object commissions, String notice) {
+    public String attach(Gson gson, Object commissions, String notice, DailyRefreshView refresh,
+                         Set<String> locks) {
+        return attach(gson, commissions, notice, refresh, locks, null);
+    }
+
+    public String attach(Gson gson, Object commissions, String notice, DailyRefreshView refresh,
+                         Set<String> locks, GuildView guild) {
         JsonObject root = gson.toJsonTree(commissions).getAsJsonObject();
+        if (guild != null) root.add("cirGuild", JSON.toJsonTree(guild));
         root.add("cirWeekly", JSON.toJsonTree(this));
+        root.add("cirShopLocks", JSON.toJsonTree(locks));
+        if (refresh != null) root.add("cirDailyRefresh", JSON.toJsonTree(refresh));
         if (!notice.isEmpty()) root.addProperty("cirWeeklyNotice", notice);
         return gson.toJson(root);
     }

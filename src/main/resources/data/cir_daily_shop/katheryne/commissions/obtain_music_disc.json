@@ -1,0 +1,23 @@
+{
+  "enabled": true,
+  "order": 212,
+  "title": "commission.cir_daily_shop.obtain_music_disc.title",
+  "description": "commission.cir_daily_shop.obtain_music_disc.description",
+  "icon": "minecraft:music_disc_cat",
+  "weight": 1,
+  "repeatable": true,
+  "important": false,
+  "urgent": false,
+  "conditions": [],
+  "completionAdvancements": [],
+  "reward": "",
+  "targets": [
+    {
+      "type": "event",
+      "source": "cir_daily_shop:obtain_music_disc",
+      "drawCount": 1,
+      "count": 1,
+      "repeat": false
+    }
+  ]
+}

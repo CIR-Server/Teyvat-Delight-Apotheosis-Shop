@@ -16,6 +16,8 @@ public final class DailyBoard {
     public interface Storage {
         List<Instance> cir$reserve();
         void cir$reserve(List<Instance> quests);
+        DailyRefresh.Usage cir$usage();
+        void cir$usage(DailyRefresh.Usage usage);
     }
 
     public static boolean enabled() {

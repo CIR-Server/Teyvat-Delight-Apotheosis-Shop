@@ -104,22 +104,25 @@ final class WeeklyClockTests {
         WeeklyTasks.act(player, WeeklyView.MATERIAL, week);
         WeeklyTasks.act(player, WeeklyView.SPECIALTY, week);
         var card = BlackGoldCard.CARD.get();
-        check(WeeklyTasks.view(player).points() == 17 && inv.countItem(gems) == 0 && inv.countItem(card) == 0,
+        var refresh = BlackGoldCard.SHOP_REFRESH.get();
+        check(WeeklyTasks.view(player).points() == 17 && inv.countItem(gems) == 0 && inv.countItem(card) == 0
+            && inv.countItem(refresh) == 0,
             "Automatic payout on completion");
         check("success".equals(WeeklyTasks.act(player, WeeklyView.CLAIM, week))
-            && inv.countItem(gems) == 160 && inv.countItem(card) == 1,
+            && inv.countItem(gems) == 160 && inv.countItem(card) == 1 && inv.countItem(refresh) == 0,
             "Weekly bundle should be available independently of row claims");
         for (int row = WeeklyView.ROWS - 1; row >= 0; row--) WeeklyRewardTests.claim(player, row);
         check(inv.countItem(gems) == 330 && inv.countItem(card) == 1
-            && inv.countItem(BlackGoldCard.RESET.get()) == 1, "Combined weekly payout");
-        System.out.println("[CIR test] All seven missions, 17 points, 170 + 160 Primogems passed");
+            && inv.countItem(BlackGoldCard.RESET.get()) == 1 && inv.countItem(refresh) == 10, "Combined weekly payout");
+        System.out.println("[CIR test] All seven missions, 17 points, 170 + 160 Primogems and 10 shop refresh cards passed");
     }
 
     private static void ingredients(ServerLevel level) throws Exception {
         var expected = java.util.Set.of("salt", "pepper", "cheese", "sausage", "jam");
         var seen = new java.util.HashSet<String>();
         for (int i = 0; i < 100 && seen.size() < expected.size(); i++) {
-            var id = UUID.nameUUIDFromBytes(("ingredient-" + i).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            // GameTest worlds retain weekly progress across runs. Use a fresh ledger entry.
+            var id = UUID.randomUUID();
             var player = new FakePlayer(level, new GameProfile(id, "weekly-" + i));
             var view = WeeklyTasks.view(player);
             String request = view.material();
@@ -130,11 +133,17 @@ final class WeeklyClockTests {
             var rightItem = BuiltInRegistries.ITEM.get(ResourceLocation.parse("teyvatdelight:" + request));
             String week = Long.toString(view.week());
             inv.setItem(3, new ItemStack(wrongItem, 16));
-            check("missing".equals(WeeklyTasks.act(player, WeeklyView.MATERIAL, week)), "Accepted wrong material");
+            String rejected = WeeklyTasks.act(player, WeeklyView.MATERIAL, week);
+            check("missing".equals(rejected) && inv.countItem(wrongItem) == 16 && WeeklyTasks.view(player).points() == 0,
+                "Expected missing for " + wrong + " instead of " + request + ", got " + rejected);
             inv.setItem(6, new ItemStack(rightItem, 16));
             check(WeeklyTasks.act(player, WeeklyView.MATERIAL, week).isEmpty()
                 && inv.countItem(rightItem) == 0 && inv.countItem(wrongItem) == 16
                 && WeeklyTasks.view(player).points() == 1, "Incorrect ingredient payment " + request);
+            inv.setItem(6, new ItemStack(rightItem, 16));
+            check("stale".equals(WeeklyTasks.act(player, WeeklyView.MATERIAL, week))
+                && inv.countItem(rightItem) == 16 && WeeklyTasks.view(player).points() == 1,
+                "Repeat payment accepted for " + request);
         }
         check(seen.equals(expected), "Not all ingredients reachable " + seen);
         System.out.println("[CIR test] Five weekly ingredients, exact IDs and counts passed");
@@ -219,6 +228,11 @@ final class WeeklyClockTests {
                 && !pending.rewardClaimed(WeeklyView.TWO_HOURS), "Pending rewards lost after reload");
             check("stale".equals(WeeklyTasks.act(player, WeeklyView.claimAction(1), week)), "Reload revived a paid reward");
             WeeklyRewardTests.claim(player, WeeklyView.TWO_HOURS);
+            var paid = ledger(level).save(new CompoundTag(), level.registryAccess());
+            storage.set("cir_daily_shop_weekly", factory.deserializer().apply(paid, level.registryAccess()));
+            check("stale".equals(WeeklyTasks.act(player, WeeklyView.claimAction(WeeklyView.TWO_HOURS), week))
+                    && player.getInventory().countItem(BlackGoldCard.SHOP_REFRESH.get()) == 1,
+                "Reload revived a paid shop refresh card");
 
             // Both the initial unversioned builds and the later format-1 betas start fresh.
             for (int oldFormat : new int[]{0, 1}) {

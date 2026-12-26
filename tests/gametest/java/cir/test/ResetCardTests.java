@@ -17,6 +17,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.trading.ItemCost;
+import net.minecraft.world.item.trading.MerchantOffer;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -29,14 +32,18 @@ public final class ResetCardTests {
         Buyer(ServerLevel level, GameProfile profile) { super(level, profile); }
         @Override public void displayClientMessage(net.minecraft.network.chat.Component line, boolean overlay) {
             if (line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
-                    && t.getKey().startsWith("item.teyvatshop.reset_card.")) {
+                    && (t.getKey().startsWith("item.teyvatshop.reset_card.")
+                        || t.getKey().startsWith("item.teyvatshop.shop_refresh_card."))) {
                 lastKey = t.getKey();
                 lastColor = line.getStyle().getColor().getValue();
                 actionBar = overlay;
             }
         }
         void expect(String outcome, int rgb) {
-            check(actionBar && ("item.teyvatshop.reset_card." + outcome).equals(lastKey) && lastColor == rgb,
+            expect("reset_card", outcome, rgb);
+        }
+        void expect(String card, String outcome, int rgb) {
+            check(actionBar && ("item.teyvatshop." + card + "." + outcome).equals(lastKey) && lastColor == rgb,
                 "Wrong reset notification " + lastKey + " / " + lastColor);
             lastKey = null;
         }
@@ -52,7 +59,7 @@ public final class ResetCardTests {
         var npc = (KatheryneEntity) BuiltInRegistries.ENTITY_TYPE
             .get(ResourceLocation.parse("teyvatdelight:katheryne")).create(level);
         var player = new Buyer(level, new GameProfile(UUID.randomUUID(), "reset-buyer"));
-        var other = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "reset-neighbor"));
+        var other = new Buyer(level, new GameProfile(UUID.randomUUID(), "reset-neighbor"));
         var ledger = KatheryneData.get(level.getServer());
         var stores = ledger.stores;
         var timer = (PerfectGemStock) (Object) stores;
@@ -131,5 +138,59 @@ public final class ResetCardTests {
         check(reborn.getMainHandItem().isEmpty() && ledger.commissionState(reborn).remainder == 0,
             "Did not restore the reset allowance in the next natural week");
         reborn.expect("success", 0xB5F454);
+
+        var card = BlackGoldCard.SHOP_REFRESH.get();
+        var beforeDaily = cir.dailyshop.DailyRefresh.view(other);
+        var beforeWeekly = WeeklyTasks.view(other);
+        var beforeIds = ledger.commissionState(other).quests.stream().map(q -> q.id).toList();
+        stores.record(reborn, regular, bundle);
+        other.setItemInHand(HAND, new ItemStack(card, 3));
+        check(other.interactOn(npc, HAND).consumesAction() && other.getMainHandItem().getCount() == 2,
+            "Shop refresh did not use one card");
+        other.expect("shop_refresh_card", "success", 0xB5F454);
+        check(stores.remaining(other, regular, bundle) == bundle.limit() && stores.remaining(other, daily, gem) > 0
+            && timer.cir$gemSeconds(other) != 600 && stores.tradeCount(other) == 1
+            && stores.remaining(reborn, regular, bundle) == bundle.limit() - 1, "Incorrect personal shop refresh");
+        check(beforeDaily != null && beforeDaily.equals(cir.dailyshop.DailyRefresh.view(other))
+            && beforeIds.equals(ledger.commissionState(other).quests.stream().map(q -> q.id).toList())
+            && ledger.commissionState(other).remainder == 3 && ledger.commissionState(other).pending.size() == 1
+            && ledger.commissionState(other).totalCompleted == 15 && beforeWeekly.equals(WeeklyTasks.view(other))
+            && !other.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).contains(WEEK),
+            "Shop refresh altered quests, weekly progress or the reset card allowance");
+        checkTrader(level, other, reborn);
+    }
+
+    private static void checkTrader(ServerLevel level, Buyer buyer, Buyer neighbor) {
+        var card = BlackGoldCard.SHOP_REFRESH.get();
+        var trader = EntityType.WANDERING_TRADER.create(level);
+        buyer.getCooldowns().removeCooldown(card);
+        var offers = trader.getOffers();
+        offers.clear();
+        var sold = new MerchantOffer(new ItemCost(Items.EMERALD, 3), new ItemStack(Items.CACTUS), 4, 0, 0.05F);
+        var partial = new MerchantOffer(new ItemCost(Items.EMERALD, 2), new ItemStack(Items.PACKED_ICE), 3, 0, 0F);
+        var gem = new MerchantOffer(new ItemCost(Items.EMERALD, 32),
+            new ItemStack(dev.shadowsoffire.apotheosis.Apoth.Items.GEM), 1, 0, 0F);
+        var mora = new MerchantOffer(new ItemCost(Items.EMERALD, 16),
+            new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("teyvatdelight:mora")), 2), 5, 0, 0F);
+        sold.setToOutOfStock();
+        partial.increaseUses();
+        gem.setToOutOfStock();
+        mora.setToOutOfStock();
+        offers.addAll(List.of(sold, partial, gem, mora));
+        trader.setTradingPlayer(neighbor);
+        buyer.interactOn(trader, HAND);
+        buyer.expect("shop_refresh_card", "busy", 0xFF5555);
+        check(sold.isOutOfStock() && buyer.getMainHandItem().getCount() == 2, "Restocked a busy trader");
+        trader.setTradingPlayer(null);
+        buyer.interactOn(trader, HAND);
+        buyer.expect("shop_refresh_card", "restocked", 0xB5F454);
+        check(buyer.getMainHandItem().getCount() == 1 && offers.equals(List.of(sold, partial, gem, mora))
+            && sold.getUses() == 0 && sold.getMaxUses() == 4 && sold.getCostA().getCount() == 3
+            && partial.getUses() == 1 && gem.isOutOfStock() && mora.getUses() == 0,
+            "Restock altered trade terms, an unsold offer or an Apotheosis gem");
+        buyer.getCooldowns().removeCooldown(card);
+        buyer.interactOn(trader, HAND);
+        buyer.expect("shop_refresh_card", "empty", 0xFF5555);
+        check(buyer.getMainHandItem().getCount() == 1 && gem.isOutOfStock(), "Used a card with only gems sold out");
     }
 }

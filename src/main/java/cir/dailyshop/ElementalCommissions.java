@@ -2,7 +2,9 @@ package cir.dailyshop;
 
 import com.guoche.teyvatdelight.api.KatheryneApi;
 import com.guoche.teyvatdelight.entity.katheryne.KatheryneData;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import java.util.function.BooleanSupplier;
@@ -19,9 +21,12 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.ThrownTrident;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
@@ -60,17 +65,41 @@ public final class ElementalCommissions {
 
     // Vanilla uses a shared, ownerless damage source even for Channeling. Limit the cause to
     // the exact hurt call, so a later natural bolt cannot inherit a player's previous hit.
-    private record Strike(Entity target, DamageSource source, ServerPlayer owner) {}
+    private record Strike(Entity target, DamageSource source, LightningBolt bolt) {}
     private static final ThreadLocal<Strike> STRIKE = new ThreadLocal<>();
+    private static final Map<LightningBolt, Set<UUID>> CREDITED = new WeakHashMap<>();
 
-    public static boolean withStrike(Entity target, DamageSource source, ServerPlayer owner, BooleanSupplier hurt) {
+    public static boolean withStrike(Entity target, DamageSource source, LightningBolt bolt, BooleanSupplier hurt) {
         Strike previous = STRIKE.get();
-        STRIKE.set(new Strike(target, source, owner));
+        STRIKE.set(new Strike(target, source, bolt));
         try {
             return hurt.getAsBoolean();
         } finally {
             if (previous == null) STRIKE.remove();
             else STRIKE.set(previous);
+        }
+    }
+
+    // The trident hits first (normally 8), so its own bolt (normally 5) often hits
+    // the damage cooldown and never produces a Post event. Only that precise rejection
+    // can earn the bolt's attempted damage. This does not change combat or invulnerability.
+    public static void strikeDamage(LivingEntity victim, DamageSource source, float amount, boolean cooldown) {
+        Strike strike = STRIKE.get();
+        if (strike == null || strike.target() != victim || strike.source() != source
+                || !(amount > 0) || !Float.isFinite(amount)) return;
+        ServerPlayer owner = strike.bolt().getCause();
+        if (owner == null || owner == victim || owner.isAlliedTo(victim)) return;
+        if (cooldown) {
+            DamageSource prior = victim.getLastDamageSource();
+            if (prior == null || prior.getEntity() != owner || !prior.is(DamageTypes.TRIDENT)
+                    || !(prior.getDirectEntity() instanceof ThrownTrident trident)
+                    || trident.getWeaponItem().getEnchantmentLevel(victim.registryAccess()
+                        .registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.CHANNELING)) <= 0) return;
+        }
+        if (!cooldown) CombatCommissions.hit(owner, victim, amount);
+        // All flashes share one bolt. Do not count a later real hit again after cooldown credit.
+        if (CREDITED.computeIfAbsent(strike.bolt(), ignored -> new HashSet<>()).add(victim.getUUID())) {
+            credit(owner, ELECTRO, amount);
         }
     }
 
@@ -184,11 +213,12 @@ public final class ElementalCommissions {
             // too. One branch and one Post event per hit, regardless of how many checks match.
             task = ELECTRO;
             if (source.getEntity() == null && source.is(DamageTypes.LIGHTNING_BOLT)) {
-                Strike strike = STRIKE.get();
-                if (strike != null && strike.target() == victim && strike.source() == source) owner = strike.owner();
+                strikeDamage(victim, source, amount, false);
+                return;
             }
-        } else return;
-        if (owner != null && owner != victim && !owner.isAlliedTo(victim)) credit(owner, task, amount);
+        } else task = null;
+        CombatCommissions.hit(owner, victim, amount);
+        if (task != null && owner != null && owner != victim && !owner.isAlliedTo(victim)) credit(owner, task, amount);
     }
 
     private static void credit(ServerPlayer player, String event, float damage) {
@@ -212,5 +242,6 @@ public final class ElementalCommissions {
         IGNITIONS.clear();
         FROST.clear();
         ABYSS.clear();
+        CREDITED.clear();
     }
 }

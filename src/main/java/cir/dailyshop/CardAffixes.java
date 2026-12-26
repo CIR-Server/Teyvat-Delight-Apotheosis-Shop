@@ -62,6 +62,16 @@ public final class CardAffixes {
                 // Apotheosis checks identity and both affixes' exclusive sets.
                 if (kept.isBound() && !to.get().isCompatibleWith(kept.get())) return false;
             }
+            // Existing rolls stay adjustable and removable even if no longer offered as replacements.
+            if (from.equals(to)) return true;
+            // Use the actual modifier, not an affix path or its translated name. Called for both
+            // server-generated previews and final edits, including after a datapack reload.
+            var modifiers = modifiers(instance(to, Affix.STANDARD_MAX_LEVEL));
+            if (modifiers.isEmpty()) return false;
+            String role = category.getKey().toString();
+            for (var modifier : modifiers) {
+                if (!CardStatPool.matches(role, modifier.attribute().getRegisteredName())) return false;
+            }
             return true;
         }
 
@@ -136,11 +146,16 @@ public final class CardAffixes {
         return result;
     }
 
-    // A 1% slider change can land on the same step. Evaluate this stat in isolation without posting an event.
-    private static List<Double> amounts(AffixInstance instance) {
+    // Evaluate a single affix without posting an event or including the rest of the item's modifiers.
+    private static List<StackAttributeModifiers.Entry> modifiers(AffixInstance instance) {
         var event = new StackAttributeModifiersEvent(instance.stack(), StackAttributeModifiers.EMPTY);
         instance.addModifiers(event);
-        return event.getModifiers().stream().map(entry -> entry.modifier().amount()).toList();
+        return event.getModifiers();
+    }
+
+    // A 1% slider change can land on the same step.
+    private static List<Double> amounts(AffixInstance instance) {
+        return modifiers(instance).stream().map(entry -> entry.modifier().amount()).toList();
     }
 
     private static void updateGeneratedName(ItemStack result, Affix from, Affix to) {

@@ -20,6 +20,7 @@ public final class BuriedCardLoot extends LootModifier {
     static void register(IEventBus bus) {
         var modifiers = DeferredRegister.create(NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS, "teyvatshop");
         modifiers.register("buried_card", () -> CODEC);
+        modifiers.register("village_lock_card", () -> VillageLockCardLoot.CODEC);
         modifiers.register(bus);
     }
 

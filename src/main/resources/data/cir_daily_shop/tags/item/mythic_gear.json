@@ -46,38 +46,6 @@
       "required": false
     },
     {
-      "id": "deeperdarker:resonarium_axe",
-      "required": false
-    },
-    {
-      "id": "deeperdarker:resonarium_boots",
-      "required": false
-    },
-    {
-      "id": "deeperdarker:resonarium_chestplate",
-      "required": false
-    },
-    {
-      "id": "deeperdarker:resonarium_helmet",
-      "required": false
-    },
-    {
-      "id": "deeperdarker:resonarium_leggings",
-      "required": false
-    },
-    {
-      "id": "deeperdarker:resonarium_pickaxe",
-      "required": false
-    },
-    {
-      "id": "deeperdarker:resonarium_shovel",
-      "required": false
-    },
-    {
-      "id": "deeperdarker:resonarium_sword",
-      "required": false
-    },
-    {
       "id": "farmersdelight:diamond_knife",
       "required": false
     },

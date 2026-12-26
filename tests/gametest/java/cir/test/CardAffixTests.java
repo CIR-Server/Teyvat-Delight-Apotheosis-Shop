@@ -16,6 +16,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -37,10 +38,14 @@ public final class CardAffixTests {
     }
 
     private static ItemStack sword(String rarity) {
-        var stack = new ItemStack(Items.DIAMOND_SWORD);
+        return gear(Items.DIAMOND_SWORD, rarity, CRIT);
+    }
+
+    private static ItemStack gear(Item item, String rarity, ResourceLocation original) {
+        var stack = new ItemStack(item);
         AffixHelper.setRarity(stack, RarityRegistry.INSTANCE.getValue(ResourceLocation.parse("apotheosis:" + rarity)));
         AffixHelper.setAffixes(stack, ItemAffixes.EMPTY.toBuilder()
-            .put(AffixRegistry.INSTANCE.holder(CRIT), ORIGINAL).build());
+            .put(AffixRegistry.INSTANCE.holder(original), ORIGINAL).build());
         return stack;
     }
 
@@ -77,7 +82,54 @@ public final class CardAffixTests {
         check(found[0], "Black gold card did not produce expected crit chance " + value);
     }
 
+    private static void checkEquipmentPools() {
+        var draw = ResourceLocation.parse("apotheosis:ranged/attribute/agile");
+        var arrow = ResourceLocation.parse("apotheosis:ranged/attribute/elven");
+        var velocity = ResourceLocation.parse("apotheosis:ranged/attribute/streamlined");
+        var luck = ResourceLocation.parse("apotheosis:generic/attribute/lucky");
+        var speed = ResourceLocation.parse("apotheosis:ranged/attribute/windswept");
+        var bootsSpeed = ResourceLocation.parse("apotheosis:armor/attribute/windswept");
+        var armor = ResourceLocation.parse("apotheosis:armor/attribute/ironforged");
+        var mining = ResourceLocation.parse("apotheosis:breaker/attribute/destructive");
+        var blockReach = ResourceLocation.parse("apotheosis:breaker/attribute/lengthy");
+
+        for (var weapon : new Item[] { Items.BOW, Items.CROSSBOW }) {
+            var bow = gear(weapon, "mythic", draw);
+            var candidates = CardAffixes.choices(bow, draw);
+            check(candidates.containsAll(Set.of(draw, arrow, velocity, CRIT, DAMAGE, stat("piercing"))),
+                "Missing ranged or shared combat stats " + candidates);
+            for (var unwanted : Set.of(luck, speed, bootsSpeed, armor, mining, stat("graceful"))) {
+                check(!candidates.contains(unwanted) && CardAffixes.apply(bow, draw, unwanted, 75).isEmpty(),
+                    "Invalid ranged replacement " + unwanted);
+            }
+            for (var old : Set.of(luck, speed)) {
+                var legacy = gear(weapon, "mythic", old);
+                check(CardAffixes.choices(legacy, old).getFirst().equals(old), "Lost original " + old);
+                check(!CardAffixes.apply(legacy, old, old, 100).isEmpty(), "Locked slider for " + old);
+                check(CardAffixes.percent(CardAffixes.apply(legacy, old, arrow, 75), arrow) == 75,
+                    "Unable to replace legacy " + old);
+            }
+        }
+
+        var trident = CardAffixes.choices(gear(Items.TRIDENT, "mythic", CRIT), CRIT);
+        check(trident.contains(arrow) && trident.contains(REACH) && !trident.contains(speed)
+            && !trident.contains(luck) && !trident.contains(draw), "Trident category or applicability lost");
+        var melee = CardAffixes.choices(sword("mythic"), CRIT);
+        check(melee.contains(stat("graceful")) && !melee.contains(luck) && !melee.contains(arrow), "Melee pool");
+        var pick = CardAffixes.choices(gear(Items.DIAMOND_PICKAXE, "mythic", mining), mining);
+        check(pick.contains(blockReach) && !pick.contains(luck) && !pick.contains(REACH), "Tool pool");
+        var shieldArmor = ResourceLocation.parse("apotheosis:shield/attribute/ironforged");
+        var shield = CardAffixes.choices(gear(Items.SHIELD, "mythic", shieldArmor), shieldArmor);
+        check(shield.contains(ResourceLocation.parse("apotheosis:shield/attribute/stalwart"))
+            && !shield.contains(luck) && !shield.contains(bootsSpeed), "Shield pool");
+        var boots = CardAffixes.choices(gear(Items.DIAMOND_BOOTS, "mythic", armor), armor);
+        var helmet = CardAffixes.choices(gear(Items.DIAMOND_HELMET, "mythic", armor), armor);
+        check(boots.contains(bootsSpeed) && !helmet.contains(bootsSpeed) && !boots.contains(speed),
+            "Armor must retain slot-specific modifiers");
+    }
+
     public static void run(ServerLevel level) {
+        checkEquipmentPools();
         var input = sample();
         var snapshot = input.copy();
         var roll = input.get(Apoth.Components.AFFIXES);

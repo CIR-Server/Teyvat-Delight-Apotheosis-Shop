@@ -1,0 +1,23 @@
+{
+  "enabled": true,
+  "order": 213,
+  "title": "commission.cir_daily_shop.plant_seeds.title",
+  "description": "commission.cir_daily_shop.plant_seeds.description",
+  "icon": "minecraft:wheat_seeds",
+  "weight": 1,
+  "repeatable": true,
+  "important": false,
+  "urgent": false,
+  "conditions": [],
+  "completionAdvancements": [],
+  "reward": "",
+  "targets": [
+    {
+      "type": "event",
+      "source": "cir_daily_shop:plant_seeds",
+      "drawCount": 1,
+      "count": 10,
+      "repeat": false
+    }
+  ]
+}

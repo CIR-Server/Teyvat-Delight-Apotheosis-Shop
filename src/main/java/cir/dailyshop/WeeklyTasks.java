@@ -274,7 +274,7 @@ public final class WeeklyTasks extends SavedData {
     }
 
     // Prepare all rewards on copies. Full inventory must never produce a partial payout.
-    private static boolean pack(List<ItemStack> slots, Item item, int count) {
+    static boolean pack(List<ItemStack> slots, Item item, int count) {
         if (item == Items.AIR) return false;
         ItemStack reward = new ItemStack(item);
         for (int pass = 0; pass < 2; pass++) {
@@ -324,6 +324,8 @@ public final class WeeklyTasks extends SavedData {
                 p.claimed = true;
             } else {
                 if (row == WeeklyView.INVADERS && !pack(copy, BlackGoldCard.RESET.get(), 1)) return "full";
+                int cards = WeeklyView.shopRefreshCards(row);
+                if (cards > 0 && !pack(copy, BlackGoldCard.SHOP_REFRESH.get(), cards)) return "full";
                 p.earnedMask |= 1 << row;
             }
             for (int i = 0; i < copy.size(); i++) {

@@ -105,25 +105,25 @@ final class WeeklyDailyTests {
             var product = BuiltInRegistries.ITEM.get(id);
             check(shop.offers().stream().filter(o -> o.id().equals(entry.getKey())).count() == 1, "Duplicate " + id);
             check(!stores.buy(buyer, shop, offer).isEmpty(), "Free purchase " + id);
-            int price = entry.getKey().startsWith("extendedae") ? 2 : 1;
-            if (price == 2) {
-                buyer.getInventory().add(new ItemStack(mora, 1));
-                check(!stores.buy(buyer, shop, offer).isEmpty() && buyer.getInventory().countItem(mora) == 1,
-                    "Accepted short payment " + id);
-                buyer.getInventory().clearContent();
-            }
-            buyer.getInventory().add(new ItemStack(mora, price * 10 + 1));
+            int price = entry.getKey().startsWith("extendedae") ? 4 : 2;
+            buyer.getInventory().add(new ItemStack(mora, price - 1));
+            check(!stores.buy(buyer, shop, offer).isEmpty() && buyer.getInventory().countItem(mora) == price - 1
+                && stores.remaining(buyer, shop, offer) == 10, "Accepted short payment " + id);
+            buyer.getInventory().clearContent();
+            // Leave enough Mora for an eleventh purchase so the limit itself must reject it.
+            buyer.getInventory().add(new ItemStack(mora, price * 11));
             for (int i = 0; i < 10; i++) check(stores.buy(buyer, shop, offer).isEmpty(), "Buy failed " + id);
-            check(!stores.buy(buyer, shop, offer).isEmpty() && buyer.getInventory().countItem(mora) == 1
+            check(!stores.buy(buyer, shop, offer).isEmpty() && buyer.getInventory().countItem(mora) == price
                 && buyer.getInventory().countItem(product) == entry.getValue() * 10
                 && stores.remaining(other, shop, offer) == 10, "Mora, quantity or quota " + id);
             buyer.getInventory().clearContent();
         }
-        System.out.println("[CIR test] Regular shop, 1/2 Mora batches, per-player limits, optional offers=" + found);
+        System.out.println("[CIR test] Regular shop, 2/4 Mora batches, per-player limits, optional offers=" + found);
     }
 
     static void run(ServerLevel level) throws Exception {
         regularShop(level);
+        RegionalShopTests.run(level);
         var first = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "weekly-first"));
         var second = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "weekly-second"));
         var field = PlayerList.class.getDeclaredField("playersByUUID");

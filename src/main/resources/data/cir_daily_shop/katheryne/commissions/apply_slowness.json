@@ -1,0 +1,23 @@
+{
+  "enabled": true,
+  "order": 209,
+  "title": "commission.cir_daily_shop.apply_slowness.title",
+  "description": "commission.cir_daily_shop.apply_slowness.description",
+  "icon": "minecraft:cobweb",
+  "weight": 1,
+  "repeatable": true,
+  "important": false,
+  "urgent": false,
+  "conditions": [],
+  "completionAdvancements": [],
+  "reward": "",
+  "targets": [
+    {
+      "type": "event",
+      "source": "cir_daily_shop:apply_slowness",
+      "drawCount": 1,
+      "count": 1,
+      "repeat": false
+    }
+  ]
+}

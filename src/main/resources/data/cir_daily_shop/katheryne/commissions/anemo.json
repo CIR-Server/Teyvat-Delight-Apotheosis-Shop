@@ -1,0 +1,23 @@
+{
+  "enabled": true,
+  "order": 230,
+  "title": "commission.cir_daily_shop.anemo.title",
+  "description": "commission.cir_daily_shop.anemo.description",
+  "icon": "minecraft:wind_charge",
+  "weight": 1,
+  "repeatable": true,
+  "important": false,
+  "urgent": false,
+  "conditions": [],
+  "completionAdvancements": [],
+  "reward": "",
+  "targets": [
+    {
+      "type": "event",
+      "source": "cir_daily_shop:anemo_knockback",
+      "drawCount": 1,
+      "count": 5,
+      "repeat": false
+    }
+  ]
+}

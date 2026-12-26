@@ -1,6 +1,7 @@
 package cir.test;
 
 import cir.dailyshop.DailyShop;
+import cir.dailyshop.ShopEnchanting;
 import com.guoche.teyvatdelight.entity.katheryne.KatheryneData;
 import com.guoche.teyvatdelight.entity.katheryne.ShopBook;
 import com.guoche.teyvatdelight.entity.katheryne.ShopDefinitions;
@@ -10,28 +11,36 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
 final class MythicPriceTests {
     static void run(ServerLevel level) {
+        RarityMaterialTests.run(level);
         verify(level, Items.DIAMOND_SWORD, 3, 16);
         verify(level, Items.DIAMOND_CHESTPLATE, 4, 24);
         verify(level, Items.NETHERITE_HELMET, 4, 48);
         verify(level, Items.MACE, 4, 64);
         var warden = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("deeperdarker:warden_chestplate"));
         warden.ifPresent(item -> verify(level, item, 4, 48));
-        verifyRestricted(level, Items.COMMAND_BLOCK);
+        verifyRestricted(level, new ItemStack(Items.COMMAND_BLOCK));
+        BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("deeperdarker:resonarium_chestplate"))
+            .ifPresent(item -> verifyRestricted(level, new ItemStack(item)));
+        var wrong = new ItemStack(Items.DIAMOND_CHESTPLATE);
+        wrong.enchant(level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.LOYALTY), 3);
+        verifyRestricted(level, wrong);
         BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("twilightforest:glass_sword"))
-            .ifPresent(item -> verifyRestricted(level, item));
+            .ifPresent(item -> verifyRestricted(level, new ItemStack(item)));
         System.out.println("[CIR test] Preview, reload, underpayment, exact deduction and sold-out 16/24/48/64+core, Warden=" + warden.isPresent());
     }
 
-    private static void verifyRestricted(ServerLevel level, Item forbidden) {
+    private static void verifyRestricted(ServerLevel level, ItemStack forbidden) {
         var shop = ShopDefinitions.get("daily_shop");
         var gear = shop.offer("cir_mythic_gear");
         var gem = shop.offer("cir_apotheosis_gem");
@@ -39,13 +48,13 @@ final class MythicPriceTests {
             var buyer = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "legacy-buyer"));
             var old = new ShopBook(() -> {});
             old.importDaily(buyer.getUUID(), ShopDefinitions.cycle(buyer.server, shop),
-                Map.of(gear.id(), new KatheryneData.DailyOffer(List.of(new ItemStack(forbidden)), bought)));
+                Map.of(gear.id(), new KatheryneData.DailyOffer(List.of(forbidden.copy()), bought)));
             var previousGem = old.products(buyer, shop, gem).getFirst().icon().copy();
             var loaded = new ShopBook(() -> {});
             loaded.load(old.save(level.registryAccess()), level.registryAccess());
             var row = loaded.row(buyer, shop, gear);
             var replacement = row.outputs().getFirst().icon();
-            if (replacement.isEmpty() || replacement.is(forbidden)
+            if (replacement.isEmpty() || ItemStack.matches(replacement, forbidden) || !ShopEnchanting.valid(replacement)
                     || DailyShop.restrictedGear(BuiltInRegistries.ITEM.getKey(replacement.getItem()))
                     || row.remaining() != (bought ? 0 : 1))
                 throw new AssertionError("Invalid replacement or lost purchase count for " + forbidden);
@@ -65,6 +74,7 @@ final class MythicPriceTests {
         var stock = new ShopBook(() -> {});
         boolean mace = item == Items.MACE;
         var stack = new ItemStack(item);
+        stack.enchant(level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.UNBREAKING), 2);
         SocketHelper.setSockets(stack, sockets);
         stock.importDaily(buyer.getUUID(), ShopDefinitions.cycle(buyer.server, shop),
             Map.of(offer.id(), new KatheryneData.DailyOffer(List.of(stack), false)));

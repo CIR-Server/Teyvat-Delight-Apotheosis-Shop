@@ -1,5 +1,6 @@
 package cir.dailyshop.mixin;
 
+import cir.dailyshop.ShopRefreshCard;
 import cir.dailyshop.TraderOffers;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -18,9 +19,14 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(WanderingTrader.class)
-public abstract class WanderingTraderMixin extends AbstractVillager {
+public abstract class WanderingTraderMixin extends AbstractVillager implements ShopRefreshCard.TraderStock {
     protected WanderingTraderMixin(EntityType<? extends AbstractVillager> type, Level level) {
         super(type, level);
+    }
+
+    @Override public int cir$restockSoldOut() {
+        // Never generate offers for a trader whose inventory has not been opened.
+        return offers == null ? 0 : ShopRefreshCard.restock(offers);
     }
 
     @Inject(method = "readAdditionalSaveData", at = @At("RETURN"))

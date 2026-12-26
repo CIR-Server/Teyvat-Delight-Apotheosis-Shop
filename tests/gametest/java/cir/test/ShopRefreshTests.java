@@ -9,10 +9,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
 final class ShopRefreshTests {
@@ -64,6 +66,7 @@ final class ShopRefreshTests {
             long first = ShopDefinitions.cycle(server, shop);
             // A known legacy product distinguishes an actual reroll from only clearing Bought.
             var old = new ItemStack(Items.DIAMOND_SWORD);
+            old.enchant(level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.UNBREAKING), 2);
             old.set(DataComponents.CUSTOM_NAME, Component.literal("Previous stock"));
             var imported = Map.of(offer.id(), new KatheryneData.DailyOffer(List.of(old), false));
             var book = new ShopBook(() -> {});

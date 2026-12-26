@@ -1,0 +1,25 @@
+{
+  "enabled": true,
+  "order": 226,
+  "title": "commission.cir_daily_shop.golden_sword.title",
+  "description": "commission.cir_daily_shop.golden_sword.description",
+  "icon": "minecraft:golden_sword",
+  "weight": 1,
+  "repeatable": true,
+  "important": false,
+  "urgent": false,
+  "conditions": [],
+  "completionAdvancements": [],
+  "reward": "",
+  "targets": [
+    {
+      "type": "item",
+      "source": "minecraft:golden_sword",
+      "drawCount": 1,
+      "count": 1,
+      "repeat": false,
+      "selection": "any",
+      "name": "commission.cir_daily_shop.gear.golden_sword"
+    }
+  ]
+}

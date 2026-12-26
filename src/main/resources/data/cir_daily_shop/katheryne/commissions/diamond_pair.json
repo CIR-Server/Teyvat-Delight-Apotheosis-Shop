@@ -1,0 +1,23 @@
+{
+  "enabled": true,
+  "order": 214,
+  "title": "commission.cir_daily_shop.diamond_pair.title",
+  "description": "commission.cir_daily_shop.diamond_pair.description",
+  "icon": "minecraft:diamond",
+  "weight": 1,
+  "repeatable": true,
+  "important": false,
+  "urgent": false,
+  "conditions": [],
+  "completionAdvancements": [],
+  "reward": "",
+  "targets": [
+    {
+      "type": "item",
+      "source": "minecraft:diamond",
+      "drawCount": 1,
+      "count": 2,
+      "repeat": false
+    }
+  ]
+}

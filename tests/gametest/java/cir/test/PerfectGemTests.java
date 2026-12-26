@@ -145,6 +145,29 @@ final class PerfectGemTests {
         checkSlot(book, 601);
         var ledger = book.save(world.registryAccess());
         check(stock(ledger).contains(UNTIL) && stock(ledger).getLong(UNTIL) == -1, "Unsaved Perfect lock");
+        var preserved = load(ledger);
+        check(clock(preserved).cir$refreshShops(buyer), "Shop Refresh Card failed on an unseen Perfect gem");
+        clock(preserved).cir$clearPurchases(buyer);
+        preserved.refresh(buyer);
+        check(clock(preserved).cir$gemSeconds(buyer) == 601 && ItemStack.matches(original,
+            preserved.row(buyer, shop, gem).outputs().getFirst().icon()), "An unseen gem was rerolled by a card");
+        clock(preserved).cir$unlockGem(buyer);
+        var lockCard = cir.dailyshop.BlackGoldCard.SHOP_LOCK.get();
+        buyer.getInventory().setItem(0, new ItemStack(lockCard));
+        Object preview = clock(preserved).cir$dailyEntries(buyer).get(gem.id());
+        int gemIndex = ShopDefinitions.visibleOffers(buyer, shop).indexOf(gem);
+        check(cir.dailyshop.ShopLockView.confirm(buyer, preserved, gemIndex, gem.id(), preview)
+            == cir.dailyshop.ShopLockView.Result.SUCCESS, "Failed to lock a timed Perfect gem");
+        preserved = nextDay(preserved);
+        check(clock(preserved).cir$refreshShops(buyer), "Manual refresh failed with a paid lock");
+        clock(preserved).cir$clearPurchases(buyer);
+        preserved.refresh(buyer);
+        check(clock(preserved).cir$gemSeconds(buyer) == 0 && preserved.remaining(buyer, shop, gem) == 1
+            && ItemStack.matches(original, preserved.row(buyer, shop, gem).outputs().getFirst().icon()),
+            "Manual lock lost its gem, timer override or single-purchase limit");
+        preserved.record(buyer, shop, gem);
+        check(preserved.remaining(buyer, shop, gem) == 0 && !cir.dailyshop.ShopLockView.held(
+            clock(preserved).cir$dailyEntries(buyer)).contains(gem.id()), "Perfect gem sold twice or stayed locked");
         // Give the other UUID the exact same initial stock. Only this buyer pays and unlocks.
         var other = new FakePlayer(world, new GameProfile(UUID.randomUUID(), "other-buyer"));
         ledger.put(other.getUUID().toString(), ledger.getCompound(buyer.getUUID().toString()).copy());

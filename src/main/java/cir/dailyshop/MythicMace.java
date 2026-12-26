@@ -46,7 +46,7 @@ public final class MythicMace {
             if (!result.is(Items.MACE) || !MYTHIC.equals(AffixHelper.getRarity(result).getId())) continue;
             if (!ensureStats(result, category, rarity, player.getRandom())) continue;
             SocketHelper.setSockets(result, 4);
-            if (ShopEnchanting.valid(result) && SocketHelper.getSockets(result) == 4) return result;
+            if (ShopEnchanting.finish(result) && SocketHelper.getSockets(result) == 4) return result;
         }
         return ItemStack.EMPTY;
     }

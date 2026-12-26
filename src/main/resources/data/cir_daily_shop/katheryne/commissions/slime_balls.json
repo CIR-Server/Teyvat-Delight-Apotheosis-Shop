@@ -1,0 +1,31 @@
+{
+  "enabled": true,
+  "order": 216,
+  "title": "commission.cir_daily_shop.slime_balls.title",
+  "description": "commission.cir_daily_shop.slime_balls.description",
+  "icon": "minecraft:slime_ball",
+  "weight": 1,
+  "repeatable": true,
+  "important": false,
+  "urgent": false,
+  "conditions": [],
+  "completionAdvancements": [],
+  "reward": {
+    "items": [
+      {
+        "item": "teyvatdelight:primogem",
+        "count": 5
+      }
+    ],
+    "random": []
+  },
+  "targets": [
+    {
+      "type": "item",
+      "source": "minecraft:slime_ball",
+      "drawCount": 1,
+      "count": 16,
+      "repeat": false
+    }
+  ]
+}

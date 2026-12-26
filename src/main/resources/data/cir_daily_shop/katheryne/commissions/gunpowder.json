@@ -1,0 +1,23 @@
+{
+  "enabled": true,
+  "order": 218,
+  "title": "commission.cir_daily_shop.gunpowder.title",
+  "description": "commission.cir_daily_shop.gunpowder.description",
+  "icon": "minecraft:gunpowder",
+  "weight": 1,
+  "repeatable": true,
+  "important": false,
+  "urgent": false,
+  "conditions": [],
+  "completionAdvancements": [],
+  "reward": "",
+  "targets": [
+    {
+      "type": "item",
+      "source": "minecraft:gunpowder",
+      "drawCount": 1,
+      "count": 8,
+      "repeat": false
+    }
+  ]
+}

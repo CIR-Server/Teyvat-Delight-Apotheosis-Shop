@@ -1,3 +1,37 @@
+# 1.3.0beta · Prerelease / 测试版
+
+## English
+
+- Fixed Channeling credit when a trident hit blocks its own lightning through damage cooldown. Each bolt counts once per target. Physical damage and natural lightning still give no credit.
+- Mythic shop gear now checks the enchantment’s supported items, active equipment slots and conflicts. Invalid saved offers are replaced without resetting purchase counts. Removed Resonarium equipment from the shop and invader pools. Warden gear remains available.
+- Black Gold Card replacements now match the equipment type. Bows no longer roll luck or movement speed.
+- Fixed both card refresh paths so locked daily offers keep their rolled items and remaining purchases. A Shop Lock Card reserves one offer until it sells out. Buy one per regular shop refresh for 10 Mora or find one in a village chest. Luck increases the chance only.
+- Scout bosses and Apotheosis invaders across all loaded areas of your dimension. A spinner shows scan progress. Reports include distance and coordinates, with a five-minute cooldown after each scan. Invader beams match their rarity and boss beams are red. Markers end on death, disappearance or after 6,000 game ticks. Confirm a payment of 5 Mora for a private tracking beam and updates every 100 ticks. Only a natural despawn refunds the fee. Tracking does not load chunks.
+- Separated Katheryne’s shops from daily and weekly missions. The question-mark speech bubble opens seven help topics, including guides to special harvests, planting and all four field recipes. Elemental help covers the new Anemo task to knock back five different enemies with Wind Burst or Wind Charges. Her dialogue includes a personal farewell and a choice of destinations. Added Minecraft-style panels, slots and controls throughout the guild.
+- Added two expedition teams per player. Three gathering routes and three local specialties rotate at 04:00 server time. Assignments continue offline and carry over until collected.
+- Added 24 repeatable daily commissions with original stories in English, Simplified Chinese and Traditional Chinese. The pool now has up to 31 add-on commissions. Linked deliveries appear only with their required mod. New equipment commissions leave worn armor and offhand items alone.
+- Added a scrolling Regional Exclusives section to the regular shop. Katheryne’s biome determines the three offers. Mountain and plateau shops sell 16 Emeralds for 2 Mora, a random Goat Horn for 5 and a Powder Snow Bucket for 2.
+- Added a fourth Daily Shop slot for 8 Luminous Crystal Shards (45%), Arcane Sands (35%) or Godforged Pearls (20%). Each player can buy two batches of the same material per refresh for 6/12/24 Primogems and 5/10/20 Mora per batch, respectively.
+- Doubled the Mora price of all six add-on materials in Katheryne’s regular shop. AE2 and Create batches now cost 2 Mora each. ExtendedAE and ExtendedAE Plus batches cost 4. Batch sizes and daily limits are unchanged.
+- Claim 1, 4 and 5 Shop Refresh Cards from the weekly 2-hour, 6-hour and five daily bonus objectives. Use one on Katheryne to reroll both shops without touching quests, or on a Wandering Trader to restock sold-out offers except Apotheosis gems. Successful refreshes show a localized action bar message.
+- Use the refresh icon next to Submit to replace one unfinished daily commission. Each player gets two rerolls per shop day, once per row. A reroll clears progress on that row only. Paid, completed, claimable, important and urgent commissions are protected. Empty pools cost no reroll.
+
+## 简体中文
+
+- 修复引雷三叉戟的物理命中触发受伤冷却，导致后续雷击漏计的问题。同一道闪电对每个目标最多计一次，物理伤害和自然雷击仍不计入。
+- 修复神话装备附魔与物品、穿戴部位不匹配的问题，排除冲突附魔。旧商店只重抽异常商品，保留限购记录。商店与入侵者装备池移除谐振系列，保留监守者系列。
+- 大伟黑金卡的候选属性按装备类型筛选，弓不再刷出幸运和移动速度。
+- 修正商店刷新卡与重置卡对锁定商品的处理，两种操作都保留锁定商品和剩余次数。新增锁定卡，点击每日商品旁的小锁并确认后可锁定至售罄。常规商店每轮限购 1 张，售价 10 摩拉。村庄宝箱小概率生成，幸运只提高概率。
+- 新增强敌侦查，覆盖当前维度已加载的全部区域。扫描时显示「追踪中」，完成后按距离分页并开始 5 分钟冷却。神化入侵者的追踪光束随品质变色，首领光束为红色。选中后标记坐标，目标死亡、消失或满 6000 游戏刻自动解除。确认支付 5 摩拉可开启私人追踪光束，每 100 游戏刻更新坐标。只在目标自然刷退时退款。
+- 凯瑟琳新增对话入口，点击像素问号气泡可查看七组问答，含特产采集、种植、四种专用田的合成方法和四种元素委托的独立说明，告别时会叫出玩家名字。委托和商店分为两个独立页面，对话及相关界面采用 Minecraft 风格的面板、槽位和按钮。
+- 新增探索派遣。每人两支队伍，按服务器当地时间每天 04:00 刷出 3 项采集与 3 项特产，离线计时，跨日保留至领取。
+- 新增 24 项每日委托，包含风元素击退、单次高伤、施加效果、神化入侵者、唱片、播种、材料和指定装备。附属委托总计最多 31 项，提供简中、繁中、英文故事。联动交付随模组启用，新装备委托不会扣除已穿戴的护甲与副手物品。
+- 常规商店底部新增随商品滚动的「地区限定」栏，按凯瑟琳所在群系展示三种商品。高原山地出售 16 个绿宝石（2 摩拉）、随机山羊角（5 摩拉）和细雪桶（2 摩拉）。
+- 每日商店第四栏每轮随机出售发光水晶碎片（45%）、玄奥沙（35%）或神铸珍珠（20%）。每份 8 个，每人限购 2 份。三档售价依次为 6 原石加 5 摩拉、12 原石加 10 摩拉、24 原石加 20 摩拉。
+- 凯瑟琳常规商店新增的六种材料售价翻倍。AE2 和机械动力材料每份 2 摩拉，ExtendedAE 和 ExtendedAE Plus 材料每份 4 摩拉。每份数量和每日限购不变。
+- 每周活跃 2 小时、6 小时和领取 5 次每日全清奖励，分别额外获得 1、4、5 张商店刷新卡。右键凯瑟琳可刷新两家商店并保留任务，右键流浪商人可补满已售罄的非神化宝石交易。刷新成功时，动作栏会用玩家的语言提示。
+- 每日委托的提交按钮左侧新增刷新图标。每名玩家每个商店游戏日可刷新两次，每条限一次。刷新只清空该条进度，无替代委托时不扣次数。已交付、已完成、待领奖、重要及紧急委托受保护。
+
 # 1.2.1 · Release / 正式版
 
 ### Bug fixes

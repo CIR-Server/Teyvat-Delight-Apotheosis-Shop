@@ -35,6 +35,7 @@ public final class ResetCard extends Item {
     @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable(KEY + "tip1").withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable(KEY + "tip2").withStyle(ChatFormatting.GOLD));
+        lines.add(Component.translatable("item.teyvatshop.shop_refresh_card.tip2").withStyle(ChatFormatting.LIGHT_PURPLE));
     }
 
     @SubscribeEvent

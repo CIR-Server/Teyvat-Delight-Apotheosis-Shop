@@ -1,0 +1,25 @@
+{
+  "enabled": true,
+  "order": 227,
+  "title": "commission.cir_daily_shop.golden_shovel.title",
+  "description": "commission.cir_daily_shop.golden_shovel.description",
+  "icon": "minecraft:golden_shovel",
+  "weight": 1,
+  "repeatable": true,
+  "important": false,
+  "urgent": false,
+  "conditions": [],
+  "completionAdvancements": [],
+  "reward": "",
+  "targets": [
+    {
+      "type": "item",
+      "source": "minecraft:golden_shovel",
+      "drawCount": 1,
+      "count": 1,
+      "repeat": false,
+      "selection": "any",
+      "name": "commission.cir_daily_shop.gear.golden_shovel"
+    }
+  ]
+}

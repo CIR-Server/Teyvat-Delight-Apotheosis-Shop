@@ -55,6 +55,7 @@ public final class WeeklyStats {
         if (victim instanceof Mob && !player.isSpectator()
                 && InvaderPredicate.INSTANCE.matches(victim, player.serverLevel(), player.position())) {
             WeeklyTasks.onInvader(player);
+            CombatCommissions.invader(player);
         }
     }
 }

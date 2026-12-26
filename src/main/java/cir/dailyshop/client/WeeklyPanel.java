@@ -17,8 +17,8 @@ import net.minecraft.world.item.ItemStack;
 public final class WeeklyPanel {
     private static final String ROOT = "gui.cir_daily_shop.weekly.";
     private static final ResourceLocation PORTRAIT = ResourceLocation.parse("teyvatdelight:textures/gui/katheryne_portrait.png");
-    static final int TEXT = 0xffe9e8e5, BORDER = 0xff779693, MUTED = 0xffafc8c6;
-    static final int GOLD = 0xffffd57d, GREEN = 0xff84e7af;
+    static final int TEXT = GuildSkin.TEXT, MUTED = GuildSkin.MUTED;
+    static final int GOLD = GuildSkin.GOLD, GREEN = GuildSkin.GREEN;
     private static final int[] COUNTS = {WeeklyView.WEEKLY_GEMS, WeeklyView.WEEKLY_MORA,
         WeeklyView.WEEKLY_SPECIALTIES, WeeklyView.WEEKLY_CARDS};
     private static final int PRIZE_X = 173, PRIZE_STEP = 38;
@@ -28,7 +28,7 @@ public final class WeeklyPanel {
     private final String notice;
     private final ItemStack[] icons;
     private final ItemStack[] rewards;
-    private final ItemStack resetCard = new ItemStack(BlackGoldCard.RESET.get());
+    private final ItemStack[] rowCards = new ItemStack[WeeklyView.ROWS];
     private final Component[] titles;
 
     public WeeklyPanel(WeeklyView.Envelope value) {
@@ -39,6 +39,11 @@ public final class WeeklyPanel {
             item("minecraft:clock"), item("minecraft:clock")};
         rewards = new ItemStack[]{item("teyvatdelight:primogem"), item("teyvatdelight:mora"), item(data.prize()),
             new ItemStack(BlackGoldCard.CARD.get())};
+        for (int row = 0; row < rowCards.length; row++) {
+            int count = WeeklyView.shopRefreshCards(row);
+            rowCards[row] = count > 0 ? new ItemStack(BlackGoldCard.SHOP_REFRESH.get(), count) : ItemStack.EMPTY;
+        }
+        rowCards[WeeklyView.INVADERS] = new ItemStack(BlackGoldCard.RESET.get());
         titles = new Component[]{text("bonus"), text("pots"), text("materials", text("item." + data.material())),
             text("specialty", text("item." + data.specialty())), text("invaders"),
             text("online", data.target(WeeklyView.TWO_HOURS) / 60), text("online", data.target(WeeklyView.SIX_HOURS) / 60)};
@@ -59,13 +64,11 @@ public final class WeeklyPanel {
     }
 
     public static void background(GuiGraphics g, int x, int y) {
-        g.fill(x, y, x + 320, y + 2, BORDER);
-        g.fill(x, y + 208, x + 320, y + 210, BORDER);
-        g.fill(x, y + 2, x + 2, y + 208, BORDER);
-        g.fill(x + 318, y + 2, x + 320, y + 208, BORDER);
-        g.fill(x + 2, y + 2, x + 318, y + 208, 0xe21c2b2d);
-        g.fill(x + 8, y + 47, x + 312, y + 48, BORDER);
-        for (int i = 1; i <= WeeklyView.ROWS; i++) g.fill(x + 10, y + y(i) - 1, x + 310, y + y(i), 0xff3a5252);
+        GuildSkin.panel(g, x, y, 320, 210);
+        GuildSkin.divider(g, x + 8, y + 47, 304);
+        for (int i = 1; i <= WeeklyView.ROWS; i++) {
+            g.fill(x + 10, y + y(i) - 1, x + 310, y + y(i), GuildSkin.LINE);
+        }
     }
 
     public void draw(GuiGraphics g, Font font, Component name, KatheryneItemHitMap hits, int left, int screenTop) {
@@ -75,9 +78,8 @@ public final class WeeklyPanel {
         Component label = text("rewards");
         int labelX = PRIZE_X - 3 - font.width(label);
         int barEnd = labelX - 5;
-        g.fill(82, 8, barEnd, 19, 0xff334d50);
-        g.fill(82, 8, 82 + (barEnd - 82) * Math.min(WeeklyView.REQUIRED, points) / WeeklyView.REQUIRED, 19,
-            points >= WeeklyView.REQUIRED ? 0xff338867 : 0xff30778a);
+        GuildSkin.progress(g, 82, barEnd - 82, (barEnd - 82) * Math.min(WeeklyView.REQUIRED, points)
+            / WeeklyView.REQUIRED, points >= WeeklyView.REQUIRED);
         g.drawCenteredString(font, points + "/" + WeeklyView.REQUIRED, (82 + barEnd) / 2, 9, TEXT);
         g.drawString(font, label, labelX, 9, TEXT, false);
         for (int i = 0; i < rewards.length; i++) {
@@ -90,16 +92,20 @@ public final class WeeklyPanel {
             int top = y(row);
             boolean done = data.done(row);
             boolean claimed = data.rewardClaimed(row);
+            GuildSkin.slot(g, 11, top + 1);
             g.renderItem(icons[row], 11, top + 1);
             hits.add(icons[row], left + 11, screenTop + top + 1);
-            var title = Component.literal(font.plainSubstrByWidth(titles[row].getString(), 121));
+            ItemStack card = rowCards[row];
+            var title = Component.literal(font.plainSubstrByWidth(titles[row].getString(), card.isEmpty() ? 121 : 102));
             if (claimed) title.withStyle(ChatFormatting.STRIKETHROUGH);
             g.drawString(font, title, 33, top + 5, claimed ? MUTED : row == WeeklyView.MATERIAL ? GOLD : TEXT, false);
             g.drawString(font, "+" + WeeklyView.award(row), 160, top + 5, GOLD, false);
-            if (row == WeeklyView.INVADERS) {
-                g.renderItem(resetCard, 181, top + 1);
-                hits.add(resetCard, left + 181, screenTop + top + 1);
-                g.drawString(font, "1", 198, top + 5, GOLD, false);
+            // Leave the full progress column available for "360/360 min".
+            if (!card.isEmpty()) {
+                GuildSkin.slot(g, 138, top + 1);
+                g.renderItem(card, 138, top + 1);
+                g.renderItemDecorations(font, card, 138, top + 1, Integer.toString(card.getCount()));
+                hits.add(card, left + 138, screenTop + top + 1);
             }
             String progress = data.progress(row) + "/" + data.target(row);
             if (row == WeeklyView.TWO_HOURS || row == WeeklyView.SIX_HOURS) progress += " min";
@@ -131,7 +137,7 @@ public final class WeeklyPanel {
             int row = (y - ROW_TOP) / ROW_HEIGHT;
             lines.add(titles[row].getVisualOrderText());
             Component detail = switch (row) {
-                case 0 -> text("bonus_tip");
+                case WeeklyView.BONUS -> text("bonus_tip");
                 case 1 -> text("pots_tip");
                 case WeeklyView.MATERIAL -> text("material_tip." + data.material(), data.target(row));
                 case WeeklyView.TWO_HOURS, WeeklyView.SIX_HOURS -> text("online_tip", data.target(row));
@@ -140,7 +146,8 @@ public final class WeeklyPanel {
             if (detail != null) lines.addAll(font.split(detail.copy().withStyle(ChatFormatting.GRAY), 190));
             var reward = text(data.rewardClaimed(row) ? "earned" : data.done(row) ? "ready" : "earn",
                 WeeklyView.award(row) * WeeklyView.GEMS_PER_POINT).copy().withStyle(ChatFormatting.GOLD);
-            if (row == WeeklyView.INVADERS) reward.append(" + ").append(resetCard.getHoverName()).append(" ×1");
+            ItemStack card = rowCards[row];
+            if (!card.isEmpty()) reward.append(" + ").append(card.getHoverName()).append(" ×" + card.getCount());
             lines.addAll(font.split(reward, 190));
         }
         if (!lines.isEmpty()) g.renderTooltip(font, lines, mouseX, mouseY);

@@ -1,0 +1,28 @@
+{
+  "enabled": true,
+  "order": 219,
+  "title": "commission.cir_daily_shop.silicon.title",
+  "description": "commission.cir_daily_shop.silicon.description",
+  "icon": "ae2:silicon",
+  "weight": 1,
+  "repeatable": true,
+  "important": false,
+  "urgent": false,
+  "conditions": [
+    {
+      "type": "mod_loaded",
+      "id": "ae2"
+    }
+  ],
+  "completionAdvancements": [],
+  "reward": "",
+  "targets": [
+    {
+      "type": "item",
+      "source": "ae2:silicon",
+      "drawCount": 1,
+      "count": 4,
+      "repeat": false
+    }
+  ]
+}

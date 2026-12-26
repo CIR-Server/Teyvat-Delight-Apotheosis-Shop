@@ -1,0 +1,25 @@
+{
+  "enabled": true,
+  "order": 223,
+  "title": "commission.cir_daily_shop.iron_axe.title",
+  "description": "commission.cir_daily_shop.iron_axe.description",
+  "icon": "minecraft:iron_axe",
+  "weight": 1,
+  "repeatable": true,
+  "important": false,
+  "urgent": false,
+  "conditions": [],
+  "completionAdvancements": [],
+  "reward": "",
+  "targets": [
+    {
+      "type": "item",
+      "source": "minecraft:iron_axe",
+      "drawCount": 1,
+      "count": 1,
+      "repeat": false,
+      "selection": "any",
+      "name": "commission.cir_daily_shop.gear.iron_axe"
+    }
+  ]
+}

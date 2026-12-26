@@ -25,6 +25,10 @@ public final class BlackGoldCard extends Item {
         BlackGoldCard::new, new Properties().rarity(Rarity.EPIC));
     public static final DeferredItem<ResetCard> RESET = ITEMS.registerItem("reset_card",
         ResetCard::new, new Properties().rarity(Rarity.RARE));
+    public static final DeferredItem<ShopRefreshCard> SHOP_REFRESH = ITEMS.registerItem("shop_refresh_card",
+        ShopRefreshCard::new, new Properties().rarity(Rarity.EPIC));
+    public static final DeferredItem<ShopLockCard> SHOP_LOCK = ITEMS.registerItem("shop_lock_card",
+        ShopLockCard::new, new Properties().rarity(Rarity.EPIC));
 
     static void register(IEventBus bus) {
         ITEMS.register(bus);
@@ -36,6 +40,8 @@ public final class BlackGoldCard extends Item {
                     || event.getTabKey().location().equals(ResourceLocation.withDefaultNamespace("ingredients"))) {
                 event.accept(CARD.get());
                 event.accept(RESET.get());
+                event.accept(SHOP_REFRESH.get());
+                event.accept(SHOP_LOCK.get());
             }
         });
     }

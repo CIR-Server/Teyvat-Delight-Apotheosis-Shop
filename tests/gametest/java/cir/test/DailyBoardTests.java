@@ -1,13 +1,21 @@
 package cir.test;
 
+import cir.dailyshop.DailyBoard;
+import cir.dailyshop.DailyRefresh;
+import cir.dailyshop.DailyRefreshView;
 import cir.dailyshop.WeeklyTasks;
+import cir.dailyshop.WeeklyView;
 import com.google.gson.Gson;
 import com.guoche.teyvatdelight.entity.katheryne.CommissionBook;
 import com.guoche.teyvatdelight.entity.katheryne.KatheryneData;
+import com.guoche.teyvatdelight.entity.katheryne.KatheryneEntity;
+import com.guoche.teyvatdelight.entity.katheryne.KatheryneMenu;
 import com.mojang.authlib.GameProfile;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.PlayerList;
@@ -51,6 +59,68 @@ final class DailyBoardTests {
         check(quest.ready() && book.claimCommission(player, state, quest.id).isEmpty(), "Daily settlement failed");
     }
 
+    private static Object field(KatheryneMenu menu, String name) throws Exception {
+        var field = KatheryneMenu.class.getDeclaredField(name);
+        field.setAccessible(true);
+        return field.get(menu);
+    }
+
+    private static DailyRefreshView snapshot(KatheryneMenu menu) throws Exception {
+        return WeeklyView.read((String) field(menu, "lastCommissions")).cirDailyRefresh();
+    }
+
+    private static void reroll(ServerLevel world, ServerPlayer player, KatheryneData data) throws Exception {
+        var other = new FakePlayer(world, new GameProfile(UUID.randomUUID(), "other-daily"));
+        var npc = (KatheryneEntity) BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse("teyvatdelight:katheryne")).create(world);
+        npc.setPos(player.position());
+        var menu = new KatheryneMenu(1, player.getInventory(), player, npc);
+        var previous = player.containerMenu;
+        player.containerMenu = menu;
+        try {
+            menu.sendSnapshot();
+            var state = board(data, player, 1);
+            var before = List.copyOf(state.quests);
+            var ready = before.stream().filter(q -> !q.done && !q.important && !q.urgent && !q.protectedProgress()).toList();
+            check(ready.size() == 3 && snapshot(menu).remaining() == 2, "Initial reroll quota");
+            var old = ready.get(1);
+            int index = before.indexOf(old);
+            long first = (long) field(menu, "frame");
+            menu.handleAction(other, DailyRefreshView.ACTION, 0, first, old.id);
+            menu.handleAction(player, DailyRefreshView.ACTION, 0, first - 1, old.id);
+            check(state.quests.equals(before) && snapshot(menu).remaining() == 2, "Wrong sender or stale click accepted");
+
+            long current = (long) field(menu, "frame");
+            menu.handleAction(player, DailyRefreshView.ACTION, 0, current, old.id);
+            var replacement = state.quests.get(index);
+            check(replacement != old && !old.template.equals(replacement.template)
+                    && snapshot(menu).remaining() == 1 && snapshot(menu).status(replacement.id).equals("used"), "First reroll");
+            for (int i = 0; i < before.size(); i++) if (i != index) {
+                check(before.get(i) == state.quests.get(i), "Rerolled a neighboring commission");
+            }
+            menu.handleAction(player, DailyRefreshView.ACTION, 0, current, ready.getFirst().id);
+            menu.handleAction(player, DailyRefreshView.ACTION, 0, (long) field(menu, "frame"), replacement.id);
+            check(snapshot(menu).remaining() == 1 && state.quests.get(index) == replacement, "Repeated reroll");
+
+            var loaded = new CommissionBook(() -> {});
+            loaded.load(data.commissions.save());
+            var saved = (DailyBoard.Storage) (Object) loaded.conditionState(player);
+            check(saved.cir$usage().swaps().size() == 1
+                    && saved.cir$usage().swaps().getFirst().replacementId().equals(replacement.id), "Lost reroll on reload");
+
+            menu.handleAction(player, DailyRefreshView.ACTION, 0, (long) field(menu, "frame"), ready.getFirst().id);
+            check(snapshot(menu).remaining() == 0 && snapshot(menu).status(ready.getLast().id).equals("limit")
+                    && !DailyBoard.contains(state, old.template), "Second reroll or discarded template");
+            menu.handleAction(player, DailyRefreshView.ACTION, 0, (long) field(menu, "frame"), ready.getLast().id);
+            check(state.quests.contains(ready.getLast()) && state.totalCompleted == 1 && state.remainder == 1
+                    && state.pending.isEmpty(), "Third reroll or changed milestones");
+            data.commissionState(other);
+            check(DailyRefresh.view(other).remaining() == 2, "Shared daily quota");
+            board(data, player, 1);
+        } finally {
+            player.containerMenu = previous;
+        }
+    }
+
     static void run(ServerLevel level) throws Exception {
         var world = level.getServer().overworld();
         long originalTime = world.getDayTime();
@@ -71,6 +141,7 @@ final class DailyBoardTests {
                 && book.claimCommission(player, state, welcome.id).isEmpty(), "Welcome commission not claimable");
             book.advance(player, "event", INTERACTION, 1);
             board(data, player, 1);
+            reroll(world, player, data);
             var second = state.quests.stream().filter(q -> !q.done).findFirst().orElseThrow();
             complete(book, player, state, second);
             board(data, player, 2);
@@ -127,6 +198,8 @@ final class DailyBoardTests {
             world.setDayTime(originalTime + 24000L);
             book.advance(player, "event", INTERACTION, 1);
             var tomorrow = board(data, player, 0);
+            check(DailyRefresh.view(player).remaining() == 2
+                && DailyRefresh.view(player).status(paid.id).equals("locked"), "New day quota or paid row protection");
             check(tomorrow.quests.stream().anyMatch(q -> q.id.equals(paid.id) && q.ready()), "Lost paid delivery");
             check(tomorrow.quests.stream().noneMatch(q -> ids.contains(q.id) || q.template.equals(welcome.template))
                 && tomorrow.remainder == 0 && tomorrow.pending.isEmpty() && WeeklyTasks.view(player).bonusClaims() == 1,

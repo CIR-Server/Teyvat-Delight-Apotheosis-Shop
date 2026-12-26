@@ -32,6 +32,23 @@ final class ShopNavigationTests {
         check("shop".equals(nav.select("shop", daily, 9)), "Rejection blocked future clicks");
         for (int i = 0; i < 40; i++) nav.tick();
         check(nav.select(daily, daily, 9) == null && !nav.weekly(), "Missing response locked tabs");
-        System.out.println("[CIR test] 100 weekly/daily round trips, inventory changes, stale replies, rapid clicks and timeout passed");
+        // While the dialogue is on top, an old shop reply must never change the visible destination.
+        for (int i = 0; i < 1000; i++) {
+            nav.reset();
+            check(daily.equals(nav.select(daily, "", 17)), "First shop request missing");
+            nav.leavePage();
+            check(nav.destination() == null && !nav.weekly(), "Departure left a pending view");
+            if ((i & 1) == 0) {
+                nav.openWeekly();
+                check(nav.receive(daily, 18, false) == null && nav.weekly(), "Late reply replaced weekly tasks");
+                nav.leavePage();
+                check(nav.select(daily, daily, 18) == null && !nav.weekly(), "Shop still blocked");
+            } else {
+                check(nav.select("", "", 17) == null && "".equals(nav.destination()), "Lost new destination");
+                check("".equals(nav.receive(daily, 18, false)), "Late shop reply superseded commissions");
+                check(nav.receive("", 19, false) == null && nav.destination() == null, "Commission switch stuck");
+            }
+        }
+        System.out.println("[CIR test] 100 tab changes and 1000 dialogue returns with delayed replies passed");
     }
 }

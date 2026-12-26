@@ -55,13 +55,17 @@ public final class DailyShop {
     public DailyShop(IEventBus bus) {
         WeeklyStats.register(bus);
         BlackGoldCard.register(bus);
+        bus.addListener(ScoutTracking::register);
+    }
+
+    public static boolean manages(String id) {
+        return id.equals("cir_apotheosis_gem") || id.equals("cir_mythic_gear")
+            || id.equals("cir_diamond_gear") || id.equals("cir_certus_or_reinforced")
+            || id.equals(ShopDefaults.RARITY_OFFER);
     }
 
     public static List<ItemStack> finish(List<ItemStack> rolled, ServerPlayer player, String id) {
-        if (!id.equals("cir_apotheosis_gem") && !id.equals("cir_mythic_gear")
-                && !id.equals("cir_diamond_gear") && !id.equals("cir_certus_or_reinforced")) {
-            return rolled;
-        }
+        if (!manages(id)) return rolled;
         try {
             if (rolled.size() != 1 || rolled.getFirst().isEmpty()) {
                 throw new IllegalStateException("Expected one daily product");
@@ -72,6 +76,11 @@ public final class DailyShop {
                 case "cir_mythic_gear" -> mythicGear(base, player, player.getRandom());
                 case "cir_diamond_gear" -> gear(player, base,
                     DIAMOND_RARITIES.get(player.getRandom().nextInt(DIAMOND_RARITIES.size())), DIAMONDS, false);
+                case ShopDefaults.RARITY_OFFER -> {
+                    if (ShopDefaults.rarityMaterial(BuiltInRegistries.ITEM.getKey(base.getItem()).toString()) == null)
+                        throw new IllegalStateException("Unexpected Apotheosis rarity material");
+                    yield base.copyWithCount(ShopDefaults.RARITY_BATCH);
+                }
                 default -> material(base);
             });
         } catch (RuntimeException problem) {
@@ -97,10 +106,14 @@ public final class DailyShop {
         return gem.toStack(purity);
     }
 
+    static boolean resonarium(ResourceLocation id) {
+        return "deeperdarker".equals(id.getNamespace()) && id.getPath().startsWith("resonarium_");
+    }
+
     // The gear tag also supplies invader weapons. Restrict shop rolls and saved offers only.
     public static boolean restrictedGear(ResourceLocation id) {
         String path = id.getPath();
-        return GLASS_SWORD.equals(id) || path.contains("creative") || path.contains("command");
+        return resonarium(id) || GLASS_SWORD.equals(id) || path.contains("creative") || path.contains("command");
     }
 
     private static boolean allowed(ItemStack base) {
@@ -173,7 +186,7 @@ public final class DailyShop {
         }
         ItemStack result = LootController.createLootItem(stack, rarity, GenContext.forPlayer(player));
         if (!AffixHelper.hasAffixes(result) || !tier.equals(AffixHelper.getRarity(result).getId())) return null;
-        return !enchant || ShopEnchanting.valid(result) ? result : null;
+        return !enchant || ShopEnchanting.finish(result) ? result : null;
     }
 
     public static int mythicPrice(ItemStack stack) {

@@ -16,8 +16,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 public final class CardScreen extends Screen {
     private static final int W = 300, H = 220;
-    private static final int GOLD = 0xffffda83, INK = 0xff15161b, LINE = 0xff856b3d;
-    private static final int WHITE = 0xfff3eddf, MUTED = 0xffc5bda9, DARK = 0xff29282b;
+    private static final int GOLD = GuildSkin.GOLD, WHITE = GuildSkin.TEXT, MUTED = GuildSkin.MUTED;
     private final CardSelection choice;
     private final int cardSlot;
     private final ItemStack gear, card;
@@ -133,20 +132,8 @@ public final class CardScreen extends Screen {
     }
 
     private Button button(int x, int y, int w, Component title, Runnable action) {
-        var builder = Button.builder(title, b -> action.run()).bounds(left + x, top + y, w, 20);
-        return addRenderableWidget(new Button(builder) {
-            @Override protected void renderWidget(GuiGraphics g, int mx, int my, float delta) {
-                boolean hover = active && isHoveredOrFocused();
-                boolean selected = !active && (this == adjust || this == replace);
-                boolean primary = selected || this == confirm && active;
-                int fill = primary ? hover ? 0xffffe6ac : GOLD : hover ? 0xff453824 : DARK;
-                int edge = selected ? GOLD : !active ? 0xff383839 : hover ? WHITE : primary ? GOLD : LINE;
-                int color = selected ? INK : !active ? 0xff97938b : primary ? INK : hover ? GOLD : WHITE;
-                g.fill(getX(), getY(), getRight(), getBottom(), fill);
-                g.renderOutline(getX(), getY(), getWidth(), getHeight(), edge);
-                centered(g, getMessage(), getX() + getWidth() / 2, getY() + 10, getWidth() - 6, color);
-            }
-        });
+        return addRenderableWidget(Button.builder(title, b -> action.run())
+            .bounds(left + x, top + y, w, 20).build());
     }
 
     private final class RollSlider extends AbstractSliderButton {
@@ -164,15 +151,6 @@ public final class CardScreen extends Screen {
         }
 
         @Override protected void applyValue() { setPercent(Mth.clamp((int)Math.round(value * 100), 0, 100)); }
-
-        @Override public void renderWidget(GuiGraphics g, int mx, int my, float delta) {
-            int x = getX() + 4, y = getY() + 10, end = getRight() - 4;
-            int handle = x + (int)Math.round(value * (end - x));
-            g.fill(x, y - 2, end, y + 2, 0xff4a4030);
-            g.fill(x, y - 2, handle, y + 2, GOLD);
-            g.fill(handle - 3, y - 7, handle + 3, y + 7, isHoveredOrFocused() ? WHITE : GOLD);
-            g.fill(handle - 1, y - 4, handle + 1, y + 4, LINE);
-        }
     }
 
     private void centered(GuiGraphics g, Component line, int x, int y, int max, int color) {
@@ -181,7 +159,7 @@ public final class CardScreen extends Screen {
         g.pose().pushPose();
         g.pose().translate(x, y, 0);
         g.pose().scale(scale, scale, 1);
-        g.drawString(font, line, -pixels / 2, -font.lineHeight / 2, color, false);
+        g.drawString(font, line, -pixels / 2, -font.lineHeight / 2, color, true);
         g.pose().popPose();
     }
 
@@ -193,15 +171,15 @@ public final class CardScreen extends Screen {
         g.fill(0, 0, width, height, 0xa0000000);
         g.pose().pushPose();
         g.pose().translate(left, top, 0);
-        g.fill(0, 0, W, H, INK);
-        g.renderOutline(0, 0, W, H, LINE);
-        g.fill(1, 1, W - 1, 29, 0xff342c20);
-        g.fill(1, 1, W - 1, 2, GOLD);
-        g.renderItem(card, 12, 7);
+        GuildSkin.panel(g, 0, 0, W, H);
+        GuildSkin.slot(g, 12, 9);
+        g.renderItem(card, 12, 9);
         int titleSpace = Math.min(166, font.width(title));
-        centered(g, title, 35 + titleSpace / 2, 15, 166, GOLD);
-        right(g, text("cost"), 11);
-        g.fill(12, 32, 288, 54, DARK);
+        centered(g, title, 35 + titleSpace / 2, 17, 166, GOLD);
+        right(g, text("cost"), 13);
+        GuildSkin.inset(g, 12, 32, 276, 22);
+        GuildSkin.slot(g, 15, 35);
+        GuildSkin.slot(g, 269, 35);
         g.renderItem(gear, 15, 35);
         centered(g, gear.getHoverName(), 145, 43, 211, WHITE);
         if (!preview.isEmpty()) {
@@ -210,9 +188,13 @@ public final class CardScreen extends Screen {
         }
         g.drawString(font, text("source", choice.sourceIndex() + 1, choice.sourceCount()), 12, 60, GOLD, false);
         right(g, text("roll", original + "%"), 60);
+        GuildSkin.inset(g, 36, 73, 228, 20);
         centered(g, before, 150, 83, 222, WHITE);
+        // Both modes use native buttons. The gold strip marks the selected (disabled) mode.
+        int selectedX = choice.replacing() ? 153 : 12;
+        g.fill(selectedX + 1, 97, selectedX + 134, 99, GOLD);
+        GuildSkin.inset(g, 12, 120, 276, 19);
         centered(g, after, 150, 129, 270, WHITE);
-        g.fill(12, 138, 288, 139, 0xff433a2c);
         if (choice.replacing()) {
             boolean originalStat = choice.option() == 0;
             Component label = originalStat ? text("original_stat") : text("target", choice.option(), choice.alternatives());
@@ -222,7 +204,7 @@ public final class CardScreen extends Screen {
             g.drawString(font, text("level"), 12, 145, WHITE, false);
             right(g, choice.percent() < 0 ? text("original") : Component.literal(choice.percent() + "%"), 145);
         }
-        g.fill(12, 182, 288, 183, 0xff433a2c);
+        GuildSkin.divider(g, 12, 182, 276);
         g.pose().popPose();
     }
 

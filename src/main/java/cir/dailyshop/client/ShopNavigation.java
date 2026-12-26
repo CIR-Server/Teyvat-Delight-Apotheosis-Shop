@@ -13,6 +13,17 @@ public final class ShopNavigation {
         return weekly;
     }
 
+    // Null also covers abandoned requests that are draining behind the dialogue or weekly tab.
+    public String destination() {
+        return desired;
+    }
+
+    // Escape cannot unsend an in-flight tab change. Match its reply before the next selection.
+    public void leavePage() {
+        weekly = false;
+        desired = null;
+    }
+
     public void openWeekly() {
         weekly = true;
         desired = null;
