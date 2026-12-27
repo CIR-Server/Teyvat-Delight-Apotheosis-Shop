@@ -6,13 +6,13 @@
 <h1 align="center">提瓦特乐事-神化商店 · Teyvat Shop</h1>
 
 <p align="center">
-  <strong>Minecraft Java 1.21.1 · NeoForge · 1.3.0beta</strong><br>
+  <strong>Minecraft Java 1.21.1 · NeoForge · 1.3.0</strong><br>
   <a href="#简体中文"><kbd>　简体中文　</kbd></a> &nbsp; <a href="#english"><kbd>　English　</kbd></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/releases/tag/v1.3.0beta"><strong>下载测试版 / Download beta</strong></a> ·
-  <a href="https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/releases/tag/v1.2.1">正式版 / Stable 1.2.1</a> ·
+  <a href="https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/releases/tag/v1.3.0"><strong>下载正式版 / Download 1.3.0</strong></a> ·
+  <a href="https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/releases">历史版本 / All releases</a> ·
   <a href="https://www.curseforge.com/minecraft/mc-mods/teyvat-delight-apotheosis-shop">CurseForge</a> ·
   <a href="CHANGELOG.md">更新日志 / Changelog</a> ·
   <a href="https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/issues">反馈 / Issues</a>
@@ -37,7 +37,7 @@
 <a name="install"></a>
 ### 安装与升级
 
-本页介绍 **1.3.0beta**。请在客户端和服务端安装同一构建，移除旧的 `cir_daily_shop`。强敌侦查的同步协议已更新，用过同名测试包的玩家和服主需要在两端覆盖 `teyvat_shop-1.3.0beta.jar` 并重启。
+本页介绍 **1.3.0 正式版**。请在客户端和服务端移除旧版商店（包括测试版和旧名 `cir_daily_shop`），安装同一份 `teyvat_shop-1.3.0.jar` 后重启。
 
 | 必需项 | 版本 |
 | --- | --- |
@@ -63,7 +63,7 @@
 
 - **每个游戏日**默认有 4 条委托。悬停在标题上读完整故事，移到右侧「未完成」上看目标、进度和奖励。欢迎任务和当天已结算的委托都占名额。完成并结算 4 条后，点击顶部奖励栏，额外领取 **10 原石**。领取只计入每周全清次数。
 - **想换一条委托**，点提交键左侧的循环箭头。每个每日商店周期免费换 **2 次**，同一条限 **1 次**，只清空被换掉那条的进度。重要、紧急、已提交、已完成或进度受保护的委托不能换。没有合适的新委托时不扣次数。
-- **[完整委托表](COMMISSIONS.zh-CN.md)** 收录了本附属新增的 31 条委托，涵盖交付、耕种、战斗和收集。机械动力与 AE2 相关委托随模组启用。提交装备时会从背包和快捷栏扣除匹配物品，保留身上穿戴的护甲和副手物品。贵重的同类装备请先存好。
+- **[完整委托表](COMMISSIONS.zh-CN.md)** 收录了本附属新增的 34 条委托，涵盖交付、耕种、战斗和收集。机械动力与 AE2 相关委托随模组启用。提交装备时会从背包和快捷栏扣除匹配物品，保留身上穿戴的护甲和副手物品。贵重的同类装备请先存好。
 - **冰、火、雷**各自要求累计造成 50 点对应元素伤害。引雷三叉戟召来的同一道闪电对每个目标只计一次，自然雷击和三叉戟直击不计。**风元素**要求用风爆附魔的气浪或自己投出的风弹击退 5 名不同敌人，重锤本身的击退不计。
 - **每周一凌晨 4 点**按服务端当地时间重置。达标即计分，需在每周任务页逐项领取，每分奖励 **10 原石**。累计 **10 分**可再领 **160 原石、100 摩拉、10 个同种随机特产和 1 张大伟黑金卡**。领取周奖后仍可继续做剩下的任务，全部完成共得 330 原石。[查看七项周任务](#weekly)
 
@@ -95,6 +95,8 @@
 
 <a name="weekly"></a>
 #### 每周任务
+
+**提交特产前可以换一次。** 点该行「提交」左侧的循环箭头，即可免费换成另一种野外特产。每名玩家每轮周任务有一次机会，独立于每日委托。原物品留在背包中，其他任务和周奖不变。没有其他可用特产时不会扣次数。
 
 | 目标 | 分数 | 原石 | 额外奖励 |
 | --- | ---: | ---: | --- |
@@ -271,7 +273,7 @@ python tests/check.py --mods /path/to/mods --jdk /path/to/jdk-21 --gson /path/to
 <a name="install-en"></a>
 ### Installation
 
-This guide covers **1.3.0beta**. Install the same build on the client and server. Remove any old `cir_daily_shop` JAR. If you tested an earlier build with the same filename, replace `teyvat_shop-1.3.0beta.jar` on both sides and restart. The scouting protocol changed.
+This guide covers **1.3.0**. Remove previous shop JARs, including beta builds and the old `cir_daily_shop` mod. Install `teyvat_shop-1.3.0.jar` on both the client and the server, then restart both.
 
 | Required | Version |
 | --- | --- |
@@ -297,7 +299,7 @@ The **?** speech bubble opens **Ask Katheryne**. Her guides explain how to cool 
 
 - **Each game day**, the default board has four commissions. Hover over a title for the story or the status button for the objective, progress and reward. The welcome quest and finished rows count toward the four slots. Settle all four and click the reward bar at the top for **10 extra Primogems**.
 - **Need a different task?** Click the circular arrows beside Submit. You get two free rerolls per Daily Shop cycle, once per eligible row. You lose progress on that row only. Important, urgent, submitted, completed and protected rows stay put. If there is no replacement, you keep the reroll.
-- **Up to 31 extra commissions** cover deliveries, farming, combat and exploration. Create and AE2 deliveries appear when their mods are present. Gear deliveries can take matching items from your hotbar and inventory. Stash valuables first. Worn armor and offhand items are safe. [Full commission list in Simplified Chinese](COMMISSIONS.zh-CN.md)
+- **Up to 34 extra commissions** cover deliveries, farming, combat and exploration. Create and AE2 deliveries appear when their mods are present. Gear deliveries can take matching items from your hotbar and inventory. Stash valuables first. Worn armor and offhand items are safe. [Full commission list in Simplified Chinese](COMMISSIONS.zh-CN.md)
 - **Elemental objectives** count 50 points of credited Cryo, Pyro or Electro damage. A Channeling bolt counts once per target. Natural lightning and the trident impact give no credit. For Anemo, knock back five different enemies with Wind Burst or your own Wind Charges. A normal mace hit does not count.
 - **Every Monday at 04:00** in the server’s time zone, weekly missions reset. Points count as soon as you finish a mission. Open the board to claim **10 Primogems per point**. At **10 points**, claim **160 Primogems, 100 Mora, 10 of one random local specialty and Dawei’s Black Gold Card**. You can still finish the other missions for a total of 330 weekly Primogems. [See all seven missions](#weekly-en).
 
@@ -329,6 +331,8 @@ In the editor, adjust the original value with the slider or cycle through up to 
 
 <a name="weekly-en"></a>
 #### Weekly missions
+
+**You can change the requested specialty once before delivery.** Click the arrows beside Submit for a different wild specialty. Each player gets one free reroll per weekly mission cycle, separate from daily rerolls. You keep your items, other missions and weekly prize. If no alternative exists, you keep the reroll.
 
 | Objective | Points | Primogems | Extra |
 | --- | ---: | ---: | --- |

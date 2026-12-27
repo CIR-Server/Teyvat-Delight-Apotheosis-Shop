@@ -210,7 +210,7 @@ public final class CommissionTests {
     }
 
     private static void checkDelivery(ServerPlayer player, CommissionBook book, CommissionBook.State state,
-            String mod, String name, String requested, String substitute, int count) throws Exception {
+            String mod, String name, String requested, String substitute, int count, int primogems) throws Exception {
         boolean installed = net.neoforged.fml.ModList.get().isLoaded(mod);
         var matches = CommissionConfig.settings().templates().stream()
             .filter(t -> t.id().equals(NS + name)).toList();
@@ -231,17 +231,18 @@ public final class CommissionTests {
         check(item != Items.AIR && wrong != Items.AIR && item != wrong, "missing test items for " + mod);
         var inventory = player.getInventory();
         inventory.clearContent();
-        inventory.setItem(0, new ItemStack(item, count - 1));
+        if (count > 1) inventory.setItem(0, new ItemStack(item, count - 1));
         inventory.setItem(1, new ItemStack(wrong));
         book.submit(player, state, quest.id);
         check(!quest.ready() && inventory.countItem(item) == count - 1 && inventory.countItem(wrong) == 1
             && inventory.countItem(reward) == 0, name + " accepted a substitute or took partial payment");
-        inventory.setItem(0, new ItemStack(item, count + 1));
+        inventory.setItem(0, new ItemStack(item, count));
+        inventory.setItem(2, new ItemStack(item));
         check(book.submit(player, state, quest.id).isEmpty(), name + " submission failed");
         if (!quest.done) check(book.claimCommission(player, state, quest.id).isEmpty(), name + " settlement failed");
         check(inventory.countItem(item) == 1 && inventory.countItem(wrong) == 1
-            && inventory.countItem(reward) == 10, name + " wrong cost or reward");
-        System.out.println("[CIR test] " + name + " took exactly " + count + " " + requested + " for 10 Primogems");
+            && inventory.countItem(reward) == primogems, name + " wrong cost or reward");
+        System.out.println("[CIR test] " + name + " took exactly " + count + " " + requested + " for " + primogems + " Primogems");
     }
 
     private static void checkBook(ServerPlayer p, CommissionBook book, CommissionBook.State state) throws Exception {
@@ -311,8 +312,8 @@ public final class CommissionTests {
                 expected.add(NS + id);
         }
         if (mods.isLoaded("create")) {
-            expected.add(NS + "clockwork");
-            expected.add(NS + "electron_tubes");
+            for (String id : List.of("clockwork", "electron_tubes", "blaze_cake", "sweet_roll", "builders_tea"))
+                expected.add(NS + id);
         }
         if (mods.isLoaded("farmersdelight")) expected.add(NS + "milk_bottles");
         var registered = new HashSet<String>();
@@ -507,9 +508,12 @@ public final class CommissionTests {
         check(value(next)==1,"new quest fraction lost");
         System.out.println("[CIR test] fresh quest fractions passed");
         checkBook(p, book, state);
-        checkDelivery(p, book, state, "ae2", "singularity", "singularity", "quantum_entangled_singularity", 10);
-        checkDelivery(p, book, state, "create", "clockwork", "precision_mechanism", "incomplete_precision_mechanism", 8);
-        checkDelivery(p, book, state, "create", "electron_tubes", "electron_tube", "precision_mechanism", 4);
+        checkDelivery(p, book, state, "ae2", "singularity", "singularity", "quantum_entangled_singularity", 10, 10);
+        checkDelivery(p, book, state, "create", "clockwork", "precision_mechanism", "incomplete_precision_mechanism", 8, 10);
+        checkDelivery(p, book, state, "create", "electron_tubes", "electron_tube", "precision_mechanism", 4, 10);
+        checkDelivery(p, book, state, "create", "blaze_cake", "blaze_cake", "blaze_cake_base", 1, 3);
+        checkDelivery(p, book, state, "create", "sweet_roll", "sweet_roll", "blaze_cake", 1, 3);
+        checkDelivery(p, book, state, "create", "builders_tea", "builders_tea", "sweet_roll", 1, 3);
         checkArmor(p, book, state, "iron_helmet", 39);
         checkArmor(p, book, state, "iron_chestplate", 38);
         checkArmor(p, book, state, "golden_helmet", 39);

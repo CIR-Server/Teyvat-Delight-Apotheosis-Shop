@@ -1,3 +1,39 @@
+# 1.3.0 · Release / 正式版
+
+## English
+
+### Fixes since 1.2.1
+
+- A Shop Lock Card confirmation now stays valid through inventory and commission updates. Replaced or sold-out offers reject stale clicks without taking a card. Daily restocks, Shop Refresh Cards and Reset Cards preserve locked items and their remaining stock until sold out.
+- Fixed missing Channeling lightning credit. A bolt counts once per target, and the trident's physical hit is excluded.
+- Corrected enchantment and equipment compatibility in the Daily Shop and Black Gold Card editor. Bows no longer roll movement speed or luck. Resonarium gear is excluded from shop and invader rolls.
+
+### Guild and shop
+
+- Change the weekly specialty request once per personal weekly mission cycle, before handing it in. The replacement is different, costs nothing and keeps your other missions and rewards intact.
+- The add-on now has up to 34 daily commissions. The three newest Create commissions each request one finished item, a Blaze Cake, a Sweet Roll or a bottle of Builder's Tea.
+- Katheryne's dialogue separates missions and shops. Subtopics link back to the question list, with new help on stock timers and cards. Send up to two expedition teams or scout bosses and Apotheosis invaders in loaded chunks.
+- Added regional stock, a rotating slot for Apotheosis rarity materials and cards for refreshing shops and locking offers.
+
+Install `teyvat_shop-1.3.0.jar` on both sides. Remove the older shop JAR first. Requires Minecraft 1.21.1, NeoForge 21.1.267 or later in the 21.1 series, Teyvat’s Delight 1.2.1 and Apotheosis 8.9.0 or later in the 8.x series, with their dependencies.
+
+## 简体中文
+
+### 自 1.2.1 以来的修复
+
+- 修复背包或委托同步导致锁定卡误报「页面已更新」的问题。换货或售罄后，旧确认不会扣卡。换日、商店刷新卡与重置卡均保留已锁定的商品和剩余购买次数，直至售罄。
+- 修复引雷三叉戟的闪电伤害漏计。每道闪电对同一目标只计一次，三叉戟的物理伤害不计入。
+- 修正每日商店的附魔适配和黑金卡的词缀候选。弓不再抽到移动速度或幸运值。商店与入侵者装备池移除谐振系列。
+
+### 委托与商店
+
+- 每轮个人周任务可在提交前免费更换一次指定特产，必定换成另一种。其他任务、奖励和背包物品保持不变。
+- 本附属共提供最多 34 条每日委托。最新三条机械动力委托分别提交一个烈焰蛋糕、一个甜甜卷或一瓶建筑工茶饮。
+- 凯瑟琳将任务与商店分开。子问答新增「还有其他的问题」入口，补充商店刷新和用卡说明。探索派遣最多可同时派出两队，强敌侦查可寻找已加载区块内的首领和神化入侵者。
+- 新增地区限定商品、神化珍宝材料栏位、商店刷新卡和锁定卡。
+
+请移除旧版商店，在客户端和服务端安装 `teyvat_shop-1.3.0.jar`。需要 Minecraft 1.21.1、NeoForge 21.1.267 或更高的 21.1 系列版本、提瓦特乐事 1.2.1、神化 8.9.0 或更高的 8.x 系列版本及相应前置模组。
+
 # 1.3.0beta · Prerelease / 测试版
 
 ## English

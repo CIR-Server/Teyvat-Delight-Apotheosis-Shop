@@ -104,6 +104,18 @@
   "gui.teyvatshop.faq.beginner.a": "任务无需任何原神知识即可完成。",
   "gui.teyvatshop.faq.refresh.q": "能换一条每日委托吗？",
   "gui.teyvatshop.faq.refresh.a": "点提交左侧的刷新按钮吧。每条限换一次，每日商店下次换日前共能换两次。刷新会清空这条委托的进度哦。",
+  "gui.teyvatshop.faq.shop_rules.q": "商店能保留或提前刷新吗？",
+  "gui.teyvatshop.faq.shop_rules.a": "当然可以。看中的商品可以用锁定卡留住，想提前换一批货就用商店刷新卡。你想先了解哪一种？",
+  "gui.teyvatshop.faq.restock.q": "商店什么时候刷新？",
+  "gui.teyvatshop.faq.restock.a": "默认每个游戏日凌晨4点，两家商店都会补货。随机商品会重新抽取，固定商品只恢复限购次数。具体时间请看店内倒计时。",
   "gui.teyvatshop.faq.lock.q": "想买的商品能留到明天吗？",
-  "gui.teyvatshop.faq.lock.a": "当然。花 10 摩拉在普通商店买张锁定卡，点每日商店商品旁的锁并确认。售罄前，刷新卡和重置卡都不会换掉它。"
+  "gui.teyvatshop.faq.lock.a": "可以。常规商店每轮限购1张锁定卡，售价10摩拉。把卡放在背包里，点每日商店商品旁的小锁并确认。消耗1张卡后，商品和剩余次数会保留到售罄，换日或用卡刷新都不受影响。",
+  "gui.teyvatshop.faq.perfect_gem.q": "完美宝石能留多久？",
+  "gui.teyvatshop.faq.perfect_gem.a": "没看过的完美宝石会为你保留。连续查看2秒后，游戏内倒计时开始，10分钟后只重抽第一格。想提前刷新商店，或需要更多时间，就先用锁定卡留住它吧。",
+  "gui.teyvatshop.faq.refresh_card.q": "商店刷新卡怎么用？",
+  "gui.teyvatshop.faq.refresh_card.a": "主手拿着商店刷新卡右键我，就能提前刷新你的两家商店，保留任务进度和已锁定的商品。右键流浪商人则能补满售罄的交易，神化宝石除外。",
+  "gui.teyvatshop.faq.earn_cards.q": "在哪里领取商店刷新卡？",
+  "gui.teyvatshop.faq.earn_cards.a": "在每周任务里，累计活跃2小时能领1张，6小时再领4张。领取5次每日委托全清奖励后，还能在每周任务里领5张。",
+  "gui.teyvatshop.faq.reset_card.q": "重置卡和刷新卡有什么区别？",
+  "gui.teyvatshop.faq.reset_card.a": "只想换货就用商店刷新卡。重置卡还会重抽每日委托、重开个人周任务，每周限用1次。已锁定的商品会保留，但未领取的奖励会清空，请先领奖。"
 }

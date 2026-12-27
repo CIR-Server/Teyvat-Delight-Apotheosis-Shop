@@ -104,6 +104,18 @@
   "gui.teyvatshop.faq.beginner.a": "You can complete every task without any knowledge of Genshin Impact.",
   "gui.teyvatshop.faq.refresh.q": "Can I swap a daily commission?",
   "gui.teyvatshop.faq.refresh.a": "Click the refresh icon beside Submit. Each commission can be swapped once, up to twice in total per Daily Shop cycle. Swapping clears its progress.",
-  "gui.teyvatshop.faq.lock.q": "Can you hold a Daily Shop item for me?",
-  "gui.teyvatshop.faq.lock.a": "Buy a Shop Lock Card for 10 Mora at the regular shop. Click the lock and confirm. Even refresh and reset cards leave the offer alone until it sells out."
+  "gui.teyvatshop.faq.shop_rules.q": "Can I hold items or refresh early?",
+  "gui.teyvatshop.faq.shop_rules.a": "Of course! Use a Shop Lock Card to save an offer or a Shop Refresh Card to see new stock. What would you like to know?",
+  "gui.teyvatshop.faq.restock.q": "When do the shops restock?",
+  "gui.teyvatshop.faq.restock.a": "By default, both shops restock at 4 AM each in-game day. Random offers roll again and fixed offers regain their purchase limits. Check the shop timer for the next refresh.",
+  "gui.teyvatshop.faq.lock.q": "Can you hold an item for me?",
+  "gui.teyvatshop.faq.lock.a": "The regular shop sells one Shop Lock Card per cycle for 10 Mora. Keep it in your inventory, click the lock beside a Daily Shop offer and confirm. One card saves the offer and its remaining stock through any refresh until it sells out.",
+  "gui.teyvatshop.faq.perfect_gem.q": "How long can I keep a Perfect gem?",
+  "gui.teyvatshop.faq.perfect_gem.a": "I hold it until you see it for 2 seconds. That starts a 10-minute in-game timer. Only the first slot rolls again when it expires. Use a Shop Lock Card if you need more time or plan to refresh early.",
+  "gui.teyvatshop.faq.refresh_card.q": "How do I use a Shop Refresh Card?",
+  "gui.teyvatshop.faq.refresh_card.a": "Hold it in your main hand and right-click me to refresh both shops. You keep your quest progress and locked offers. Right-click a Wandering Trader to restock sold-out trades except Apotheosis gems.",
+  "gui.teyvatshop.faq.earn_cards.q": "How do I get Shop Refresh Cards?",
+  "gui.teyvatshop.faq.earn_cards.a": "Claim them in Weekly Tasks. Stay active for 2 hours to earn 1 card and 6 hours for another 4. Claim the Daily Commission completion bonus 5 times to earn 5 more cards.",
+  "gui.teyvatshop.faq.reset_card.q": "What does a Reset Card do?",
+  "gui.teyvatshop.faq.reset_card.a": "A Shop Refresh Card only restocks the shops. A Reset Card also replaces your daily commissions and restarts your weekly tasks once a week. Locked offers stay, but unclaimed rewards are lost. Claim them first!"
 }

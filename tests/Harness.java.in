@@ -121,7 +121,8 @@ class WanderingTrader extends ServerPlayer {
  MerchantOffers getOffers(){return offers;}
 }
 
-interface IEventBus {}
+interface IEventBus {<T> void addListener(Consumer<T> listener);}
+class ScoutTracking {static void register(Object event){}}
 class BlackGoldCard {static void register(IEventBus bus){}}
 class WeeklyStats {static void register(IEventBus bus){}}
 class MythicMace {

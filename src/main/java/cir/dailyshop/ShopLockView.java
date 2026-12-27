@@ -1,5 +1,6 @@
 package cir.dailyshop;
 
+import com.guoche.teyvatdelight.entity.katheryne.KatheryneSnapshot;
 import com.guoche.teyvatdelight.entity.katheryne.ShopBook;
 import com.guoche.teyvatdelight.entity.katheryne.ShopDefinitions;
 import java.util.LinkedHashSet;
@@ -28,6 +29,15 @@ public final class ShopLockView {
             if (((Entry) entry).cir$isHeld()) result.add(id);
         });
         return result;
+    }
+
+    // StoreView.merge keeps unchanged row instances across inventory and quest patches.
+    // A new roll can reuse the offer ID, so only accept the exact row the player saw.
+    public static long previewRevision(KatheryneSnapshot current, int menuId, int index, KatheryneSnapshot.StoreRow row) {
+        var store = current.stores();
+        if (current.menuId() != menuId || !DAILY.equals(store.active()) || index < 0
+                || index >= store.rows().size() || store.rows().get(index) != row) return -1;
+        return current.revision();
     }
 
     public enum Result { SUCCESS, MISSING, STALE }

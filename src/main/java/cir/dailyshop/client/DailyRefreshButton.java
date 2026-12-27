@@ -1,6 +1,7 @@
 package cir.dailyshop.client;
 
 import cir.dailyshop.DailyRefreshView;
+import cir.dailyshop.WeeklyView;
 import com.guoche.teyvatdelight.entity.katheryne.CommissionBook.View;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
@@ -9,10 +10,11 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 
-/** Splits the original 57 px action column, leaving the title, timer and claim marker in place. */
+/** Shared reroll arrows for daily commissions and the weekly specialty delivery. */
 public final class DailyRefreshButton extends Button {
     private static final String ROOT = "gui.cir_daily_shop.daily.refresh.";
     private static final int WIDTH = 17, GAP = 2, ICON = 11;
+    static final int SPACE = WIDTH + GAP;
     // Rectangles for the upper arrow. Rotate by 180 degrees for the lower one.
     private static final int[][] ARROW = {
         {3, 0, 8, 1}, {2, 1, 9, 2}, {1, 2, 3, 3}, {0, 3, 2, 5},
@@ -33,8 +35,8 @@ public final class DailyRefreshButton extends Button {
         // Katheryne restores the native position and width on every update, including store switches.
         setX(action.getX());
         setY(action.getY());
-        action.setX(getX() + WIDTH + GAP);
-        action.setWidth(action.getWidth() - WIDTH - GAP);
+        action.setX(getX() + SPACE);
+        action.setWidth(action.getWidth() - SPACE);
         if (!action.active) {
             action.setMessage(Component.translatable("gui.cir_daily_shop.daily." + (quest.done() ? "done" : "todo")));
         }
@@ -52,6 +54,27 @@ public final class DailyRefreshButton extends Button {
             .append("\n").append(Component.translatable(ROOT + "remaining", remaining, DailyRefreshView.LIMIT)
                 .withStyle(ChatFormatting.GRAY))
             .append("\n").append(Component.translatable(ROOT + "warning").withStyle(ChatFormatting.GOLD))));
+    }
+
+    static boolean showSpecialty(WeeklyView data) {
+        // A missing flag means the server predates weekly rerolls.
+        return data.specialtyRerolled() != null && data.needsSubmission(WeeklyView.SPECIALTY);
+    }
+
+    public void bindSpecialty(Button submit, WeeklyView data, boolean waiting) {
+        // The weekly submit button keeps its full width even when the player has no items.
+        setX(submit.getX() - SPACE);
+        setY(submit.getY());
+        visible = showSpecialty(data);
+        boolean ready = data.canRerollSpecialty();
+        active = visible && ready && !waiting;
+        String next = ready ? "reroll" : "reroll_unavailable";
+        if (next.equals(status)) return;
+        status = next;
+        setMessage(WeeklyPanel.text(status));
+        setTooltip(Tooltip.create(getMessage().copy()
+            .withStyle(ready ? ChatFormatting.GREEN : ChatFormatting.RED)
+            .append("\n").append(WeeklyPanel.text("reroll_tip").copy().withStyle(ChatFormatting.GRAY))));
     }
 
     public boolean canRefresh(View quest) {

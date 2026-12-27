@@ -1,0 +1,28 @@
+{
+  "enabled": true,
+  "order": 233,
+  "title": "commission.cir_daily_shop.builders_tea.title",
+  "description": "commission.cir_daily_shop.builders_tea.description",
+  "icon": "create:builders_tea",
+  "weight": 1,
+  "repeatable": true,
+  "important": false,
+  "urgent": false,
+  "conditions": [
+    {
+      "type": "mod_loaded",
+      "id": "create"
+    }
+  ],
+  "completionAdvancements": [],
+  "reward": "",
+  "targets": [
+    {
+      "type": "item",
+      "source": "create:builders_tea",
+      "drawCount": 1,
+      "count": 1,
+      "repeat": false
+    }
+  ]
+}

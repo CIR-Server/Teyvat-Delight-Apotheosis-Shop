@@ -1,0 +1,28 @@
+{
+  "enabled": true,
+  "order": 231,
+  "title": "commission.cir_daily_shop.blaze_cake.title",
+  "description": "commission.cir_daily_shop.blaze_cake.description",
+  "icon": "create:blaze_cake",
+  "weight": 1,
+  "repeatable": true,
+  "important": false,
+  "urgent": false,
+  "conditions": [
+    {
+      "type": "mod_loaded",
+      "id": "create"
+    }
+  ],
+  "completionAdvancements": [],
+  "reward": "",
+  "targets": [
+    {
+      "type": "item",
+      "source": "create:blaze_cake",
+      "drawCount": 1,
+      "count": 1,
+      "repeat": false
+    }
+  ]
+}

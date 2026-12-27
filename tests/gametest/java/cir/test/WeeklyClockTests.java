@@ -5,6 +5,7 @@ import cir.dailyshop.WeeklyTasks;
 import cir.dailyshop.WeeklyView;
 import com.google.gson.Gson;
 import com.google.gson.JsonParser;
+import com.guoche.teyvatdelight.api.TeyvatTags;
 import com.guoche.teyvatdelight.entity.katheryne.CommissionBook;
 import com.guoche.teyvatdelight.entity.katheryne.KatheryneEntity;
 import com.guoche.teyvatdelight.entity.katheryne.KatheryneMenu;
@@ -184,9 +185,12 @@ final class WeeklyClockTests {
         // The previous server never included the mask and has already awarded this delivery.
         var oldSnapshot = JsonParser.parseString(readySnapshot).getAsJsonObject();
         oldSnapshot.getAsJsonObject("cirWeekly").remove("earnedMask");
+        oldSnapshot.getAsJsonObject("cirWeekly").remove("specialtyRerolled");
         var compat = WeeklyView.read(oldSnapshot.toString()).cirWeekly();
         check(compat.rewardClaimed(WeeklyView.MATERIAL) && !compat.rewardClaimed(WeeklyView.SPECIALTY),
             "Wrong claim state when connected to the previous build");
+        check(!compat.canRerollSpecialty() && compat.actionId().equals(ready.actionId()),
+            "A legacy server snapshot exposed an unsupported reroll action or changed the submission key");
         int reward = WeeklyView.claimAction(WeeklyView.MATERIAL);
         a.handleAction(second, WeeklyView.ACTION, reward, (long) field(a, "frame"), week);
         a.handleAction(first, WeeklyView.ACTION, reward, revision, week);
@@ -201,6 +205,90 @@ final class WeeklyClockTests {
         a.handleAction(first, WeeklyView.ACTION, reward, (long) field(a, "frame"), week);
         check(first.getInventory().countItem(gems) == 10 && !WeeklyTasks.view(second).rewardClaimed(WeeklyView.MATERIAL),
             "Repeated menu click issued a reward twice or leaked across UUIDs");
+        specialtyReroll(a, npc, first, second);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void specialtyReroll(KatheryneMenu menu, KatheryneEntity npc, ServerPlayer player,
+                                        ServerPlayer other) throws Exception {
+        int reroll = WeeklyView.REROLL_SPECIALTY;
+        int row = WeeklyView.SPECIALTY;
+        var neighbor = WeeklyTasks.view(other);
+        var inventory = player.getInventory();
+        var original = BuiltInRegistries.ITEM.get(ResourceLocation.parse("teyvatdelight:" + WeeklyTasks.view(player).specialty()));
+        inventory.setItem(1, new ItemStack(original, 5));
+        inventory.setItem(2, new ItemStack(BlackGoldCard.SHOP_REFRESH.get()));
+        inventory.setItem(3, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("teyvatdelight:mora")), 10));
+        var slots = inventory.items.stream().map(ItemStack::copy).toList();
+        menu.sendSnapshot();
+        var before = WeeklyView.read((String) field(menu, "lastCommissions")).cirWeekly();
+        check(before.canRerollSpecialty() && before.progress(row) == 5 && !before.done(row),
+            "An unsubmitted stack must not block the specialty reroll");
+        long revision = (long) field(menu, "frame");
+        menu.handleAction(other, WeeklyView.ACTION, reroll, revision, before.actionId());
+        menu.handleAction(player, WeeklyView.ACTION, reroll, revision - 1, before.actionId());
+        check(WeeklyTasks.view(player).equals(before), "Foreign or stale menu action rerolled the specialty");
+        menu.handleAction(player, WeeklyView.ACTION, reroll, (long) field(menu, "frame"), before.actionId());
+        var reply = WeeklyView.read((String) field(menu, "lastCommissions"));
+        var after = reply.cirWeekly();
+        var replacement = BuiltInRegistries.ITEM.get(ResourceLocation.parse("teyvatdelight:" + after.specialty()));
+        check("rerolled".equals(reply.cirWeeklyNotice()) && !after.canRerollSpecialty()
+                && Boolean.TRUE.equals(after.specialtyRerolled()) && after.actionId().equals(before.actionId() + "/r")
+                && replacement != original && replacement.getDefaultInstance().is(TeyvatTags.Items.TEYVAT_SPECIALTIES)
+                && after.progress(row) == 0 && !after.done(row), "Menu did not swap the weekly specialty exactly once");
+        check(after.material().equals(before.material()) && after.prize().equals(before.prize())
+                && after.rewardClaimed(WeeklyView.MATERIAL) && after.points() == before.points()
+                && WeeklyTasks.view(other).equals(neighbor), "Reroll changed other progress, prize or player");
+        for (int i = 0; i < slots.size(); i++) {
+            check(ItemStack.matches(slots.get(i), inventory.getItem(i)), "Free reroll changed slot " + i);
+        }
+
+        var storage = player.serverLevel().getServer().overworld().getDataStorage();
+        var live = ledger(player.serverLevel());
+        var factory = (SavedData.Factory<WeeklyTasks>) field(null, "FACTORY");
+        var saved = live.save(new CompoundTag(), player.registryAccess());
+        // An existing weekly save predating the flag still has a free attempt.
+        saved.getList("Players", Tag.TAG_COMPOUND).stream().map(CompoundTag.class::cast)
+            .filter(tag -> tag.getUUID("Player").equals(other.getUUID())).findFirst().orElseThrow()
+            .remove("SpecialtyRerolled");
+        try {
+            storage.set("cir_daily_shop_weekly", factory.deserializer().apply(saved, player.registryAccess()));
+            var reopened = new KatheryneMenu(3, inventory, player, npc);
+            player.containerMenu = reopened;
+            reopened.sendSnapshot();
+            check(WeeklyView.read((String) field(reopened, "lastCommissions")).cirWeekly().equals(after)
+                    && WeeklyTasks.view(other).canRerollSpecialty(), "Reload or menu reopen changed the reroll allowance");
+            // Both stacks are available. A queued click for the previous target must consume neither.
+            inventory.setItem(4, new ItemStack(replacement, 5));
+            check("stale".equals(WeeklyTasks.act(player, reroll, before.actionId()))
+                    && "stale".equals(WeeklyTasks.act(player, reroll, after.actionId()))
+                    && "stale".equals(WeeklyTasks.act(player, row, before.actionId()))
+                    && inventory.countItem(original) == 5 && inventory.countItem(replacement) == 5,
+                "Replay rerolled twice or submitted another item");
+            check(WeeklyTasks.act(player, row, after.actionId()).isEmpty()
+                    && inventory.countItem(original) == 5 && inventory.countItem(replacement) == 0,
+                "Updated specialty submission consumed the wrong stack");
+            WeeklyRewardTests.claim(player, row);
+
+            var requested = BuiltInRegistries.ITEM.get(ResourceLocation.parse("teyvatdelight:" + neighbor.specialty()));
+            other.getInventory().setItem(0, new ItemStack(requested, 5));
+            check(WeeklyTasks.act(other, row, neighbor.actionId()).isEmpty()
+                    && !WeeklyTasks.view(other).canRerollSpecialty()
+                    && "stale".equals(WeeklyTasks.act(other, reroll, neighbor.actionId())),
+                "Submitted specialty was replaceable before reward collection");
+            WeeklyRewardTests.claim(other, row);
+            check("stale".equals(WeeklyTasks.act(other, reroll, neighbor.actionId())), "Claimed specialty rerolled");
+
+            WeeklyTasks.resetWeek(player);
+            var fresh = WeeklyTasks.view(player);
+            check(fresh.canRerollSpecialty() && "stale".equals(WeeklyTasks.act(player, reroll, after.actionId()))
+                    && "rerolled".equals(WeeklyTasks.act(player, reroll, fresh.actionId()))
+                    && !WeeklyTasks.view(player).canRerollSpecialty() && WeeklyTasks.view(other).rewardClaimed(row),
+                "Personal reset failed to renew a single private specialty reroll");
+        } finally {
+            storage.set("cir_daily_shop_weekly", live);
+        }
+        System.out.println("[CIR test] Weekly specialty reroll, stale packets, UUID isolation, reload and reset passed");
     }
 
     @SuppressWarnings("unchecked")

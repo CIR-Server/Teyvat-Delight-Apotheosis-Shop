@@ -48,6 +48,7 @@ abstract class WeeklyMenuMixin implements GemTimerView, ScoutTracking.Menu {
     @Shadow private long lastRules;
     @Shadow private long lastShopCycle;
     @Unique private Map<String, Object> cir$previewEntries = Map.of();
+    @Unique private long cir$shopFrame;
     @Shadow private String feedback;
     @Unique private DailyRefreshView cir$refreshView;
     @Shadow private String activeStore;
@@ -172,7 +173,10 @@ abstract class WeeklyMenuMixin implements GemTimerView, ScoutTracking.Menu {
     // offer ID and change its contents, so comparing only the shop cycle is insufficient.
     @Inject(method = "storeView", at = @At("RETURN"))
     private void cir$rememberOffers(boolean replace, int index, CallbackInfoReturnable<KatheryneSnapshot.StoreView> ci) {
-        if (serverPlayer == null || !replace) return;
+        if (serverPlayer == null) return;
+        // Only store changes invalidate an in-flight lock. Other updates also advance frame.
+        if (replace || index >= 0) cir$shopFrame = frame;
+        if (!replace) return;
         cir$previewEntries = ShopLockView.DAILY.equals(activeStore)
             ? Map.copyOf(cir$book().cir$dailyEntries(serverPlayer)) : Map.of();
     }
@@ -204,7 +208,8 @@ abstract class WeeklyMenuMixin implements GemTimerView, ScoutTracking.Menu {
                 || player.isSpectator()) return;
         var result = ShopLockView.Result.STALE;
         var daily = ShopDefinitions.get(ShopLockView.DAILY);
-        if (revision == frame && lastRules == CommissionConfig.revision() && CommissionConfig.runtimeValid
+        if (cir$shopFrame > 0 && revision >= cir$shopFrame && revision <= frame
+                && lastRules == CommissionConfig.revision() && CommissionConfig.runtimeValid
                 && ShopLockView.DAILY.equals(activeStore) && key != null && daily != null
                 && lastShopCycle == ShopDefinitions.cycle(player.server, daily) && !cir$book().cir$expireGem(player)) {
             List<ItemStack> before = inventorySnapshot();

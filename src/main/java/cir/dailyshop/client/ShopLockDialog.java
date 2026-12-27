@@ -1,9 +1,10 @@
 package cir.dailyshop.client;
 
+import cir.dailyshop.ShopLockView;
 import com.guoche.teyvatdelight.entity.katheryne.KatheryneMenu;
-import com.guoche.teyvatdelight.entity.katheryne.KatheryneSnapshot;
 import com.guoche.teyvatdelight.entity.katheryne.KatheryneSnapshot.StoreRow;
 import java.util.List;
+import java.util.function.LongConsumer;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -15,20 +16,20 @@ import net.minecraft.util.FormattedCharSequence;
 public final class ShopLockDialog extends Screen {
     private static final Component COST = ShopLockButton.text("cost");
     private static final Component WARNING = ShopLockButton.text("warning");
-    private static final Component STALE = Component.translatable("gui.teyvatdelight.katheryne.stale");
+    private static final Component STALE = ShopLockButton.text("stale");
     private final KatheryneMenu menu;
-    private final KatheryneSnapshot shown;
+    private final int index;
     private final StoreRow row;
     private final Component offer;
-    private final Runnable confirm;
+    private final LongConsumer confirm;
     private Button accept;
     private List<FormattedCharSequence> name, cost, warning, stale;
     private int left, top, panelWidth, panelHeight;
 
-    public ShopLockDialog(KatheryneMenu menu, StoreRow row, Runnable confirm) {
+    public ShopLockDialog(KatheryneMenu menu, int index, StoreRow row, LongConsumer confirm) {
         super(ShopLockButton.text("title"));
         this.menu = menu;
-        this.shown = menu.snapshot();
+        this.index = index;
         this.row = row;
         this.confirm = confirm;
         offer = row.name().isEmpty() ? row.outputs().getFirst().icon().getHoverName() : Component.translatable(row.name());
@@ -49,16 +50,17 @@ public final class ShopLockDialog extends Screen {
         addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, b -> onClose())
             .bounds(left + 10, y, half, 19).build());
         accept = addRenderableWidget(Button.builder(ShopLockButton.text("confirm"), b -> {
-            if (current()) {
-                // Use the original index and revision even if another packet arrives while clicking.
-                confirm.run();
+            long revision = currentRevision();
+            if (revision >= 0) {
+                confirm.accept(revision);
                 onClose();
             }
         }).bounds(left + panelWidth - 10 - half, y, half, 19).build());
     }
 
-    private boolean current() {
-        return minecraft.player != null && minecraft.player.containerMenu == menu && menu.snapshot() == shown;
+    private long currentRevision() {
+        if (minecraft.player == null || minecraft.player.containerMenu != menu) return -1;
+        return ShopLockView.previewRevision(menu.snapshot(), menu.containerId, index, row);
     }
 
     @Override
@@ -87,7 +89,7 @@ public final class ShopLockDialog extends Screen {
         }
         int line = centered(g, name, top + 43, GuildSkin.GOLD);
         GuildSkin.divider(g, left + 10, line + 2, panelWidth - 20);
-        accept.active = current();
+        accept.active = currentRevision() >= 0;
         if (accept.active) {
             line = centered(g, cost, line + 8, 0xFFE6B5FF);
             centered(g, warning, line + 1, GuildSkin.TEXT);

@@ -1,5 +1,6 @@
 package cir.dailyshop.client;
 
+import cir.dailyshop.BlackGoldCard;
 import cir.dailyshop.GuildView;
 import cir.dailyshop.GuildView.Threat;
 import cir.dailyshop.GuildView.Trip;
@@ -33,7 +34,7 @@ import org.lwjgl.glfw.GLFW;
 
 /** A single dialogue layer over the live, server-owned Katheryne menu. */
 public final class GuildDialog extends Screen {
-    private enum Page { MAIN, ASK, HARVEST, PLANTING, FIELDS, ELEMENTS, TRIPS, CONFIRM, SCOUT, TRACK, FAREWELL }
+    private enum Page { MAIN, ASK, HARVEST, PLANTING, FIELDS, ELEMENTS, SHOP_RULES, TRIPS, CONFIRM, SCOUT, TRACK, FAREWELL }
 
     private record Question(String id, Item icon, Page followUp) {
         Question(String id, String item) { this(id, GuildView.item(item), null); }
@@ -53,7 +54,14 @@ public final class GuildDialog extends Screen {
                 new Question("elements", Items.TRIDENT, Page.ELEMENTS),
                 new Question("beginner", Items.KNOWLEDGE_BOOK),
                 new Question("refresh", Items.CLOCK),
-                new Question("lock", Items.TRIPWIRE_HOOK));
+                new Question("shop_rules", Items.EMERALD, Page.SHOP_RULES));
+            case SHOP_RULES -> List.of(
+                new Question("restock", Items.CLOCK),
+                new Question("lock", BlackGoldCard.SHOP_LOCK.get()),
+                new Question("perfect_gem", Items.AMETHYST_SHARD),
+                new Question("refresh_card", BlackGoldCard.SHOP_REFRESH.get()),
+                new Question("earn_cards", Items.WRITABLE_BOOK),
+                new Question("reset_card", BlackGoldCard.RESET.get()));
             case HARVEST -> List.of(
                 new Question("cooling", "jinxin_flower"),
                 new Question("fuel", "jinxin_flower_bud"),
@@ -255,7 +263,7 @@ public final class GuildDialog extends Screen {
                 page = Page.SCOUT;
                 dirty = true;
             }
-            case HARVEST, PLANTING, ELEMENTS -> change(Page.ASK, text("ask_info"));
+            case HARVEST, PLANTING, ELEMENTS, SHOP_RULES -> change(Page.ASK, text("ask_info"));
             case FIELDS -> change(Page.PLANTING, faq("planting", "a"));
             default -> change(Page.MAIN, text("more"));
         }
@@ -326,7 +334,8 @@ public final class GuildDialog extends Screen {
             (!topics.isEmpty() ? Mth.clamp(width / 2, 195, 232) : Mth.clamp(width / 3, 153, 202));
         choiceWidth = Math.min(width - 24, choiceWidth);
         rightX = width - choiceWidth - Mth.clamp(width / 28, 9, 32);
-        int rows = topics.isEmpty() ? 7 : topics.size() + 1; // Include the farewell.
+        boolean showOtherQuestions = !topics.isEmpty() && page != Page.ASK;
+        int rows = topics.isEmpty() ? 7 : topics.size() + (showOtherQuestions ? 2 : 1);
         rowStep = Math.min(24, (boxY - 6) / rows);
         y = Math.max(3, (boxY - rowStep * rows) / 2);
         if (page != Page.MAIN) {
@@ -345,10 +354,10 @@ public final class GuildDialog extends Screen {
                 scoutChoice = add(text("scout"), Items.SPYGLASS, this::openScout);
                 updateScoutClock();
                 add(text("shop"), Items.EMERALD, () -> enter("daily_shop"));
-                add(text("ask"), GuildSkin::questionBubble, () -> change(Page.ASK, text("ask_info")));
+                addQuestionMenu("ask");
                 farewell();
             }
-            case ASK, HARVEST, PLANTING, FIELDS, ELEMENTS -> {
+            case ASK, HARVEST, PLANTING, FIELDS, ELEMENTS, SHOP_RULES -> {
                 for (Question topic : topics) {
                     add(faq(topic.id(), "q"), topic.icon(), () -> {
                         Component answer = faq(topic.id(), "a");
@@ -356,6 +365,7 @@ public final class GuildDialog extends Screen {
                         else change(topic.followUp(), answer);
                     });
                 }
+                if (showOtherQuestions) addQuestionMenu("other_questions");
                 farewell();
             }
             case TRIPS -> trips();
@@ -370,6 +380,10 @@ public final class GuildDialog extends Screen {
             case SCOUT -> scouts();
             case TRACK, FAREWELL -> { }
         }
+    }
+
+    private void addQuestionMenu(String label) {
+        add(text(label), GuildSkin::questionBubble, () -> change(Page.ASK, text("ask_info")));
     }
 
     private void farewell() {

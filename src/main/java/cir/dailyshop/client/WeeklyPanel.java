@@ -109,15 +109,18 @@ public final class WeeklyPanel {
             }
             String progress = data.progress(row) + "/" + data.target(row);
             if (row == WeeklyView.TWO_HOURS || row == WeeklyView.SIX_HOURS) progress += " min";
-            g.drawString(font, progress, 239 - font.width(progress), top + 5, done ? GREEN : MUTED, false);
+            boolean hasReroll = row == WeeklyView.SPECIALTY && DailyRefreshButton.showSpecialty(data);
+            int end = hasReroll ? 239 - DailyRefreshButton.SPACE : 239;
+            g.drawString(font, progress, end - font.width(progress), top + 5, done ? GREEN : MUTED, false);
             if (claimed || !done && !data.needsSubmission(row)) {
                 g.drawCenteredString(font, text(claimed ? "claimed" : "in_progress"), 277, top + 5, done ? GREEN : MUTED);
             }
         }
         boolean message = notice != null && !notice.isEmpty();
         Component line = message ? text(notice) : text("reset", data.hoursLeft() / 24, data.hoursLeft() % 24);
+        boolean success = "success".equals(notice) || "rerolled".equals(notice);
         g.drawString(font, font.plainSubstrByWidth(line.getString(), 204), 12, 190,
-            message ? ("success".equals(notice) ? GREEN : 0xffff9485) : MUTED, false);
+            message ? (success ? GREEN : 0xffff9485) : MUTED, false);
     }
 
     public void tooltip(GuiGraphics g, Font font, int mouseX, int mouseY, int left, int top) {

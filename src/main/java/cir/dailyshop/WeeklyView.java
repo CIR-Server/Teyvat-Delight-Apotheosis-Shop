@@ -8,12 +8,14 @@ import java.util.Set;
 /** A player-specific extension of the existing Katheryne commission snapshot. */
 public record WeeklyView(long week, int bonusClaims, int pots, boolean materialPaid, boolean specialtyPaid,
                          int invaders, int minutes, String specialty, String material, int materialCount, int specialtyCount,
-                         boolean claimed, int hoursLeft, String prize, Integer earnedMask, long cycleWeek) {
+                         boolean claimed, int hoursLeft, String prize, Integer earnedMask, long cycleWeek,
+                         Boolean specialtyRerolled) {
     public static final String TAB = "cir_daily_shop:weekly";
     public static final int ACTION = 214;
     public static final int BONUS = 0, MATERIAL = 2, SPECIALTY = 3, INVADERS = 4, TWO_HOURS = 5, SIX_HOURS = 6;
     public static final int ROWS = 7, CLAIM = 7, REQUIRED = 10;
     public static final int FIRST_ROW_CLAIM = CLAIM + 1;
+    public static final int REROLL_SPECIALTY = FIRST_ROW_CLAIM + ROWS;
     public static final int GEMS_PER_POINT = 10;
     public static final int WEEKLY_GEMS = 160, WEEKLY_MORA = 100, WEEKLY_SPECIALTIES = 10, WEEKLY_CARDS = 1;
     private static final Gson JSON = new Gson();
@@ -21,7 +23,14 @@ public record WeeklyView(long week, int bonusClaims, int pots, boolean materialP
     // A reset previews next week's missions without changing the calendar deadline.
     // Neither a pre-reset click nor a click from the future calendar week may be reused.
     public String actionId() {
-        return cycleWeek > week ? week + "/" + cycleWeek : Long.toString(week);
+        String cycle = cycleWeek > week ? week + "/" + cycleWeek : Long.toString(week);
+        // Reject a queued submission for the previous item even if the player owns both.
+        return Boolean.TRUE.equals(specialtyRerolled) ? cycle + "/r" : cycle;
+    }
+
+    public boolean canRerollSpecialty() {
+        // Servers predating this action omit the flag from the weekly snapshot.
+        return !specialtyPaid && Boolean.FALSE.equals(specialtyRerolled);
     }
 
     public int target(int row) {

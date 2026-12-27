@@ -49,7 +49,7 @@ public final class WeeklyTasks extends SavedData {
 
     private static final class Progress {
         int bonuses, pots, invaders, earnedMask;
-        boolean materialPaid, specialtyPaid, claimed;
+        boolean materialPaid, specialtyPaid, specialtyRerolled, claimed;
         long onlineMs, cycleWeek, resetAt;
         String specialty, material;
         String prize = "";
@@ -128,12 +128,16 @@ public final class WeeklyTasks extends SavedData {
         return CommissionConfig.drawChoices(player, choices, 1, false).getFirst();
     }
 
+    private static List<String> harvests() {
+        return HARVESTS.stream().filter(id -> item(id) != Items.AIR
+            && item(id).getDefaultInstance().is(TeyvatTags.Items.TEYVAT_SPECIALTIES)).toList();
+    }
+
     private static Progress newCycle(ServerPlayer player, long cycleWeek, Progress previous) {
         Progress fresh = new Progress();
         fresh.cycleWeek = cycleWeek;
         long seed = seed(player, cycleWeek);
-        List<String> candidates = HARVESTS.stream().filter(id -> item(id) != Items.AIR
-            && item(id).getDefaultInstance().is(TeyvatTags.Items.TEYVAT_SPECIALTIES)).toList();
+        List<String> candidates = harvests();
         fresh.specialty = candidates.isEmpty() ? "starconch"
             : draw(candidates, seed, previous == null ? "" : previous.specialty);
         // Separate streams so the ingredient and the requested wild specialty are independent.
@@ -251,7 +255,7 @@ public final class WeeklyTasks extends SavedData {
         return new WeeklyView(tasks.week, p.bonuses, p.pots, p.materialPaid, p.specialtyPaid, p.invaders,
             (int) (p.onlineMs / 60000), p.specialty, p.material, count(inventory, item(p.material), 16),
             count(inventory, item(p.specialty), 5), p.claimed, (int) ((tasks.period.end() - now + 3599999) / 3600000),
-            p.prize, p.earnedMask, p.cycleWeek);
+            p.prize, p.earnedMask, p.cycleWeek, p.specialtyRerolled);
     }
 
     private static int count(Inventory inventory, Item wanted, int target) {
@@ -302,6 +306,15 @@ public final class WeeklyTasks extends SavedData {
         WeeklyView shown = view(player);
         if (!shown.actionId().equals(shownWeek) || player.isSpectator()) return "stale";
         Progress p = tasks.players.get(player.getUUID());
+        if (action == WeeklyView.REROLL_SPECIALTY) {
+            if (!shown.canRerollSpecialty()) return "stale";
+            var alternatives = harvests().stream().filter(id -> !id.equals(p.specialty)).toList();
+            if (alternatives.isEmpty()) return "no_alternative";
+            p.specialty = alternatives.get(player.getRandom().nextInt(alternatives.size()));
+            p.specialtyRerolled = true;
+            tasks.setDirty();
+            return "rerolled";
+        }
         Inventory inventory = player.getInventory();
         boolean bundle = action == WeeklyView.CLAIM;
         boolean individual = action >= WeeklyView.FIRST_ROW_CLAIM
@@ -369,6 +382,7 @@ public final class WeeklyTasks extends SavedData {
             row.putString("Material", p.material);
             row.putBoolean("MaterialPaid", p.materialPaid);
             row.putBoolean("SpecialtyPaid", p.specialtyPaid);
+            row.putBoolean("SpecialtyRerolled", p.specialtyRerolled);
             row.putBoolean("Claimed", p.claimed);
             row.putInt("EarnedMask", p.earnedMask);
             rows.add(row);
@@ -402,6 +416,7 @@ public final class WeeklyTasks extends SavedData {
             p.material = MATERIALS.contains(material) ? material : "salt";
             p.materialPaid = row.getBoolean("MaterialPaid");
             p.specialtyPaid = row.getBoolean("SpecialtyPaid");
+            p.specialtyRerolled = row.getBoolean("SpecialtyRerolled");
             p.claimed = row.getBoolean("Claimed");
             p.earnedMask = row.getInt("EarnedMask");
             tasks.players.put(row.getUUID("Player"), p);

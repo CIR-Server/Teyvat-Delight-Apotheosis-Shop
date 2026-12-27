@@ -160,6 +160,7 @@ abstract class WeeklyScreenMixin extends AbstractContainerScreen<KatheryneMenu> 
     @Unique private long cir$refreshRevision = -1;
     @Unique private KatheryneSnapshot cir$source;
     @Unique private Button[] cir$rows;
+    @Unique private DailyRefreshButton cir$specialtyRefresh;
     @Unique private Button cir$claim;
     @Unique private final MythicReveal cir$reveal = new MythicReveal();
     @Unique private final PerfectGemBadge cir$gem = new PerfectGemBadge();
@@ -368,6 +369,8 @@ abstract class WeeklyScreenMixin extends AbstractContainerScreen<KatheryneMenu> 
         }
         cir$rows = new Button[WeeklyView.ROWS];
         for (int i = 0; i < cir$rows.length; i++) cir$rows[i] = cir$button(i);
+        cir$specialtyRefresh = addRenderableWidget(new DailyRefreshButton(cir$rows[WeeklyView.SPECIALTY],
+            b -> cir$send(WeeklyView.REROLL_SPECIALTY)));
         cir$claim = addRenderableWidget(Button.builder(WeeklyPanel.text("claim"), b -> cir$send(WeeklyView.CLAIM))
             .bounds(leftPos + 219, topPos + 185, 91, 19).build());
         updateButtons();
@@ -385,6 +388,7 @@ abstract class WeeklyScreenMixin extends AbstractContainerScreen<KatheryneMenu> 
     @Unique private void cir$send(int row) {
         if (!cir$nav.weekly() || renderedSnapshot != menu.snapshot() || cir$panel == null) return;
         if (cir$claimRevision == renderedSnapshot.revision()) return;
+        if (row == WeeklyView.REROLL_SPECIALTY && !cir$panel.view().canRerollSpecialty()) return;
         cir$claimRevision = renderedSnapshot.revision();
         KatheryneNetwork.sendAction(menu.containerId, WeeklyView.ACTION, row, cir$claimRevision,
             cir$panel.view().actionId());
@@ -415,9 +419,8 @@ abstract class WeeklyScreenMixin extends AbstractContainerScreen<KatheryneMenu> 
         var offer = offers.get(index);
         // A wheel or scrollbar input can change the offset before the next render.
         if (!cir$lockButtons.get(row).canLock(offer)) return;
-        long revision = renderedSnapshot.revision();
         itemHits.clear();
-        minecraft.pushGuiLayer(new ShopLockDialog(menu, offer, () -> {
+        minecraft.pushGuiLayer(new ShopLockDialog(menu, index, offer, revision -> {
             cir$lockRevision = revision;
             KatheryneNetwork.sendAction(menu.containerId, ShopLockView.ACTION, index, revision, offer.id());
         }));
@@ -469,6 +472,7 @@ abstract class WeeklyScreenMixin extends AbstractContainerScreen<KatheryneMenu> 
         }
         if (cir$claim == null) return;
         for (Button button : cir$rows) button.visible = false;
+        cir$specialtyRefresh.visible = cir$specialtyRefresh.active = false;
         cir$claim.visible = false;
         if (!cir$nav.weekly() || cir$panel == null) return;
         submit.visible = pageLeft.visible = pageRight.visible = false;
@@ -491,6 +495,8 @@ abstract class WeeklyScreenMixin extends AbstractContainerScreen<KatheryneMenu> 
             button.active = button.visible && value.progress(row) >= value.target(row);
             if (button.visible) button.setMessage(WeeklyPanel.text(submitItems ? "submit" : "collect"));
         }
+        cir$specialtyRefresh.bindSpecialty(cir$rows[WeeklyView.SPECIALTY], value,
+            cir$claimRevision == cir$source.revision());
         cir$claim.visible = true;
         cir$claim.active = !value.claimed() && value.points() >= WeeklyView.REQUIRED;
         cir$claim.setMessage(WeeklyPanel.text(value.claimed() ? "claimed" : cir$claim.active ? "claim" : "locked"));
@@ -563,7 +569,10 @@ abstract class WeeklyScreenMixin extends AbstractContainerScreen<KatheryneMenu> 
         super.render(graphics, x, y, partial);
         for (Button button : cir$rows) if (button.visible && button.active) claimMarker(graphics, button);
         claimMarker(graphics, cir$claim);
-        cir$panel.tooltip(graphics, font, x, y, leftPos, topPos);
+        // The refresh arrow owns its tooltip, even while disabled.
+        if (!cir$specialtyRefresh.visible || !cir$specialtyRefresh.isHovered()) {
+            cir$panel.tooltip(graphics, font, x, y, leftPos, topPos);
+        }
     }
 
     @Override
