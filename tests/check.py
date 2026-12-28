@@ -70,6 +70,7 @@ with tempfile.TemporaryDirectory() as td:
         dump(tmp/"gems.json",types)
     with zipfile.ZipFile(teyvat) as z:
         stock = json.loads(z.read("data/teyvatdelight/katheryne/shops/daily_shop.json"))
+        dump(tmp/"regular.json",json.loads(z.read("data/teyvatdelight/katheryne/shops/shop.json")))
     dump(tmp/"stock.json",stock)
     stock["offers"][:3] = json.loads(read(app/"tests/cir-offers.json"))
     dump(tmp/"configured.json",stock)
@@ -80,4 +81,4 @@ with tempfile.TemporaryDirectory() as td:
     subprocess.run([jdk("javac"), "-proc:none", "-encoding","UTF-8","--release","21","-classpath",
                     args.gson,"-d",tmp,tmp/"Harness.java"],check=True)
     subprocess.run([jdk("java"),"-ea","-cp",str(tmp)+os.pathsep+str(args.gson),"Harness",
-                    tmp/"gems.json",app/"gem-tags.json",tmp/"stock.json",tmp/"configured.json"],check=True)
+                    tmp/"gems.json",app/"gem-tags.json",tmp/"stock.json",tmp/"configured.json",tmp/"regular.json"],check=True)

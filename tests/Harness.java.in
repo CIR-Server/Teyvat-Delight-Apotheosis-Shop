@@ -294,6 +294,22 @@ class Harness {
   BuiltInRegistries.ITEM.present.remove("teyvatdelight:primogem");
   for(int i=0;i<500;i++) assert TraderOffers.rollPrimogem(bucket,trader.getRandom())==bucket;
   System.out.println("Mock traders "+trials+" primogems="+primogems+" allThree="+allThree+" mora="+mora+" gem="+gemTotal+" both="+both+" flawed / normal [home,away] "+Arrays.deepToString(stats));
+  JsonObject regular=load(args[4]);
+  var expectedShop=regular.deepCopy();
+  var bag=expectedShop.getAsJsonArray("offers").asList().stream().map(JsonElement::getAsJsonObject)
+      .filter(o -> "nutrition_bag".equals(o.get("id").getAsString())).findFirst().orElseThrow();
+  assert bag.get("dailyLimit").getAsInt()==1;
+  var price=bag.getAsJsonArray("cost");
+  assert price.get(0).getAsJsonObject().get("count").getAsInt()==42;
+  var gemsCost=price.get(1).getAsJsonObject();
+  assert gemsCost.get("item").getAsString().equals("teyvatdelight:primogem");
+  gemsCost.addProperty("count",36);
+  assert ShopDefaults.prepare("teyvatdelight:shop",regular.deepCopy()).equals(expectedShop);
+  assert ShopDefaults.prepare("shop",expectedShop.deepCopy()).equals(expectedShop);
+  assert ShopDefaults.prepare("custom:shop",regular.deepCopy()).equals(regular);
+  gemsCost.addProperty("count",21);
+  assert ShopDefaults.prepare("shop",expectedShop.deepCopy()).equals(expectedShop);
+  System.out.println("NRE: 42 Mora + 36 Primogems, limit 1, reload and custom prices passed");
   JsonObject vanilla=load(args[2]), configured=load(args[3]);
   for(int mask=0;mask<4;mask++){
    Set<String> items=BuiltInRegistries.ITEM.present;items.clear();

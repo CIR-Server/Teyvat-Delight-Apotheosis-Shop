@@ -2,6 +2,7 @@ package cir.test;
 
 import cir.dailyshop.DailyShopClock;
 import cir.dailyshop.PerfectGemStock;
+import cir.dailyshop.ShopLockView;
 import com.guoche.teyvatdelight.entity.katheryne.KatheryneSnapshot.StoreRow;
 import com.guoche.teyvatdelight.entity.katheryne.ShopBook;
 import com.guoche.teyvatdelight.entity.katheryne.ShopDefinitions;
@@ -121,6 +122,38 @@ final class PerfectGemTests {
                 && receiver.gemSeconds() == expected, "Gem timer displaced quest or daily shop clock");
     }
 
+    private void checkLockExpiry(CompoundTag ledger, ItemStack original) {
+        // The remaining ticks deliberately do not make a whole second.
+        long remaining = 4_321L;
+        stock(ledger).putLong(UNTIL, world.getGameTime() + remaining);
+        var book = load(ledger);
+        var inventory = buyer.getInventory();
+        inventory.clearContent();
+        var card = cir.dailyshop.BlackGoldCard.SHOP_LOCK.get();
+        inventory.setItem(0, new ItemStack(card));
+        var entry = (ShopLockView.Entry) clock(book).cir$dailyEntries(buyer).get(gem.id());
+        int index = ShopDefinitions.visibleOffers(buyer, shop).indexOf(gem);
+        check(ShopLockView.confirm(buyer, book, index, gem.id(), entry) == ShopLockView.Result.SUCCESS
+            && inventory.countItem(card) == 0 && entry.cir$pausedGemTicks() == remaining
+            && clock(book).cir$gemSeconds(buyer) == 0, "Paid lock did not pause the exact Perfect timer");
+        var saved = book.save(world.registryAccess());
+        check(!stock(saved).contains(UNTIL), "Paid reservation left an active Perfect countdown");
+        book = load(saved);
+        var reloaded = (ShopLockView.Entry) clock(book).cir$dailyEntries(buyer).get(gem.id());
+        check(reloaded.cir$isHeld() && reloaded.cir$pausedGemTicks() == remaining
+            && reloaded.cir$lockedUntil() == entry.cir$lockedUntil(), "Lost paused Perfect timer on reload");
+        reloaded.cir$hold(System.currentTimeMillis() - 1, remaining);
+        // The deadline may lapse while offline, before a player's first visit after restart.
+        book = load(book.save(world.registryAccess()));
+        var resumed = book.row(buyer, shop, gem);
+        var active = (ShopLockView.Entry) clock(book).cir$dailyEntries(buyer).get(gem.id());
+        check(!active.cir$isHeld() && active.cir$pausedGemTicks() == 0 && resumed.remaining() == 1
+            && ItemStack.matches(original, resumed.outputs().getFirst().icon())
+            && clock(book).cir$gemSeconds(buyer) == 217
+            && stock(book.save(world.registryAccess())).getLong(UNTIL) == world.getGameTime() + remaining,
+            "Expired paid lock reset, rounded or discarded the Perfect timer");
+    }
+
     private void exercise() {
         var rolls = new EnumMap<Purity, ShopBook>(Purity.class);
         buyer.getRandom().setSeed(984771L);
@@ -145,6 +178,7 @@ final class PerfectGemTests {
         checkSlot(book, 601);
         var ledger = book.save(world.registryAccess());
         check(stock(ledger).contains(UNTIL) && stock(ledger).getLong(UNTIL) == -1, "Unsaved Perfect lock");
+        checkLockExpiry(ledger.copy(), original);
         var preserved = load(ledger);
         check(clock(preserved).cir$refreshShops(buyer), "Shop Refresh Card failed on an unseen Perfect gem");
         clock(preserved).cir$clearPurchases(buyer);
@@ -156,8 +190,8 @@ final class PerfectGemTests {
         buyer.getInventory().setItem(0, new ItemStack(lockCard));
         Object preview = clock(preserved).cir$dailyEntries(buyer).get(gem.id());
         int gemIndex = ShopDefinitions.visibleOffers(buyer, shop).indexOf(gem);
-        check(cir.dailyshop.ShopLockView.confirm(buyer, preserved, gemIndex, gem.id(), preview)
-            == cir.dailyshop.ShopLockView.Result.SUCCESS, "Failed to lock a timed Perfect gem");
+        check(ShopLockView.confirm(buyer, preserved, gemIndex, gem.id(), preview)
+            == ShopLockView.Result.SUCCESS, "Failed to lock a timed Perfect gem");
         preserved = nextDay(preserved);
         check(clock(preserved).cir$refreshShops(buyer), "Manual refresh failed with a paid lock");
         clock(preserved).cir$clearPurchases(buyer);
@@ -166,7 +200,7 @@ final class PerfectGemTests {
             && ItemStack.matches(original, preserved.row(buyer, shop, gem).outputs().getFirst().icon()),
             "Manual lock lost its gem, timer override or single-purchase limit");
         preserved.record(buyer, shop, gem);
-        check(preserved.remaining(buyer, shop, gem) == 0 && !cir.dailyshop.ShopLockView.held(
+        check(preserved.remaining(buyer, shop, gem) == 0 && !ShopLockView.held(
             clock(preserved).cir$dailyEntries(buyer)).contains(gem.id()), "Perfect gem sold twice or stayed locked");
         // Give the other UUID the exact same initial stock. Only this buyer pays and unlocks.
         var other = new FakePlayer(world, new GameProfile(UUID.randomUUID(), "other-buyer"));

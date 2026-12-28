@@ -15,7 +15,8 @@ import net.minecraft.util.FormattedCharSequence;
 /** A NeoForge GUI layer keeps Katheryne's menu open and consumes input above the shop. */
 public final class ShopLockDialog extends Screen {
     private static final Component COST = ShopLockButton.text("cost");
-    private static final Component WARNING = ShopLockButton.text("warning");
+    private final Component explanation;
+    private final boolean renew;
     private static final Component STALE = ShopLockButton.text("stale");
     private final KatheryneMenu menu;
     private final int index;
@@ -26,8 +27,10 @@ public final class ShopLockDialog extends Screen {
     private List<FormattedCharSequence> name, cost, warning, stale;
     private int left, top, panelWidth, panelHeight;
 
-    public ShopLockDialog(KatheryneMenu menu, int index, StoreRow row, LongConsumer confirm) {
-        super(ShopLockButton.text("title"));
+    public ShopLockDialog(KatheryneMenu menu, int index, StoreRow row, boolean renew, LongConsumer confirm) {
+        super(ShopLockButton.text(renew ? "renew_title" : "title"));
+        this.renew = renew;
+        this.explanation = ShopLockButton.text(renew ? "renew_notice" : "warning");
         this.menu = menu;
         this.index = index;
         this.row = row;
@@ -41,7 +44,7 @@ public final class ShopLockDialog extends Screen {
         int wrap = panelWidth - 20;
         name = font.split(offer, wrap);
         cost = font.split(COST, wrap);
-        warning = font.split(WARNING, wrap);
+        warning = font.split(explanation, wrap);
         stale = font.split(STALE, wrap);
         panelHeight = 84 + (name.size() + Math.max(cost.size() + warning.size(), stale.size())) * (font.lineHeight + 1);
         left = (width - panelWidth) / 2;
@@ -49,7 +52,7 @@ public final class ShopLockDialog extends Screen {
         int half = (panelWidth - 26) / 2, y = top + panelHeight - 28;
         addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, b -> onClose())
             .bounds(left + 10, y, half, 19).build());
-        accept = addRenderableWidget(Button.builder(ShopLockButton.text("confirm"), b -> {
+        accept = addRenderableWidget(Button.builder(ShopLockButton.text(renew ? "renew_confirm" : "confirm"), b -> {
             long revision = currentRevision();
             if (revision >= 0) {
                 confirm.accept(revision);
@@ -70,7 +73,7 @@ public final class ShopLockDialog extends Screen {
 
     @Override
     public Component getNarrationMessage() {
-        return title.copy().append(" ").append(offer).append(" ").append(COST).append(" ").append(WARNING);
+        return title.copy().append(" ").append(offer).append(" ").append(COST).append(" ").append(explanation);
     }
 
     @Override

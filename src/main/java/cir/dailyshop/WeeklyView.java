@@ -3,6 +3,7 @@ package cir.dailyshop;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import java.util.Map;
 import java.util.Set;
 
 /** A player-specific extension of the existing Katheryne commission snapshot. */
@@ -104,7 +105,8 @@ public record WeeklyView(long week, int bonusClaims, int pots, boolean materialP
     }
 
     public record Envelope(WeeklyView cirWeekly, String cirWeeklyNotice, DailyRefreshView cirDailyRefresh,
-                           Set<String> cirShopLocks, GuildView cirGuild) {}
+                           Set<String> cirShopLocks, GuildView cirGuild, Long cirShopCycle, boolean cirClosingSale,
+                           Map<String, Long> cirLockDeadlines, long cirLockTime) {}
 
     public String attach(Gson gson, Object commissions, String notice, DailyRefreshView refresh,
                          Set<String> locks) {
@@ -113,10 +115,22 @@ public record WeeklyView(long week, int bonusClaims, int pots, boolean materialP
 
     public String attach(Gson gson, Object commissions, String notice, DailyRefreshView refresh,
                          Set<String> locks, GuildView guild) {
+        return attach(gson, commissions, notice, refresh, locks, guild, null, false, Map.of(), 0L);
+    }
+
+    public String attach(Gson gson, Object commissions, String notice, DailyRefreshView refresh,
+                         Set<String> locks, GuildView guild, Long shopCycle, boolean closingSale,
+                         Map<String, Long> deadlines, long lockTime) {
         JsonObject root = gson.toJsonTree(commissions).getAsJsonObject();
+        if (shopCycle != null) root.addProperty("cirShopCycle", shopCycle);
+        if (closingSale) root.addProperty("cirClosingSale", true);
         if (guild != null) root.add("cirGuild", JSON.toJsonTree(guild));
         root.add("cirWeekly", JSON.toJsonTree(this));
         root.add("cirShopLocks", JSON.toJsonTree(locks));
+        if (!deadlines.isEmpty()) {
+            root.add("cirLockDeadlines", JSON.toJsonTree(deadlines));
+            root.addProperty("cirLockTime", lockTime);
+        }
         if (refresh != null) root.add("cirDailyRefresh", JSON.toJsonTree(refresh));
         if (!notice.isEmpty()) root.addProperty("cirWeeklyNotice", notice);
         return gson.toJson(root);

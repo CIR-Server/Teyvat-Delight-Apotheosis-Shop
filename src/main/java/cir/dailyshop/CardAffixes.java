@@ -17,6 +17,7 @@ import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -25,6 +26,8 @@ import net.neoforged.neoforge.common.util.AttributeTooltipContext;
 /** Shared by the preview and the authoritative edit. Never accept a client-supplied result stack. */
 public final class CardAffixes {
     private CardAffixes() {}
+
+    private static final ResourceLocation TOOL_LUCK = ResourceLocation.parse("apotheosis:generic/attribute/lucky");
 
     private record Gear(ItemStack stack, ItemAffixes roll, LootCategory category, DynamicHolder<LootRarity> rarity) {
         static Gear read(ItemStack stack) {
@@ -55,13 +58,18 @@ public final class CardAffixes {
             return null;
         }
 
-        boolean allowed(DynamicHolder<Affix> from, DynamicHolder<Affix> to) {
+        boolean compatible(DynamicHolder<Affix> from, DynamicHolder<Affix> to) {
             if (!accepts(to)) return false;
             for (var kept : roll.keySet()) {
                 if (kept.equals(from)) continue;
                 // Apotheosis checks identity and both affixes' exclusive sets.
                 if (kept.isBound() && !to.get().isCompatibleWith(kept.get())) return false;
             }
+            return true;
+        }
+
+        boolean allowed(DynamicHolder<Affix> from, DynamicHolder<Affix> to) {
+            if (!compatible(from, to)) return false;
             // Existing rolls stay adjustable and removable even if no longer offered as replacements.
             if (from.equals(to)) return true;
             // Use the actual modifier, not an affix path or its translated name. Called for both
@@ -73,6 +81,22 @@ public final class CardAffixes {
                 if (!CardStatPool.matches(role, modifier.attribute().getRegisteredName())) return false;
             }
             return true;
+        }
+
+        // Only non-weapon digging tools can fall back to Apotheosis's own Luck stat.
+        // Axes and hybrid weapons stay out even if a pack categorizes them as breakers.
+        boolean pureDigger() {
+            return category == Apoth.LootCategories.BREAKER
+                && (stack.is(ItemTags.SHOVELS) || stack.is(ItemTags.PICKAXES) || stack.is(ItemTags.HOES))
+                && !stack.is(ItemTags.AXES) && !stack.is(ItemTags.SWORDS)
+                && !stack.is(ItemTags.WEAPON_ENCHANTABLE) && !stack.is(ItemTags.SHARP_WEAPON_ENCHANTABLE);
+        }
+
+        boolean toolLuck(DynamicHolder<Affix> from, DynamicHolder<Affix> to) {
+            if (to == null || !TOOL_LUCK.equals(to.getId()) || from.equals(to)
+                || !compatible(from, to)) return false;
+            var stats = modifiers(instance(to, Affix.STANDARD_MAX_LEVEL));
+            return stats.size() == 1 && stats.getFirst().attribute().getRegisteredName().equals("minecraft:generic.luck");
         }
 
         AffixInstance instance(DynamicHolder<Affix> entry, float level) {
@@ -103,6 +127,9 @@ public final class CardAffixes {
         for (var to : AffixHelper.byType(AffixType.STAT)) {
             if (!to.equals(from) && gear.allowed(from, to)) options.add(to.getId());
         }
+        if (options.isEmpty() && gear.pureDigger() && gear.toolLuck(from, stat(TOOL_LUCK))) {
+            options.add(TOOL_LUCK);
+        }
         options.sort(null);
         options.addFirst(source);
         return List.copyOf(options);
@@ -132,7 +159,10 @@ public final class CardAffixes {
         if (gear == null) return ItemStack.EMPTY;
         var from = gear.source(source);
         var to = stat(target);
-        if (from == null || to == null || !gear.allowed(from, to)) return ItemStack.EMPTY;
+        if (from == null || to == null) return ItemStack.EMPTY;
+        // On commit, re-evaluate the fallback against the current registry, including datapack changes.
+        if (!gear.allowed(from, to) && !(TOOL_LUCK.equals(target) && !from.equals(to)
+                && choices(stack, source).contains(target))) return ItemStack.EMPTY;
 
         float before = gear.roll.getLevel(from);
         float after = percent == -1 ? before : percent / 100F;

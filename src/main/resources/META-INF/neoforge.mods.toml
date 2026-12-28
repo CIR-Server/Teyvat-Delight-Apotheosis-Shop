@@ -5,13 +5,13 @@ issueTrackerURL="https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/is
 
 [[mods]]
 modId="teyvat_shop"
-version="1.3.0"
-displayName="teyvat_shop"
+version="1.3.1"
+displayName="Teyvat Apoth Shop"
 authors="Real_Infinistar"
 logoFile="shop-cover.png"
 displayURL="https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop"
 modUrl="https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/releases/latest"
-description="Teyvat Shop. Guild dialogue, expeditions, enemy scouting, daily commissions, weekly missions, cards and merchant trades, with optional Create, AE2, ExtendedAE and ExtendedAE Plus integrations."
+description="Teyvat Apoth Shop. Guild dialogue, expeditions, enemy scouting, daily commissions, weekly missions, cards and merchant trades, with optional Create, AE2, ExtendedAE and ExtendedAE Plus integrations."
 
 # Optional source and release buttons for Better ModList.
 [modproperties.modmenu]

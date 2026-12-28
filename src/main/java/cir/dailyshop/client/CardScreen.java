@@ -118,11 +118,12 @@ public final class CardScreen extends Screen {
         confirm.active = !preview.isEmpty();
         confirm.setMessage(text(confirm.active ? "confirm" : "unchanged"));
         adjust.active = replacing;
-        replace.active = !replacing;
-        cycle.visible = replacing;
-        cycle.active = replacing && choice.alternatives() > 0;
-        cycle.setMessage(text(choice.alternatives() == 0 ? "no_options"
-            : choice.option() == choice.alternatives() ? "restore" : "cycle"));
+        boolean hasOptions = choice.alternatives() > 0;
+        replace.active = !replacing && hasOptions;
+        replace.setMessage(text(hasOptions ? "replace" : "no_options"));
+        replace.setTooltip(hasOptions ? null : Tooltip.create(text("no_options_tip")));
+        cycle.visible = cycle.active = replacing;
+        cycle.setMessage(text(choice.option() == choice.alternatives() ? "restore" : "cycle"));
         reset.visible = minus.visible = plus.visible = slider.visible = !replacing;
         reset.active = !replacing && choice.percent() >= 0;
         minus.active = !replacing && position() > 0;

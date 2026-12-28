@@ -128,8 +128,46 @@ public final class CardAffixTests {
             "Armor must retain slot-specific modifiers");
     }
 
+    private static void checkDiggerFallback() {
+        var mining = ResourceLocation.parse("apotheosis:breaker/attribute/destructive");
+        var underwater = ResourceLocation.parse("apotheosis:breaker/attribute/submerged");
+        var reach = ResourceLocation.parse("apotheosis:breaker/attribute/lengthy");
+        var xp = ResourceLocation.parse("apotheosis:breaker/attribute/experienced");
+        var luck = ResourceLocation.parse("apotheosis:generic/attribute/lucky");
+        for (var tool : new Item[]{Items.DIAMOND_SHOVEL, Items.DIAMOND_PICKAXE}) {
+            var stack = gear(tool, "mythic", mining);
+            var roll = stack.get(Apoth.Components.AFFIXES).toBuilder()
+                .put(AffixRegistry.INSTANCE.holder(underwater), 0.43F)
+                .put(AffixRegistry.INSTANCE.holder(xp), 0.40F).build();
+            AffixHelper.setAffixes(stack, roll);
+            check(CardAffixes.choices(stack, mining).equals(java.util.List.of(mining, reach)),
+                "Reach must be offered before Luck");
+            check(CardAffixes.apply(stack, mining, luck, 80).isEmpty(), "Bypassed unused tool stat");
+            AffixHelper.setAffixes(stack, roll.toBuilder().put(AffixRegistry.INSTANCE.holder(reach), 0.70F).build());
+            SocketHelper.setSockets(stack, 2);
+            var before = stack.copy();
+            for (var from : Set.of(mining, underwater, reach, xp)) {
+                check(CardAffixes.choices(stack, from).equals(java.util.List.of(from, luck)), "Full tool fallback " + from);
+                var result = CardAffixes.apply(stack, from, luck, 80);
+                check(!result.isEmpty() && CardAffixes.percent(result, luck) == 80
+                    && CardAffixes.editable(result).size() == 4 && CardAffixes.percent(result, from) == -1,
+                    "Luck must replace just the selected tool stat");
+                check(CardAffixes.choices(result, luck).equals(java.util.List.of(luck, from)), "Missing reverse edit");
+                check(!CardAffixes.apply(stack, from, from, 100).isEmpty(), "Lost original slider");
+                check(ItemStack.matches(before, stack), "Tool preview mutated original");
+            }
+            check(CardAffixes.apply(stack, mining, reach, 80).isEmpty(), "Duplicated block reach");
+        }
+        for (var weapon : new Item[]{Items.DIAMOND_SWORD, Items.DIAMOND_AXE, Items.TRIDENT, Items.BOW, Items.CROSSBOW}) {
+            var stack = gear(weapon, "mythic", CRIT);
+            check(!CardAffixes.choices(stack, CRIT).contains(luck)
+                && CardAffixes.apply(stack, CRIT, luck, 80).isEmpty(), "Luck leaked onto weapon " + weapon);
+        }
+    }
+
     public static void run(ServerLevel level) {
         checkEquipmentPools();
+        checkDiggerFallback();
         var input = sample();
         var snapshot = input.copy();
         var roll = input.get(Apoth.Components.AFFIXES);

@@ -14,6 +14,8 @@ import cir.dailyshop.client.PerfectGemBadge;
 import cir.dailyshop.client.ShopLockButton;
 import cir.dailyshop.client.ShopLockDialog;
 import cir.dailyshop.client.ShopNavigation;
+import cir.dailyshop.client.ShopTransition;
+import net.minecraft.Util;
 import cir.dailyshop.client.WeeklyPanel;
 import com.guoche.teyvatdelight.client.katheryne.KatheryneItemHitMap;
 import com.guoche.teyvatdelight.client.katheryne.KatheryneScreen;
@@ -155,6 +157,8 @@ abstract class WeeklyScreenMixin extends AbstractContainerScreen<KatheryneMenu> 
     @Unique private final List<DailyRefreshButton> cir$refreshButtons = new ArrayList<>();
     @Unique private final List<ShopLockButton> cir$lockButtons = new ArrayList<>();
     @Unique private Set<String> cir$shopLocks;
+    @Unique private Map<String, Long> cir$deadlines = Map.of();
+    @Unique private long cir$lockClock;
     @Unique private long cir$lockRevision = -1;
     @Unique private DailyRefreshView cir$refresh;
     @Unique private long cir$refreshRevision = -1;
@@ -164,6 +168,9 @@ abstract class WeeklyScreenMixin extends AbstractContainerScreen<KatheryneMenu> 
     @Unique private Button cir$claim;
     @Unique private final MythicReveal cir$reveal = new MythicReveal();
     @Unique private final PerfectGemBadge cir$gem = new PerfectGemBadge();
+    @Unique private final ShopTransition cir$turn = new ShopTransition();
+    @Unique private Long cir$period;
+    @Unique private boolean cir$closingSale;
 
     private WeeklyScreenMixin(KatheryneMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -178,6 +185,10 @@ abstract class WeeklyScreenMixin extends AbstractContainerScreen<KatheryneMenu> 
             cir$guild = value != null && value.cirGuild() != null;
             cir$refresh = value == null ? null : value.cirDailyRefresh();
             cir$shopLocks = value == null ? null : value.cirShopLocks();
+            cir$deadlines = value == null || value.cirLockDeadlines() == null ? Map.of() : value.cirLockDeadlines();
+            if (!cir$deadlines.isEmpty()) cir$lockClock = value.cirLockTime() - Util.getMillis();
+            cir$period = value == null ? null : value.cirShopCycle();
+            cir$closingSale = value != null && value.cirClosingSale();
             boolean weekly = cir$nav.weekly();
             if (cir$panel == null) {
                 cir$nav.reset();
@@ -209,6 +220,7 @@ abstract class WeeklyScreenMixin extends AbstractContainerScreen<KatheryneMenu> 
         if (minecraft.screen != this || minecraft.player == null || minecraft.player.containerMenu != menu) return;
         cir$dialog = cir$greeted = true;
         cir$nav.leavePage();
+        cir$turn.clear();
         cir$gem.hide();
         cir$reveal.show(null);
         itemHits.clear();
@@ -271,7 +283,7 @@ abstract class WeeklyScreenMixin extends AbstractContainerScreen<KatheryneMenu> 
             ci.cancel();
             return;
         }
-        if (kind == 5 && (cir$regionalHeader(index) || index == MythicReveal.INDEX && cir$reveal.hidden())) {
+        if (kind == 5 && (cir$turn.hidden(index) || cir$regionalHeader(index) || index == MythicReveal.INDEX && cir$reveal.hidden())) {
             ci.cancel();
             return;
         }
@@ -287,10 +299,21 @@ abstract class WeeklyScreenMixin extends AbstractContainerScreen<KatheryneMenu> 
         } else {
             if (!cir$available(key)) return;
             cir$navigate(cir$nav.select(key, cir$source.stores().active(), cir$source.revision()));
-            if (!cir$nav.weekly()) cir$reveal.show(cir$source.stores());
+            if (!cir$nav.weekly()) cir$updateReveal();
         }
         itemHits.clear();
         updateButtons();
+    }
+
+    @Unique private void cir$updateShop() {
+        cir$turn.update(cir$source.stores(), cir$period, cir$closingSale, cir$shopLocks, scroll, Util.getMillis());
+        cir$updateReveal();
+    }
+
+    @Unique private void cir$updateReveal() {
+        // A retained item must never turn back into a mystery purchase.
+        boolean pinned = cir$shopLocks != null && cir$shopLocks.contains("cir_mythic_gear");
+        cir$reveal.show(pinned || cir$turn.active() ? null : cir$source.stores());
     }
 
     @Unique private boolean cir$available(String key) {
@@ -309,6 +332,77 @@ abstract class WeeklyScreenMixin extends AbstractContainerScreen<KatheryneMenu> 
         }
         // Only read-only tab changes can retry. Purchases and claims retain the rendered revision.
         KatheryneNetwork.sendAction(menu.containerId, 6, 0, cir$source.revision(), key);
+    }
+
+    // The 1.2.1 store shares its widget list with the five-row commission screen.
+    // Reserve a full extra row above the two feedback lines, keeping the native margins.
+    @Unique private static final int cir$baseHeight = 210;
+    @Unique private static final int cir$rowStep = 24;
+
+    @Unique private int cir$pageHeight() {
+        boolean shop = cir$guild ? cir$shopPage : !menu.snapshot().stores().active().isEmpty();
+        int expanded = cir$baseHeight + cir$rowStep;
+        return shop && !cir$nav.weekly() && height >= expanded ? expanded : cir$baseHeight;
+    }
+
+    @Inject(method = "init", at = @At("HEAD"))
+    private void cir$sizePage(CallbackInfo ci) {
+        // AbstractContainerScreen.init will center the new height before creating buttons.
+        imageHeight = cir$pageHeight();
+        draggingScroll = false;
+        // Native init calls updateButtons before our TAIL injection recreates these widgets.
+        cir$refreshButtons.clear();
+        cir$lockButtons.clear();
+        cir$claim = null;
+    }
+
+    @Unique private int cir$visibleRows(int rows) {
+        return imageHeight == cir$baseHeight + cir$rowStep ? rows + 1 : rows;
+    }
+
+    // Native purchase buttons, scroll clamp, dividers, scrollbar thumb and drag range.
+    @ModifyConstant(method = {"init", "updateButtons", "renderBg", "mouseClicked", "setScroll"},
+        constant = @Constant(intValue = 5), require = 8, allow = 8)
+    private int cir$listRows(int rows) {
+        return cir$visibleRows(rows);
+    }
+
+    // Only the last five in each method limits store rows. Earlier fives belong
+    // to the bonus carousel, header coordinates or the commission list.
+    @ModifyConstant(method = "renderLabels", constant = @Constant(intValue = 5, ordinal = 5), require = 1, allow = 1)
+    private int cir$storeLabelRows(int rows) {
+        return cir$visibleRows(rows);
+    }
+
+    @ModifyConstant(method = "render", constant = @Constant(intValue = 5, ordinal = 4), require = 1, allow = 1)
+    private int cir$storeTooltipRows(int rows) {
+        return cir$visibleRows(rows);
+    }
+
+    @ModifyConstant(method = "mouseScrolled", constant = @Constant(intValue = 5, ordinal = 1), require = 1, allow = 1)
+    private int cir$storeWheelRows(int rows) {
+        return cir$visibleRows(rows);
+    }
+
+    // Track length, track bottom, and the bottom of the clickable store entries.
+    @ModifyConstant(method = {"renderBg", "mouseClicked"}, constant = {
+        @Constant(intValue = 119), @Constant(intValue = 170), @Constant(intValue = 171, ordinal = 0)
+    }, require = 4, allow = 4)
+    private int cir$storeBounds(int original) {
+        return original + (imageHeight - cir$baseHeight);
+    }
+
+    @ModifyConstant(method = "setScroll", constant = @Constant(doubleValue = 119.0), require = 1, allow = 1)
+    private double cir$storeDragLength(double original) {
+        return original + (imageHeight - cir$baseHeight);
+    }
+
+    // Feedback drawing and its hover area must move together with the refresh timer.
+    @ModifyConstant(method = {"render", "renderLabels"}, constant = {
+        @Constant(intValue = 173), @Constant(intValue = 196, ordinal = 1)
+    }, require = 3, allow = 3)
+    private int cir$storeFooter(int original) {
+        return original + (imageHeight - cir$baseHeight);
     }
 
     // Let Katheryne create the extra button with her own click handler and locked-store checks.
@@ -360,8 +454,6 @@ abstract class WeeklyScreenMixin extends AbstractContainerScreen<KatheryneMenu> 
     private void cir$init(CallbackInfo ci) {
         cir$gem.hide();
         cir$dailyRows.clear();
-        cir$refreshButtons.clear();
-        cir$lockButtons.clear();
         for (int i = 0; i < purchases.size(); i++) {
             int row = i;
             cir$refreshButtons.add(addRenderableWidget(new DailyRefreshButton(purchases.get(i), b -> cir$refreshDaily(row))));
@@ -411,7 +503,8 @@ abstract class WeeklyScreenMixin extends AbstractContainerScreen<KatheryneMenu> 
     }
 
     @Unique private void cir$askLock(int row) {
-        if (!cir$dailyShop() || renderedSnapshot != menu.snapshot() || cir$source != renderedSnapshot
+        if (!cir$dailyShop() || cir$turn.hidden(scroll + row)
+                || renderedSnapshot != menu.snapshot() || cir$source != renderedSnapshot
                 || cir$lockRevision == renderedSnapshot.revision()) return;
         int index = scroll + row;
         var offers = renderedSnapshot.stores().rows();
@@ -420,9 +513,10 @@ abstract class WeeklyScreenMixin extends AbstractContainerScreen<KatheryneMenu> 
         // A wheel or scrollbar input can change the offset before the next render.
         if (!cir$lockButtons.get(row).canLock(offer)) return;
         itemHits.clear();
-        minecraft.pushGuiLayer(new ShopLockDialog(menu, index, offer, revision -> {
+        boolean renew = cir$lockButtons.get(row).renewal();
+        minecraft.pushGuiLayer(new ShopLockDialog(menu, index, offer, renew, revision -> {
             cir$lockRevision = revision;
-            KatheryneNetwork.sendAction(menu.containerId, ShopLockView.ACTION, index, revision, offer.id());
+            KatheryneNetwork.sendAction(menu.containerId, renew ? ShopLockView.RENEW : ShopLockView.ACTION, index, revision, offer.id());
         }));
     }
 
@@ -430,13 +524,23 @@ abstract class WeeklyScreenMixin extends AbstractContainerScreen<KatheryneMenu> 
     private void cir$buttons(CallbackInfo ci) {
         for (var button : cir$refreshButtons) button.visible = button.active = false;
         for (var button : cir$lockButtons) button.visible = button.active = false;
+        if (cir$turn.active()) {
+            for (int i = 0; i < purchases.size(); i++) {
+                if (cir$turn.hidden(scroll + i)) {
+                    var button = purchases.get(i);
+                    button.visible = button.active = false;
+                    button.setTooltip(null);
+                }
+            }
+        }
         if (cir$dailyShop()) {
             var offers = cir$source.stores().rows();
+            long now = Util.getMillis() + cir$lockClock;
             for (int i = 0; i < cir$lockButtons.size() && scroll + i < offers.size(); i++) {
                 if (scroll + i == MythicReveal.INDEX && cir$reveal.hidden()) continue;
                 StoreRow offer = offers.get(scroll + i);
                 cir$lockButtons.get(i).bind(purchases.get(i), offer, cir$shopLocks.contains(offer.id()),
-                    cir$lockRevision == cir$source.revision());
+                    cir$lockRevision == cir$source.revision(), cir$deadlines.getOrDefault(offer.id(), 0L) - now);
             }
         }
         if (cir$dailyList()) {
@@ -548,6 +652,24 @@ abstract class WeeklyScreenMixin extends AbstractContainerScreen<KatheryneMenu> 
             renderedSnapshot = null;
             String destination = cir$nav.destination();
             if (!cir$dialog && destination != null && minecraft.screen == this) {
+                // Keep painting the last acknowledged shop while the other tab is in flight.
+                // Do not mark it as actionable: input, stale revisions and item hits stay blocked.
+                int previous = cir$turn.pendingOffset(cir$source.stores().active());
+                if (cir$shopPage && previous >= 0) {
+                    int requestedScroll = scroll;
+                    try {
+                        scroll = previous;
+                        // Inventory updates can replace the old tab's row list while the
+                        // destination is in flight. Rebind both masks before painting it.
+                        cir$updateShop();
+                        updateButtons();
+                        super.render(graphics, x, y, partial);
+                    } finally {
+                        scroll = requestedScroll;
+                        itemHits.clear();
+                    }
+                    return;
+                }
                 String translation = "gui.teyvatdelight.katheryne.quest";
                 for (var store : cir$source.stores().headers()) {
                     if (destination.equals(store.id())) translation = store.title();
@@ -557,10 +679,17 @@ abstract class WeeklyScreenMixin extends AbstractContainerScreen<KatheryneMenu> 
             }
             return;
         }
+        // Recreate the matching native purchase and lock buttons only on a layout change.
+        if (imageHeight != cir$pageHeight()) rebuildWidgets();
         if (!cir$nav.weekly()) {
-            cir$reveal.show(menu.snapshot().stores());
+            if (cir$storeHeader()) cir$updateShop();
+            else {
+                cir$turn.clear();
+                cir$updateReveal();
+            }
             return;
         }
+        cir$turn.clear();
         cir$gem.hide();
         ci.cancel();
         itemHits.clear();
@@ -597,7 +726,7 @@ abstract class WeeklyScreenMixin extends AbstractContainerScreen<KatheryneMenu> 
     }
 
     @Unique private boolean cir$gemVisible() {
-        return scroll == 0 && !cir$nav.weekly() && minecraft.screen == this
+        return scroll == 0 && !cir$turn.hidden(0) && !cir$nav.weekly() && minecraft.screen == this
             && minecraft.isWindowActive() && minecraft.getOverlay() == null;
     }
 
@@ -622,7 +751,9 @@ abstract class WeeklyScreenMixin extends AbstractContainerScreen<KatheryneMenu> 
         require = 1, allow = 1)
     private int cir$regionalTitle(GuiGraphics g, Font font, String name, int x, int y, int color, boolean shadow,
                                   Operation<Integer> draw) {
-        if (!cir$regionalHeader(scroll + (y - 51) / 24)) return draw.call(g, font, name, x, y, color, shadow);
+        int index = scroll + (y - 51) / 24;
+        if (cir$turn.hidden(index)) return 0;
+        if (!cir$regionalHeader(index)) return draw.call(g, font, name, x, y, color, shadow);
         Component label = Component.translatable(RegionalShop.TITLE);
         int middle = y + 9;
         int width = font.width(label);
@@ -640,12 +771,13 @@ abstract class WeeklyScreenMixin extends AbstractContainerScreen<KatheryneMenu> 
         require = 1, allow = 1)
     private int cir$regionalStock(GuiGraphics g, Font font, Component stock, int x, int y, int color, boolean shadow,
                                   Operation<Integer> draw) {
-        return cir$regionalHeader(scroll + (y - 51) / 24) ? 0 : draw.call(g, font, stock, x, y, color, shadow);
+        int index = scroll + (y - 51) / 24;
+        return cir$turn.hidden(index) || cir$regionalHeader(index) ? 0 : draw.call(g, font, stock, x, y, color, shadow);
     }
 
     @ModifyReturnValue(method = "storeRows", at = @At("RETURN"))
     private List<StoreRow> cir$maskGear(List<StoreRow> rows) {
-        return cir$reveal.rows(rows);
+        return cir$turn.active() ? cir$turn.rows(rows) : cir$reveal.rows(rows);
     }
 
     @Inject(method = "itemTooltip", at = @At("HEAD"), cancellable = true)
@@ -656,7 +788,8 @@ abstract class WeeklyScreenMixin extends AbstractContainerScreen<KatheryneMenu> 
 
     @Inject(method = "renderLabels", at = @At("TAIL"))
     private void cir$drawReveal(GuiGraphics graphics, int x, int y, CallbackInfo ci) {
-        cir$reveal.draw(graphics, font, scroll);
+        if (cir$turn.active()) cir$turn.draw(graphics, scroll, purchases.size(), Util.getMillis());
+        else cir$reveal.draw(graphics, font, scroll);
         if (cir$gemVisible()) {
             cir$gem.draw(graphics, font, menu.snapshot().stores(), ((GemTimerView) (Object) menu).cir$gemSeconds(),
                 leftPos, topPos);

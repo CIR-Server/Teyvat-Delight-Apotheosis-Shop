@@ -7,6 +7,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.level.saveddata.SavedData;
 
@@ -50,6 +51,11 @@ public final class DailyShopClock extends SavedData {
     public static long cycle(MinecraftServer server, ShopDefinitions.Shop shop, long raw) {
         if (!SHOP.equals(shop.id()) || raw == Long.MIN_VALUE) return raw;
         return raw + get(server.overworld()).offset;
+    }
+
+    // Only a validated purchase in the owning menu may finish against the previous cycle.
+    public interface Checkout {
+        long cir$purchaseCycle(ServerPlayer player, ShopDefinitions.Shop shop, long current);
     }
 
     // Reuse the parent's 1-second data slot. No per-second stock packets or client-side clock.

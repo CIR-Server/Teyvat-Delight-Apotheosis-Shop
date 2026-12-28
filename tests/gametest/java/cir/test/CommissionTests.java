@@ -182,7 +182,7 @@ public final class CommissionTests {
         online.put(p.getUUID(), p);
         try {
             exercise(level, p);
-            helper.succeed();
+            ShopTurnoverTests.run(helper);
         } finally {
             online.remove(p.getUUID());
         }

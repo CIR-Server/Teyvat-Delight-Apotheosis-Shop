@@ -52,6 +52,7 @@ public final class ShopDefaults {
         if ("teyvatdelight:shop".equals(resource) || "shop".equals(resource)) {
             JsonArray regular = shop.getAsJsonArray("offers");
             if (regular != null) {
+                updateNutritionBag(regular);
                 material(regular, "ae2:certus_quartz_crystal", 8, 2);
                 material(regular, "ae2:fluix_crystal", 4, 2);
                 material(regular, "extendedae:entro_crystal", 4, 4);
@@ -93,6 +94,22 @@ public final class ShopDefaults {
             third.addProperty("enchantEquipment", false);
         }
         return shop;
+    }
+
+    // Match only Teyvat's stock offer. A pack can still set a custom price or sell a bundle.
+    private static void updateNutritionBag(JsonArray offers) {
+        for (var element : offers) {
+            var offer = element.getAsJsonObject();
+            if (!offer.has("id") || !"nutrition_bag".equals(offer.get("id").getAsString())) continue;
+            var goods = offer.getAsJsonArray("sell");
+            var price = offer.getAsJsonArray("cost");
+            if (goods != null && goods.size() == 1 && goods.get(0).equals(cost("teyvatdelight:portable_nutrition_bag", 1))
+                    && price != null && price.size() == 2 && price.contains(cost("teyvatdelight:mora", 42))) {
+                int gems = price.asList().indexOf(cost("teyvatdelight:primogem", 12));
+                if (gems >= 0) price.get(gems).getAsJsonObject().addProperty("count", 36);
+            }
+            return;
+        }
     }
 
     private static void insertRarityMaterials(JsonArray offers) {

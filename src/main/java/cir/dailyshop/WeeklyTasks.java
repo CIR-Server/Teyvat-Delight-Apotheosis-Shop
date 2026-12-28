@@ -58,6 +58,7 @@ public final class WeeklyTasks extends SavedData {
     private final Map<UUID, Progress> players = new HashMap<>();
     // Session timestamps are deliberately not saved. A restart must never credit offline time.
     private final ActivePlaytime sessions = new ActivePlaytime();
+    private final ShopLockReminders lockReminders = new ShopLockReminders();
     private long week = Long.MIN_VALUE;
     private Period period;
 
@@ -82,6 +83,10 @@ public final class WeeklyTasks extends SavedData {
 
     private static WeeklyTasks data(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, FILE);
+    }
+
+    static ShopLockReminders lockReminders(MinecraftServer server) {
+        return data(server).lockReminders;
     }
 
     private void refresh(long now) {
@@ -178,7 +183,11 @@ public final class WeeklyTasks extends SavedData {
 
     @SubscribeEvent
     public static void login(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) data(player.server).sessions.login(player);
+        if (event.getEntity() instanceof ServerPlayer player) {
+            WeeklyTasks tasks = data(player.server);
+            tasks.sessions.login(player);
+            if (ActivePlaytime.human(player)) tasks.lockReminders.login(player.getUUID(), System.currentTimeMillis());
+        }
     }
 
     @SubscribeEvent
@@ -192,13 +201,18 @@ public final class WeeklyTasks extends SavedData {
 
     @SubscribeEvent
     public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) data(player.server).sessions.logout(player);
+        if (event.getEntity() instanceof ServerPlayer player) {
+            WeeklyTasks tasks = data(player.server);
+            tasks.sessions.logout(player);
+            if (ActivePlaytime.human(player)) tasks.lockReminders.logout(player.getUUID());
+        }
     }
 
     @SubscribeEvent
     public static void tick(ServerTickEvent.Post event) {
         WeeklyTasks tasks = data(event.getServer());
         tasks.sessions.advance();
+        tasks.lockReminders.tick(event.getServer(), System.currentTimeMillis());
     }
 
     // Like CommissionBook.notify, show either the new counter or the ready message, never both.

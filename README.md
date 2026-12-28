@@ -1,17 +1,17 @@
 <a name="top"></a>
 <p align="center">
-  <img src="src/main/resources/shop-cover.png" width="112" alt="提瓦特乐事-神化商店 · Teyvat Shop">
+  <img src="src/main/resources/shop-cover.png" width="112" alt="提瓦特乐事-神化商店 · Teyvat Apoth Shop">
 </p>
 
-<h1 align="center">提瓦特乐事-神化商店 · Teyvat Shop</h1>
+<h1 align="center">提瓦特乐事-神化商店 · Teyvat Apoth Shop</h1>
 
 <p align="center">
-  <strong>Minecraft Java 1.21.1 · NeoForge · 1.3.0</strong><br>
+  <strong>Minecraft Java 1.21.1 · NeoForge · 1.3.1</strong><br>
   <a href="#简体中文"><kbd>　简体中文　</kbd></a> &nbsp; <a href="#english"><kbd>　English　</kbd></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/releases/tag/v1.3.0"><strong>下载正式版 / Download 1.3.0</strong></a> ·
+  <a href="https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/releases/tag/v1.3.1"><strong>下载正式版 / Download 1.3.1</strong></a> ·
   <a href="https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/releases">历史版本 / All releases</a> ·
   <a href="https://www.curseforge.com/minecraft/mc-mods/teyvat-delight-apotheosis-shop">CurseForge</a> ·
   <a href="CHANGELOG.md">更新日志 / Changelog</a> ·
@@ -20,7 +20,7 @@
 
 在冒险家协会找凯瑟琳接委托，派两支队伍去采集特产，或追踪神化入侵者。攒下的原石与摩拉，可以用来换神化宝石和神话装备。
 
-**Teyvat Shop** connects Teyvat’s Delight with Apotheosis. Visit Katheryne to pick up commissions, send out two expedition teams or track an invader. Spend the Primogems and Mora you earn on gems and Mythic gear.
+**Teyvat Apoth Shop** connects Teyvat’s Delight with Apotheosis. Visit Katheryne to pick up commissions, send out two expedition teams or track an invader. Spend the Primogems and Mora you earn on gems and Mythic gear.
 
 [![凯瑟琳的协会对话与七个选项 / Katheryne’s guild dialogue with seven choices](docs/screenshots/guild.png)](docs/screenshots/guild.png)
 
@@ -37,7 +37,7 @@
 <a name="install"></a>
 ### 安装与升级
 
-本页介绍 **1.3.0 正式版**。请在客户端和服务端移除旧版商店（包括测试版和旧名 `cir_daily_shop`），安装同一份 `teyvat_shop-1.3.0.jar` 后重启。
+本页介绍 **1.3.1 正式版**。请在客户端和服务端移除旧版商店（包括测试版和旧名 `cir_daily_shop`），安装同一份 `teyvat_shop-1.3.1.jar` 后重启。
 
 | 必需项 | 版本 |
 | --- | --- |
@@ -79,16 +79,16 @@
 
 每日商店依次提供宝石、神话装备、材料或钻石装备，以及每份 8 个的神化珍宝材料。神话装备先显示问号，40 游戏刻后揭晓。反复打开商店不会重抽商品。常规商店底部的「地区限定」根据凯瑟琳脚下的群系提供三种商品。[查看价格和概率](#offers)
 
-**刷到完美宝石时**，未查看的宝石可以跨天保留。连续查看 2 秒后开始 10 分钟游戏时间倒计时。到期后，第一格从全部三档纯度重新抽取并重置限购。倒计时期间，手动使用商店刷新卡或重置卡可能把它换掉。想留下来就先用锁定卡。
+**刷到完美宝石时**，未查看的宝石可以跨天保留。连续查看 2 秒后开始独立的 10 分钟游戏时间倒计时。换日、商店刷新卡和重置卡都会保留宝石和剩余时间。使用锁定卡会暂停倒计时，锁定到期后从暂停处继续。买走宝石即解除锁定。倒计时结束时，第一格从全部三档纯度重新抽取并重置限购。
 
 | 卡片 | 用法 |
 | --- | --- |
-| **锁定卡** | 常规商店每轮限购 1 张，售价 10 摩拉。点击每日商店交易键旁的小锁并确认。锁定商品和剩余购买次数会保留至售罄，换日、商店刷新卡和重置卡都不会清除。 |
+| **锁定卡** | 常规商店每轮限购 1 张，售价 10 摩拉。点击每日商店商品旁的小锁并确认，消耗 1 张卡，保留该商品和剩余购买次数 **24 小时（现实时间，含离线）**。在此期间，换日、商店刷新卡和重置卡都不会换掉该商品。 |
 | **商店刷新卡** | 主手持卡右键凯瑟琳，刷新两类商店并保留任务进度。右键流浪商人则补满已售罄的非神化宝石交易。没有可补货的交易时不消耗卡。 |
 | **重置卡** | **请先领完奖励。** 主手持卡右键凯瑟琳，重抽每日委托，个人周任务推进到下一周，同时刷新商店、清除购买记录及待领奖励。每人每个自然周限用 1 张，不影响派遣和其他玩家。 |
 | **大伟黑金卡** | 与一颗未达完美的神化宝石无序合成，升级为同种完美宝石。也可主手持卡、副手拿装备，对空右键，修改一条数值型词缀。 |
 
-在黑金卡界面中，「调整数值」用滑杆调整原属性，「修改属性」在最多两个适配该装备的候选和原属性之间循环。候选数值固定在当前品质的 40%–100% 档位。弓不会抽到幸运或移动速度。确认有效修改后才扣卡。
+在黑金卡界面中，「调整数值」用滑杆调整原属性，「修改属性」在最多两个适配该装备的候选和原属性之间循环。候选数值固定在当前品质的 40%–100% 档位。武器不会抽到幸运值，弓也不会抽到移动速度。只有神化识别为纯挖掘工具的物品（如锹和镐），在没有其他合法工具词缀时才可能抽到幸运值。确认有效修改后才扣卡。
 
 <a name="reference"></a>
 ### 玩法速查
@@ -143,7 +143,9 @@
 | 退化宝石 ×16 | 恶魂之泪 ×8 |
 | 远古残骸粉 ×8 | 下界合金碎片 ×8 |
 
-只有仍有库存、带限购且不属于抽奖的每日商品可以锁定。下列宝箱每箱最多出 1 张卡，正幸运只提高概率。
+只有仍有库存、带限购且不属于抽奖的每日商品可以锁定。将鼠标放在小锁上可查看剩余时间。锁定剩余不足 2 小时后，在线时每 15 分钟收到一次聊天提醒。登录时已进入提醒时段的玩家会在登录 10 秒后收到首次提醒。**剩余不足 2 小时**时，再消耗 1 张锁定卡，即可从原到期时间起延长 24 小时。到期或售罄时自动解锁，商品留到下次刷新。完美宝石仍按自己的倒计时换货。
+
+下列宝箱每箱最多出 1 张卡，正幸运只提高概率。
 
 | 宝箱 | 卡片 | 基础 | 每点幸运 | 上限 |
 | --- | --- | ---: | ---: | ---: |
@@ -153,7 +155,11 @@
 </details>
 
 <details>
-<summary>常规商店与地区限定的摩拉价格</summary>
+<summary>常规商店与地区限定价格</summary>
+
+在窗口高度足够时，常规商店和每日商店每页显示 6 行，底部预留交易反馈和倒计时。换日时，服务端在刷新当刻收到的有效交易按原商品和原价格结算。留在页面查看时，刷新中的货架会显示一秒的加载动画，已锁定的商品和仍在独立计时的完美宝石继续显示。
+
+叁零式·便携营养袋的默认售价为 **42 摩拉 + 36 原石**，每个商店日限购 1 个。安装 Curios 后可放入腰带槽，取用食物仍需手持。
 
 下列商品每个商店日每项限购 10 份，山羊角限购 1 份，细雪桶限购 2 份。括号中为每份所需的摩拉数。
 
@@ -273,7 +279,7 @@ python tests/check.py --mods /path/to/mods --jdk /path/to/jdk-21 --gson /path/to
 <a name="install-en"></a>
 ### Installation
 
-This guide covers **1.3.0**. Remove previous shop JARs, including beta builds and the old `cir_daily_shop` mod. Install `teyvat_shop-1.3.0.jar` on both the client and the server, then restart both.
+This guide covers **1.3.1**. Remove previous shop JARs, including beta builds and the old `cir_daily_shop` mod. Install `teyvat_shop-1.3.1.jar` on both the client and the server, then restart both.
 
 | Required | Version |
 | --- | --- |
@@ -315,16 +321,16 @@ Select a target for a free location marker. Confirm **5 Mora** to update its pos
 
 The Daily Shop rolls a gem, a mystery Mythic item, a material or diamond gear offer, and a batch of eight rarity materials. The mystery item appears after 40 ticks. Reopening the shop keeps your rolls. Scroll to **Regional Exclusives** in the regular shop for three offers based on Katheryne’s biome. [Prices and odds](#offers-en)
 
-**Found a Perfect gem?** It waits across day changes until you view it for two seconds. Then a 10-minute game timer starts. At expiry the slot rerolls across all three purities with a fresh purchase limit. A manual shop refresh or reset can replace it during the countdown. Use a lock if you want to keep it.
+**Found a Perfect gem?** It stays until you view it for two continuous seconds. Its own 10-minute in-game timer then starts. The gem and its remaining time survive day changes, Shop Refresh Cards and Reset Cards. A Shop Lock Card pauses the timer, which resumes where it left off when the lock expires. Buying the gem ends the lock. When the timer runs out, the first slot rerolls across all three purities with a fresh purchase limit.
 
 | Card | How to use it |
 | --- | --- |
-| **Shop Lock Card** | Buy one per regular shop refresh for 10 Mora. Click the lock beside an eligible Daily Shop offer and confirm. The item and remaining stock survive day changes and both the Shop Refresh Card and the Reset Card until sold out. |
+| **Shop Lock Card** | Buy one per regular shop refresh for 10 Mora. Click the lock beside a Daily Shop offer and confirm to spend one card. The offer and its remaining stock stay in place for **24 real hours, including time offline**, even through day changes, Shop Refresh Cards and Reset Cards. |
 | **Shop Refresh Card** | Hold it in your main hand and right-click Katheryne to refresh both shops while keeping your quests. On a Wandering Trader, it restocks sold-out trades except Apotheosis gems. No eligible trade means no card spent. |
 | **Reset Card** | **Claim pending rewards first.** Right-click Katheryne with the card in your main hand to redraw commissions, advance your personal weekly board and reset shopping records. Unclaimed rewards are lost. Limited to once per player per server week. Expeditions and other players are unaffected. |
 | **Dawei’s Black Gold Card** | Craft it with a non-Perfect gem to upgrade that gem to Perfect. To edit one numeric affix instead, hold the card in your main hand, put the gear in your offhand and right-click the air. |
 
-In the editor, adjust the original value with the slider or cycle through up to two compatible replacements and back to the original. Replacements have a fixed roll within 40%–100% of the current rarity’s range. Bows exclude luck and movement speed. Only a confirmed change costs a card.
+In the editor, adjust the original value with the slider or cycle through up to two compatible replacements and back to the original. Replacements have a fixed roll within 40%–100% of the current rarity’s range. Weapons exclude Luck, and bows also exclude movement speed. Only dedicated digging tools recognized by Apotheosis, such as shovels and pickaxes, can roll Luck when no other compatible tool stat remains. Only a confirmed change costs a card.
 
 <a name="reference-en"></a>
 ### Quick reference
@@ -379,7 +385,9 @@ The six-hour goal includes the first two hours. Active time pauses after ten min
 | 16 Degeneration Gems | 8 Ghast Tears |
 | 8 Ancient Debris Dust | 8 Netherite Scrap |
 
-Only limited, in-stock, non-lottery Daily Shop offers can be locked. Each chest below can roll at most one card. Positive Luck only increases the chance.
+Only limited, in-stock, non-lottery Daily Shop offers can be locked. Hover over the lock to check the time left. During the final two hours, Katheryne sends a chat reminder every 15 minutes while you are online. If you join during this window, the first reminder arrives 10 seconds after login. With **less than 2 hours left**, spend another Shop Lock Card to add 24 hours to the original expiry time. The lock ends when it expires or the item sells out. The offer stays until the next refresh. Perfect gems follow their own timer.
+
+Each chest below can roll at most one card. Positive Luck only increases the chance.
 
 | Chest | Card | Base | Per Luck point | Cap |
 | --- | --- | ---: | ---: | ---: |
@@ -389,7 +397,11 @@ Only limited, in-stock, non-lottery Daily Shop offers can be locked. Each chest 
 </details>
 
 <details>
-<summary>Regular shop and regional prices in Mora</summary>
+<summary>Regular shop and regional prices</summary>
+
+Both shops show six rows when the window is tall enough, with a separate space for feedback and the countdown. Valid purchases received on the server tick of the daily restock use the previous offer and price. If you are browsing, a one-second spinner appears while new stock loads. Locked offers and protected Perfect gems stay visible.
+
+The regular shop sells **NRE (Menu 30)** for **42 Mora + 36 Primogems** by default, limited to one per shop day. With Curios installed, you can equip the bag in the belt slot. Hold it in your hand to use it.
 
 Each entry below has a limit of 10 batches per shop day, except the Goat Horn (1) and Powder Snow Bucket (2). The number in parentheses is the Mora price per batch.
 

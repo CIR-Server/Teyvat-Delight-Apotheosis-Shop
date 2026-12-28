@@ -1,3 +1,31 @@
+# 1.3.1 · Teyvat Apoth Shop
+
+## 简体中文
+
+- 修复切换商店标签时的白闪。商店默认显示 6 行，底部单独保留反馈和倒计时空间，小窗口仍可滚动。
+- 换日当刻，服务端按刷新前的商品、售价和限购结算有效交易。浏览中的货架用 1 秒加载动画过渡。已锁定的商品和受独立计时保护的完美宝石保留原库存与计时。
+- 修复商店刷新卡和重置卡可能重置完美宝石计时的问题。用锁定卡锁住完美宝石时暂停其独立计时，到期后继续。
+- 锁定卡每次生效 24 小时，离线计时。剩余不足 2 小时可消耗一张卡，从原到期时间续加 24 小时。到期或售罄后解除锁定，下次刷新时换货。旧版无期限锁定从首次升级读取起保留 24 小时。
+- 锁定剩余不足 2 小时时，在线玩家每 15 分钟收到聊天提醒。在此期间上线，首次提醒在登录 10 秒后发送。小锁悬停提示、锁定卡说明和凯瑟琳问答同步更新。
+- 叁零式·便携营养袋默认售价调整为 42 摩拉和 36 原石，每个商店日限购 1 个。安装 Curios 后可以放入腰带槽，食用操作仍需手持。
+- 大伟黑金卡仅在纯挖掘工具没有其他合法替换词缀时提供幸运值。武器和兼作武器的工具仍排除幸运值。保留其他模组对实际属性的调整。
+- 模组列表显示名改为 Teyvat Apoth Shop。模组 ID 仍为 `teyvat_shop`。
+
+请同时更新客户端和服务端。移除旧版商店 JAR，只保留 `teyvat_shop-1.3.1.jar`。
+
+## English
+
+- Fixed the bright flash when switching shop tabs. Both shops fit six rows at standard GUI sizes, with room for purchase feedback and the timer. Short windows retain scrolling.
+- Valid purchases received during the server's restock tick now use the previous item, price and stock limit. When browsing, a one-second spinner replaces only the rows being refreshed. Locked items and protected Perfect gems remain visible.
+- Fixed Perfect gem timers across day changes, Shop Refresh Cards and Reset Cards. A paid lock pauses the independent gem timer until the lock expires.
+- Shop Lock Cards last 24 real hours, including time offline. With less than two hours left, another card adds 24 hours to the existing deadline. Expired or sold-out offers unlock and rotate at the next restock. Legacy locks receive 24 hours when first loaded after upgrading.
+- During the final two hours, online players receive chat reminders every 15 minutes. Joining during this period triggers a reminder after 10 seconds. Hover over the lock for the time left. Updated card tooltips and Katheryne’s help.
+- NRE (Menu 30) now costs 42 Mora and 36 Primogems by default, limited to one per shop day. It fits the Curios belt slot. Hold the bag to eat from it.
+- The Black Gold Card offers Luck as a last resort for dedicated digging tools with no other valid replacement. Weapons and hybrid weapons are excluded. Other mods’ stat scaling remains intact.
+- The mod list now displays Teyvat Apoth Shop. The mod ID remains `teyvat_shop`.
+
+Update both client and server. Remove older shop JARs and install only `teyvat_shop-1.3.1.jar`.
+
 # 1.3.0 · Release / 正式版
 
 ## English

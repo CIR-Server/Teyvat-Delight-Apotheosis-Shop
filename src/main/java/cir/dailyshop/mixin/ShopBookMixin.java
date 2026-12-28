@@ -1,6 +1,7 @@
 package cir.dailyshop.mixin;
 
 import cir.dailyshop.DailyShop;
+import cir.dailyshop.DailyShopClock;
 import cir.dailyshop.GemTimerView;
 import cir.dailyshop.PerfectGemStock;
 import cir.dailyshop.RegionalShop;
@@ -56,16 +57,32 @@ public abstract class ShopBookMixin implements PerfectGemStock {
     // No record for other offers. -1 means frozen until seen. Otherwise this is a gameTime deadline.
     @Unique private final Map<UUID, Long> cir$until = new HashMap<>();
 
+    @Override public Object cir$stockIdentity(ServerPlayer player, String store) {
+        var shops = players.get(player.getUUID());
+        return shops == null ? null : shops.get(store);
+    }
+
+    @ModifyExpressionValue(method = "stock", at = @At(value = "INVOKE",
+        target = "Lcom/guoche/teyvatdelight/entity/katheryne/ShopDefinitions;cycle(Lnet/minecraft/server/MinecraftServer;Lcom/guoche/teyvatdelight/entity/katheryne/ShopDefinitions$Shop;)J"),
+        require = 1, allow = 1)
+    private long cir$settlementCycle(long current, ServerPlayer player, ShopDefinitions.Shop shop) {
+        return player.containerMenu instanceof DailyShopClock.Checkout checkout
+            ? checkout.cir$purchaseCycle(player, shop, current) : current;
+    }
+
     @Override public Map<String, Object> cir$dailyEntries(ServerPlayer player) {
         var shops = players.get(player.getUUID());
         var stock = shops == null ? null : shops.get(cir$daily);
         return stock == null ? Map.of() : stock.cir$entries();
     }
 
-    @Override public void cir$reserveOffer(ServerPlayer player, String key, ShopLockView.Entry entry) {
-        entry.cir$hold(true);
-        // A paid reservation supersedes the gem's independent countdown.
-        if (GemTimerView.OFFER.equals(key)) cir$until.remove(player.getUUID());
+    @Override public void cir$reserveOffer(ServerPlayer player, String key, ShopLockView.Entry entry, long until) {
+        long paused = entry.cir$pausedGemTicks();
+        if (GemTimerView.OFFER.equals(key) && entry.cir$isPerfect()) {
+            Long end = cir$until.remove(player.getUUID());
+            if (end != null) paused = end < 0 ? -1 : Math.max(1, end - player.server.overworld().getGameTime());
+        }
+        entry.cir$hold(until, paused);
         dirty.run();
     }
 
@@ -75,7 +92,8 @@ public abstract class ShopBookMixin implements PerfectGemStock {
         if (!cir$daily.equals(shop.id())) return;
         if (cir$dailyEntries(player).get(offer.id()) instanceof ShopLockView.Entry entry && entry.cir$isHeld()
                 && ((ShopBook) (Object) this).remaining(player, shop, offer) == 0) {
-            entry.cir$hold(false);
+            entry.cir$hold(0L, 0L);
+            cir.dailyshop.ShopLockReminders.changed(player);
             dirty.run();
         }
     }
@@ -90,10 +108,10 @@ public abstract class ShopBookMixin implements PerfectGemStock {
         // together, preserving lifetime trade counts, custom shops and all commission state.
         var book = (ShopBook) (Object) this;
         UUID id = player.getUUID();
+        cir$expireGem(player);
         var previous = players.get(id);
         Long timer = cir$until.get(id);
-        // A Perfect gem is also naturally locked until the player has seen it.
-        if (timer != null && timer != -1L) cir$until.remove(id);
+        // Both the unseen lock and the running Perfect timer survive a manual refresh.
         players.put(id, previous == null ? new HashMap<>() : new HashMap<>(previous));
         try {
             book.refresh(player, regular);
@@ -121,15 +139,15 @@ public abstract class ShopBookMixin implements PerfectGemStock {
         // The full reset also rerolls ordinary goods. Leave paid reservations in place until
         // refresh() transfers the same entries, including their existing purchase counts.
         UUID id = player.getUUID();
-        boolean unseenPerfect = cir$until.getOrDefault(id, 0L) == -1L;
-        if (!unseenPerfect) cir$until.remove(id);
+        cir$expireGem(player);
+        boolean keepPerfect = cir$until.containsKey(id);
         var shops = players.get(id);
         if (shops != null) {
             shops.keySet().removeIf(name -> !cir$daily.equals(name));
             var saved = shops.get(cir$daily);
             if (saved != null) {
                 saved.cir$entries().entrySet().removeIf(e ->
-                    !(unseenPerfect && GemTimerView.OFFER.equals(e.getKey()))
+                    !(keepPerfect && GemTimerView.OFFER.equals(e.getKey()))
                     && !((ShopLockView.Entry) e.getValue()).cir$isHeld());
                 if (saved.cir$entries().isEmpty()) shops.remove(cir$daily);
             }
@@ -154,7 +172,18 @@ public abstract class ShopBookMixin implements PerfectGemStock {
     @Override public boolean cir$expireGem(ServerPlayer player) {
         UUID id = player.getUUID();
         Long end = cir$until.get(id);
-        if (end == null || end == -1L || player.server.overworld().getGameTime() < end) return false;
+        if (end == null) {
+            // Paid time uses a wall clock. The independent Perfect offer uses game ticks.
+            if (cir$dailyEntries(player).get(GemTimerView.OFFER) instanceof ShopLockView.Entry gem
+                    && gem.cir$pausedGemTicks() != 0 && !gem.cir$isHeld()) {
+                long ticks = gem.cir$pausedGemTicks();
+                gem.cir$hold(0L, 0L);
+                cir$until.put(id, ticks < 0 ? -1L : player.server.overworld().getGameTime() + ticks);
+                dirty.run();
+            }
+            return false;
+        }
+        if (end == -1L || player.server.overworld().getGameTime() < end) return false;
         cir$until.remove(id);
         var shops = players.get(id);
         if (shops != null && shops.get(cir$daily) != null) shops.get(cir$daily).cir$entries().remove(GemTimerView.OFFER);
@@ -174,7 +203,7 @@ public abstract class ShopBookMixin implements PerfectGemStock {
     private Object cir$keepPerfect(Map<?, ?> map, Object key, Object replacement, Operation<Object> put,
                                     ServerPlayer player, ShopDefinitions.Shop shop) {
         if (cir$daily.equals(key) && map.get(key) instanceof ShopStockAccess previous) {
-            boolean perfectTimer = cir$until.containsKey(player.getUUID()) && !cir$expireGem(player);
+            boolean perfectTimer = !cir$expireGem(player) && cir$until.containsKey(player.getUUID());
             var next = ((ShopStockAccess) replacement).cir$entries();
             for (var offer : shop.offers()) {
                 Object entry = previous.cir$entries().get(offer.id());
@@ -206,8 +235,13 @@ public abstract class ShopBookMixin implements PerfectGemStock {
             if (stock == null) return;
             var entries = root.getCompound(id.toString()).getCompound(cir$daily).getCompound("Entries");
             stock.cir$entries().forEach((key, value) -> {
-                if (((ShopLockView.Entry) value).cir$isHeld())
-                    entries.getCompound(key).putBoolean(ShopLockView.SAVED_KEY, true);
+                var entry = (ShopLockView.Entry) value;
+                if (entry.cir$lockedUntil() == 0L && entry.cir$pausedGemTicks() == 0L) return;
+                var saved = entries.getCompound(key);
+                if (entry.cir$isHeld()) saved.putLong(ShopLockView.UNTIL_KEY, entry.cir$lockedUntil());
+                // An offline player's lock can expire between saves, before the gem is resumed.
+                if (entry.cir$pausedGemTicks() != 0L)
+                    saved.putLong(ShopLockView.PAUSED_KEY, entry.cir$pausedGemTicks());
             });
         });
     }
@@ -220,8 +254,19 @@ public abstract class ShopBookMixin implements PerfectGemStock {
             if (stock == null) return;
             CompoundTag data = root.getCompound(id.toString()).getCompound(cir$daily);
             var entries = data.getCompound("Entries");
-            stock.cir$entries().forEach((key, value) -> ((ShopLockView.Entry) value)
-                .cir$hold(entries.getCompound(key).getBoolean(ShopLockView.SAVED_KEY)));
+            stock.cir$entries().forEach((key, value) -> {
+                CompoundTag saved = entries.getCompound(key);
+                var entry = (ShopLockView.Entry) value;
+                long until = saved.getLong(ShopLockView.UNTIL_KEY);
+                long paused = saved.getLong(ShopLockView.PAUSED_KEY);
+                if (until == 0L && saved.getBoolean(ShopLockView.SAVED_KEY)) {
+                    // Old saves knew only a boolean and have no start date.
+                    until = System.currentTimeMillis() + ShopLockView.LOCK_MS;
+                    if (GemTimerView.OFFER.equals(key) && entry.cir$isPerfect()) paused = -1L;
+                    dirty.run();
+                }
+                entry.cir$hold(until, paused);
+            });
             if (stock.cir$entries().get(GemTimerView.OFFER) instanceof ShopLockView.Entry gem
                     && !gem.cir$isHeld() && data.contains(cir$untilKey, Tag.TAG_LONG))
                 cir$until.put(id, data.getLong(cir$untilKey));

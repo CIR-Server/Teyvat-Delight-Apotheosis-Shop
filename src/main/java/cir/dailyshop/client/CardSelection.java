@@ -24,11 +24,12 @@ final class CardSelection {
 
     void selectSource(int delta) {
         sourceIndex = Math.floorMod(sourceIndex + delta, sourceCount());
+        if (alternatives() == 0) replacing = false;
         reset();
     }
 
     void setReplacing(boolean value) {
-        if (replacing == value) return;
+        if (replacing == value || (value && alternatives() == 0)) return;
         replacing = value;
         reset();
     }

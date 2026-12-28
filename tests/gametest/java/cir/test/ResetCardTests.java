@@ -113,8 +113,8 @@ public final class ResetCardTests {
             && fresh.quests.stream().noneMatch(q -> oldIds.contains(q.id)) && fresh.totalCompleted == 15,
             "Daily commissions, milestone or lifetime count were reset incorrectly");
         check(stores.tradeCount(player) == 0 && stores.remaining(player, regular, bundle) == bundle.limit()
-            && stores.remaining(player, daily, gem) > 0 && timer.cir$gemSeconds(player) != 600,
-            "Purchase records or the previous Perfect gem timer survived a reset");
+            && stores.remaining(player, daily, gem) == 0 && timer.cir$gemSeconds(player) == 600,
+            "Reset failed to clear ordinary purchases or disturbed the timed Perfect gem");
         check(WeeklyTasks.view(player).cycleWeek() == oldWeek + 7 && worldTime == level.getDayTime(),
             "Personal week did not advance independently");
         check(ledger.commissionState(other).remainder == 3 && ledger.commissionState(other).pending.size() == 1
@@ -148,8 +148,8 @@ public final class ResetCardTests {
         check(other.interactOn(npc, HAND).consumesAction() && other.getMainHandItem().getCount() == 2,
             "Shop refresh did not use one card");
         other.expect("shop_refresh_card", "success", 0xB5F454);
-        check(stores.remaining(other, regular, bundle) == bundle.limit() && stores.remaining(other, daily, gem) > 0
-            && timer.cir$gemSeconds(other) != 600 && stores.tradeCount(other) == 1
+        check(stores.remaining(other, regular, bundle) == bundle.limit() && stores.remaining(other, daily, gem) == 0
+            && timer.cir$gemSeconds(other) == 600 && stores.tradeCount(other) == 1
             && stores.remaining(reborn, regular, bundle) == bundle.limit() - 1, "Incorrect personal shop refresh");
         check(beforeDaily != null && beforeDaily.equals(cir.dailyshop.DailyRefresh.view(other))
             && beforeIds.equals(ledger.commissionState(other).quests.stream().map(q -> q.id).toList())

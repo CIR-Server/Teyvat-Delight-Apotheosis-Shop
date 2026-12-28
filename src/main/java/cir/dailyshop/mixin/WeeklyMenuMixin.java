@@ -16,7 +16,6 @@ import cir.dailyshop.WeeklyTasks;
 import com.guoche.teyvatdelight.entity.katheryne.ShopDefinitions;
 import com.guoche.teyvatdelight.entity.katheryne.KatheryneSnapshot;
 import java.util.Map;
-import java.util.Set;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import cir.dailyshop.WeeklyView;
 import com.google.gson.Gson;
@@ -24,6 +23,7 @@ import com.guoche.teyvatdelight.entity.katheryne.CommissionConfig;
 import com.guoche.teyvatdelight.entity.katheryne.KatheryneData;
 import com.guoche.teyvatdelight.entity.katheryne.KatheryneEntity;
 import com.guoche.teyvatdelight.entity.katheryne.KatheryneMenu;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import java.util.List;
@@ -41,7 +41,7 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value = KatheryneMenu.class, remap = false)
-abstract class WeeklyMenuMixin implements GemTimerView, ScoutTracking.Menu {
+abstract class WeeklyMenuMixin implements GemTimerView, ScoutTracking.Menu, DailyShopClock.Checkout {
     @Shadow @Final private ServerPlayer serverPlayer;
     @Shadow @Final private KatheryneEntity katheryne;
     @Shadow private long frame;
@@ -49,12 +49,19 @@ abstract class WeeklyMenuMixin implements GemTimerView, ScoutTracking.Menu {
     @Shadow private long lastShopCycle;
     @Unique private Map<String, Object> cir$previewEntries = Map.of();
     @Unique private long cir$shopFrame;
+    @Unique private long cir$lockTime, cir$nextUnlock;
     @Shadow private String feedback;
     @Unique private DailyRefreshView cir$refreshView;
     @Shadow private String activeStore;
     @Unique private DailyShopClock.StoreTimer cir$timer;
     @Unique private long cir$lockedSince = -1;
     @Unique private PerfectGemStock cir$stock;
+    @Unique private String cir$shownStore = "";
+    @Unique private Object cir$shownStock;
+    @Unique private boolean cir$closing;
+    @Unique private int cir$closingTick;
+    @Unique private int cir$lastSaleTick = -1;
+    @Unique private ShopDefinitions.Shop cir$checkout;
 
     @Override public int cir$gemSeconds() {
         return cir$timer == null ? 0 : cir$timer.gemSeconds();
@@ -117,6 +124,13 @@ abstract class WeeklyMenuMixin implements GemTimerView, ScoutTracking.Menu {
         return true;
     }
 
+    // Only resample the server clock on a real packet. commissions() is also compared
+    // outside send() to detect changes, so a moving sample there would force extra sends.
+    @Inject(method = "send", at = @At("HEAD"))
+    private void cir$sampleClock(CallbackInfo ci) {
+        cir$lockTime = System.currentTimeMillis();
+    }
+
     // Keep the parent's existing per-viewer packet, revision checks and inventory sync.
     @WrapOperation(method = "commissions", at = @At(value = "INVOKE",
         target = "Lcom/google/gson/Gson;toJson(Ljava/lang/Object;)Ljava/lang/String;"))
@@ -124,13 +138,77 @@ abstract class WeeklyMenuMixin implements GemTimerView, ScoutTracking.Menu {
         if (serverPlayer == null) return original.call(gson, commissions);
         cir$last = WeeklyTasks.view(serverPlayer);
         cir$refreshView = DailyRefresh.view(serverPlayer);
-        var locks = ShopLockView.DAILY.equals(activeStore)
-            ? ShopLockView.held(cir$book().cir$dailyEntries(serverPlayer)) : Set.<String>of();
         long now = System.currentTimeMillis();
+        var deadlines = ShopLockView.DAILY.equals(activeStore)
+            ? ShopLockView.deadlines(cir$book().cir$dailyEntries(serverPlayer), now) : Map.<String, Long>of();
+        cir$nextUnlock = 0L;
+        for (long end : deadlines.values())
+            if (cir$nextUnlock == 0L || end < cir$nextUnlock) cir$nextUnlock = end;
         if (cir$guild == null || now >= cir$guild.nextReset()) {
             cir$guild = Expeditions.get(serverPlayer).apply(serverPlayer, now, 0, "", cir$guild);
         }
-        return cir$last.attach(gson, commissions, cir$notice, cir$refreshView, locks, cir$guild);
+        // lastShopCycle describes the stock in the packet, even if a commission-only
+        // patch happens to be sent before the new day's full shop snapshot.
+        Long period = activeStore.isEmpty() ? null : lastShopCycle;
+        return cir$last.attach(gson, commissions, cir$notice, cir$refreshView, deadlines.keySet(), cir$guild,
+            period, period != null && cir$lastSaleTick == serverPlayer.server.getTickCount(), deadlines, cir$lockTime);
+    }
+
+    // Do not let the automatic broadcast beat a purchase queued for the same server tick.
+    // The ticket belongs to this menu and the exact stock instance that was shown.
+    @Unique private boolean cir$closingNow(long current) {
+        if (serverPlayer == null || serverPlayer.containerMenu != (Object) this || cir$shownStock == null
+                || !activeStore.equals(cir$shownStore) || lastShopCycle == Long.MIN_VALUE
+                || current <= lastShopCycle || lastRules != CommissionConfig.revision()
+                || cir$book().cir$stockIdentity(serverPlayer, activeStore) != cir$shownStock) return false;
+        int tick = serverPlayer.server.getTickCount();
+        if (!cir$closing) {
+            cir$closing = true;
+            cir$closingTick = tick;
+        }
+        return tick == cir$closingTick;
+    }
+
+    @Inject(method = "broadcastChanges", at = @At(value = "INVOKE",
+        target = "Lcom/guoche/teyvatdelight/entity/katheryne/KatheryneMenu;sendSnapshot()V"), cancellable = true)
+    private void cir$finishTick(CallbackInfo ci) {
+        var shop = ShopDefinitions.get(activeStore);
+        if (shop != null && cir$closingNow(ShopDefinitions.cycle(serverPlayer.server, shop))) ci.cancel();
+    }
+
+    // Retain all native frame, key, visible-index, rules, balance and limit checks.
+    @ModifyExpressionValue(method = "handleAction(Lnet/minecraft/server/level/ServerPlayer;IIJLjava/lang/String;)V",
+        at = @At(value = "INVOKE",
+            target = "Lcom/guoche/teyvatdelight/entity/katheryne/ShopDefinitions;cycle(Lnet/minecraft/server/MinecraftServer;Lcom/guoche/teyvatdelight/entity/katheryne/ShopDefinitions$Shop;)J"),
+        require = 1, allow = 1)
+    private long cir$validatePeriod(long now, ServerPlayer player, int kind, int index, long revision, String key) {
+        return kind == 5 && player == serverPlayer && revision == frame && cir$closingNow(now) ? lastShopCycle : now;
+    }
+
+    @WrapOperation(method = "handleAction(Lnet/minecraft/server/level/ServerPlayer;II)V", at = @At(value = "INVOKE",
+        target = "Lcom/guoche/teyvatdelight/entity/katheryne/ShopBook;buy(Lnet/minecraft/server/level/ServerPlayer;Lcom/guoche/teyvatdelight/entity/katheryne/ShopDefinitions$Shop;Lcom/guoche/teyvatdelight/entity/katheryne/ShopDefinitions$Offer;)Ljava/lang/String;"),
+        require = 1, allow = 1)
+    private String cir$buy(com.guoche.teyvatdelight.entity.katheryne.ShopBook book, ServerPlayer buyer,
+                            ShopDefinitions.Shop shop, ShopDefinitions.Offer offer, Operation<String> buy,
+                            ServerPlayer player, int kind, int index) {
+        if (kind != 5 || buyer != serverPlayer || !shop.id().equals(activeStore)) return buy.call(book, buyer, shop, offer);
+        if (cir$closing) {
+            if (!cir$closingNow(ShopDefinitions.cycle(buyer.server, shop)) || cir$checkout != null)
+                return "gui.teyvatdelight.katheryne.stale";
+            cir$checkout = shop;
+        }
+        try {
+            String status = buy.call(book, buyer, shop, offer);
+            if (status.isEmpty()) cir$lastSaleTick = buyer.server.getTickCount();
+            return status;
+        } finally {
+            // The parent's following sendActionSnapshot immediately rolls the new stock.
+            cir$checkout = null;
+        }
+    }
+
+    @Override public long cir$purchaseCycle(ServerPlayer player, ShopDefinitions.Shop shop, long current) {
+        return cir$checkout == shop && player == serverPlayer ? lastShopCycle : current;
     }
 
     // A sale may expire mid-day without changing the shop cycle. Replace only its first Entry.
@@ -142,6 +220,8 @@ abstract class WeeklyMenuMixin implements GemTimerView, ScoutTracking.Menu {
                 cir$lockedSince = -1;
                 ((KatheryneMenu) (Object) this).sendSnapshot();
             }
+            if (cir$nextUnlock > 0 && System.currentTimeMillis() >= cir$nextUnlock)
+                ((KatheryneMenu) (Object) this).sendCommissionUpdate();
             if (cir$book().cir$gemSeconds(serverPlayer) == GemTimerView.LOCKED) {
                 if (cir$lockedSince < 0) cir$lockedSince = serverPlayer.server.overworld().getGameTime();
                 return;
@@ -177,6 +257,9 @@ abstract class WeeklyMenuMixin implements GemTimerView, ScoutTracking.Menu {
         // Only store changes invalidate an in-flight lock. Other updates also advance frame.
         if (replace || index >= 0) cir$shopFrame = frame;
         if (!replace) return;
+        cir$closing = false;
+        cir$shownStore = activeStore;
+        cir$shownStock = activeStore.isEmpty() ? null : cir$book().cir$stockIdentity(serverPlayer, activeStore);
         cir$previewEntries = ShopLockView.DAILY.equals(activeStore)
             ? Map.copyOf(cir$book().cir$dailyEntries(serverPlayer)) : Map.of();
     }
@@ -201,7 +284,7 @@ abstract class WeeklyMenuMixin implements GemTimerView, ScoutTracking.Menu {
         menu.sendCommissionUpdate();
     }
 
-    @Unique private void cir$confirmLock(ServerPlayer player, int index, long revision, String key) {
+    @Unique private void cir$confirmLock(ServerPlayer player, int index, long revision, String key, boolean renewal) {
         KatheryneMenu menu = (KatheryneMenu) (Object) this;
         if (player == null || serverPlayer != player || player.containerMenu != menu || katheryne == null
                 || player.level() != katheryne.level() || !menu.stillValid(player) || !player.isAlive()
@@ -214,14 +297,14 @@ abstract class WeeklyMenuMixin implements GemTimerView, ScoutTracking.Menu {
                 && lastShopCycle == ShopDefinitions.cycle(player.server, daily) && !cir$book().cir$expireGem(player)) {
             List<ItemStack> before = inventorySnapshot();
             result = ShopLockView.confirm(player, KatheryneData.get(player.server).stores, index, key,
-                cir$previewEntries.get(key));
+                cir$previewEntries.get(key), renewal);
             if (result == ShopLockView.Result.SUCCESS) {
                 ActiveInput.mark(player);
                 syncInventory(player, before);
             }
         }
         String message = switch (result) {
-            case SUCCESS -> "success";
+            case SUCCESS -> renewal ? "renew_success" : "success";
             case MISSING -> "missing";
             case STALE -> "stale";
         };
@@ -268,9 +351,9 @@ abstract class WeeklyMenuMixin implements GemTimerView, ScoutTracking.Menu {
             cir$guildAction(player, kind, index, revision, key);
             return;
         }
-        if (kind == ShopLockView.ACTION) {
+        if (kind == ShopLockView.ACTION || kind == ShopLockView.RENEW) {
             ci.cancel();
-            cir$confirmLock(player, index, revision, key);
+            cir$confirmLock(player, index, revision, key, kind == ShopLockView.RENEW);
             return;
         }
         if (kind == DailyRefreshView.ACTION) {

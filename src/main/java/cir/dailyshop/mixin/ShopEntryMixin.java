@@ -12,10 +12,15 @@ import org.spongepowered.asm.mixin.Unique;
 @Mixin(targets = "com.guoche.teyvatdelight.entity.katheryne.ShopBook$Entry", remap = false)
 abstract class ShopEntryMixin implements ShopLockView.Entry {
     @Shadow List<ItemStack> rolled;
-    @Unique private boolean cir$held;
+    @Unique private long cir$untilMs;
+    @Unique private long cir$gemTicks;
 
-    @Override public boolean cir$isHeld() { return cir$held; }
-    @Override public void cir$hold(boolean value) { cir$held = value; }
+    @Override public long cir$lockedUntil() { return cir$untilMs; }
+    @Override public long cir$pausedGemTicks() { return cir$gemTicks; }
+    @Override public void cir$hold(long until, long pausedGemTicks) {
+        cir$untilMs = until;
+        cir$gemTicks = pausedGemTicks;
+    }
     @Override public boolean cir$isPerfect() {
         return rolled != null && rolled.size() == 1 && rolled.getFirst().get(Apoth.Components.PURITY) == Purity.PERFECT;
     }

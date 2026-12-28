@@ -23,7 +23,7 @@ public final class PerfectGemBadge {
         shown = null;
     }
 
-    private static boolean perfect(StoreView view) {
+    static boolean perfect(StoreView view) {
         if (!"daily_shop".equals(view.active()) || view.rows().isEmpty()) return false;
         var row = view.rows().getFirst();
         // A player can buy both gems before the first acknowledgement. Sold-out rows still expire.
@@ -34,7 +34,7 @@ public final class PerfectGemBadge {
 
     // Inventory updates can replace the view every tick without changing the gem.
     private boolean sameStock(StoreView view) {
-        return shown == view || (shown != null && view.seconds() <= shown.seconds()
+        return shown == view || (shown != null
             && ItemStack.matches(shown.rows().getFirst().outputs().getFirst().icon(),
                                  view.rows().getFirst().outputs().getFirst().icon()));
     }
