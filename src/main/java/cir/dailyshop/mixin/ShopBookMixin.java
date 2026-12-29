@@ -1,5 +1,6 @@
 package cir.dailyshop.mixin;
 
+import cir.dailyshop.CompassInventory;
 import cir.dailyshop.DailyShop;
 import cir.dailyshop.DailyShopClock;
 import cir.dailyshop.GemTimerView;
@@ -303,6 +304,18 @@ public abstract class ShopBookMixin implements PerfectGemStock {
     @Inject(method = "buy", at = @At("HEAD"), cancellable = true)
     private void cir$checkRegion(ServerPlayer player, ShopDefinitions.Shop shop, ShopDefinitions.Offer offer,
                                  CallbackInfoReturnable<String> result) {
+        // A pack may give this fixed offer a custom ID. Check the purchased goods before payment.
+        int compasses = 0;
+        if (offer.goods() != null && offer.goods().fixed()) {
+            for (var stack : offer.goods().sell()) {
+                if ("teyvatshop:treasure_compass".equals(stack.item())
+                        || "teyvatshop:ascended_treasure_compass".equals(stack.item())) compasses += stack.count();
+            }
+        }
+        if (compasses > 1 || (compasses == 1 && CompassInventory.has(player))) {
+            result.setReturnValue(CompassInventory.LIMIT);
+            return;
+        }
         if (RegionalShop.regional(offer) && (!(player.containerMenu instanceof RegionalShop.Menu menu)
                 || !menu.cir$allowsRegional(player, shop, offer))) {
             result.setReturnValue("gui.teyvatdelight.katheryne.stale");

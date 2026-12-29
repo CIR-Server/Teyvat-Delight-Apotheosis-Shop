@@ -1,4 +1,65 @@
-# 1.3.2 · Teyvat Apoth Shop
+# 1.4.0 · Teyvat Apoth Shop
+
+## 简体中文
+
+### 寻宝罗盘
+
+在凯瑟琳的常规商店花 **64 原石和 64 摩拉** 买一只罗盘。手持右键开始搜索，动作栏显示进度。听到两声提示音后，只有你能看到默认持续 60 秒的透墙标记。
+
+- **地表采集**　露天使用时，青色轮廓勾勒石珀、珊瑚珍珠等物产，星螺、空羽蛾等生物亮起黄色描边。
+- **洞穴寻宝**　低于 Y=63、头顶有树叶和原木以外的遮挡，或离开主世界时自动切换。在以你为中心的 5×5 区块中优先寻找最近的未开启战利品箱，以金色勾边。没有这样的宝箱时，改为标出最近的一块钻石矿或远古残骸。I、II 级每次只显示一个目标。
+- **自动升级**　新购罗盘为史诗紫色 I 级，冷却 10 分钟。两种模式共用进度，一次完整搜索找到至少一个目标就计 1 次。第 5 次成功时升至神话金色 II 级，当次冷却减为 5 分钟。空扫照常冷却，不计升级进度。
+- **物品数据**　罗盘无法堆叠，每人最多携带 1 个，含 Curios 护符槽。编号、等级和进度随罗盘保存。机械动力列表过滤器开启「匹配物品属性」后会比较这些数据。
+- **冷却和区域**　玩家和罗盘都要等冷却结束。与本维度每个已扫区块的横纵区块距离之和须至少为 3。重启服务器会清除冷却和已扫区域，保留物品进度。
+
+### 位格超越-寻宝罗盘
+
+主手拿大伟黑金卡，副手拿 II 级寻宝罗盘，对空右键打开「位格超越」。确认后消耗 1 张卡，取消或按 Esc 不消耗。罗盘保留原编号，变为独立物品 `teyvatshop:ascended_treasure_compass`，名称呈完美宝石的彩虹色，带附魔光晕和耐久条。
+
+- **冷却缩短至 2 分 30 秒**。洞穴搜索优先标记最近的两个未开启战利品箱。若只有一个，就只标记它。没有宝箱时，找到最近的目标矿石，标记它所在区块的全部钻石矿和远古残骸。
+- **地表物产和矿石标记持续 2 分钟**，宝箱标记仍为 1 分钟。
+- **每次启动搜索有 30% 概率引来落雷**。雷击锁定使用者，避雷针无法转移。罗盘每次损失 10 点耐久。总耐久 100 点，不能附魔或修复，可承受 9 次雷击，第 10 次直接损毁。
+- **超越持续 7 个现实日**。随身携带时，红色「终焉计时」显示剩余天数和小时。放进容器会显示「已停止计时（但是天空岛不这么认为）」。离线和存放时间照常计入期限，取出时补算。到期仍完好的罗盘恢复为原编号的 II 级。
+
+### 其他改进
+
+- 凯瑟琳新增寻宝罗盘问答，涵盖地表与洞穴搜索、升级、超越、天罚和存放。大伟黑金卡已补充超越提示。每周任务积分条可查看领奖门槛和剩余时间。
+- 修复未安装暮色森林时的神化分类错误和霜冻联动警告。叁零式·便携营养袋改为史诗品质，可装备在 Curios 腰带槽。
+- 搜索只读取已发送给玩家的区块，全服每刻最多扫描 2 个区块，平滑 MSPT 达 40 时降至 1 个。洞穴搜索每刻最多扫描 1 个区块。
+
+客户端和服务端请同步更新，仅保留 `teyvat_shop-1.4.0.jar`。
+
+## English
+
+### Treasure Compass
+
+Visit Katheryne’s regular shop and spend **64 Primogems and 64 Mora** on a Treasure Compass. Hold it and right-click to start a search. Watch the action bar for progress. After two chimes, private outlines remain visible through walls for 60 seconds by default.
+
+- **Surface Survey** highlights resources such as Cor Lapis and Sango Pearls in cyan. Creatures such as Starconches glow yellow.
+- **Cave Treasure Hunt** activates below Y=63, under cover other than leaves or logs, or outside the Overworld. It outlines the nearest unopened loot chest in gold within a 5×5 chunk area. If none are available, it highlights the nearest diamond ore or ancient debris in cyan. Levels I and II show one target per search.
+- **Automatic upgrades** start with a purple Epic Level I compass and a 10-minute cooldown. A completed search that finds one or more targets counts once in either mode. Your fifth success turns the name Mythic gold and immediately starts the shorter Level II cooldown of 5 minutes. Empty searches still trigger a cooldown.
+- **Item data** includes the compass ID, level and progress. Create list filters compare these values when data matching is enabled. Compasses do not stack. You can carry one, including the Curios charm slot.
+- **Cooldown and coverage** apply across both modes. Both you and the compass must recharge. Stay at least three chunks from each chunk it has surveyed in the current dimension, adding the distances along X and Z. Restarting the server clears cooldowns and coverage while keeping item progress.
+
+### Authority Transcendence - Treasure Compass
+
+Hold Dawei’s Black Gold Card in your main hand and a Level II compass in your offhand. Right-click the air and confirm to spend one card. Cancel or press Esc to keep it. The compass keeps its number and becomes a separate item, `teyvatshop:ascended_treasure_compass`, with a rainbow name, an enchantment glint and a durability bar.
+
+- **Cooldown drops to 2 minutes 30 seconds.** Cave searches mark up to two of the nearest unopened loot chests. Even a single chest takes priority. If none are found, the compass locates the nearest qualifying ore and marks all diamond ore and ancient debris in that chunk.
+- **Surface resources and ores stay highlighted for 2 minutes.** Chest outlines last 1 minute.
+- **Each search has a 30% chance of lightning striking the user.** Lightning rods cannot divert the strike. Each strike costs 10 of the compass’s 100 durability. It cannot be enchanted or repaired and breaks permanently on the tenth strike.
+- **Transcendence lasts 7 real days.** A red Countdown to the End shows days and hours left while you carry it. Storage pauses the display. Time in containers and time offline still count. Once the deadline passes, any surviving compass returns to Level II with its original number when carried again.
+
+### Other changes
+
+- Ask Katheryne about compass modes, upgrades, ascension, lightning and storage. Dawei’s Black Gold Card now explains its use with the compass. Hover over the weekly points bar to see the reward threshold and time until reset.
+- Fixed an Apotheosis category error and frost integration warnings when The Twilight Forest is absent. The NRE (Menu 30) now has Epic rarity and fits the Curios belt slot.
+- Surveys only read chunks already sent to the player. The server scans up to two chunks per tick, reduced to one when smoothed tick time reaches 40 ms. Cave searches use at most one chunk per tick.
+
+Update both client and server. Remove older shop JARs and install only `teyvat_shop-1.4.0.jar`.
+
+
+# 1.3.2 · 已撤回 / Withdrawn (archive)
 
 ## 简体中文
 
@@ -9,7 +70,6 @@
 - 全服每刻最多扫描 2 个区块，平滑 MSPT 达到 40 时降至 1 个。多个玩家同时扫描时轮流处理。
 - 寻宝罗盘和叁零式·便携营养袋均为史诗品质。安装 Curios 后可分别佩戴在护符槽和腰带槽。凯瑟琳的问答新增分级指引，涵盖罗盘、采集、食物制作与提交、元素委托和商店规则。
 
-请同步更新客户端和服务端。移除旧版商店 JAR，只保留 `teyvat_shop-1.3.2.jar`。暮色森林和 Curios 均为可选联动。
 
 ## English
 
@@ -20,7 +80,6 @@
 - Scans share a server-wide budget of two chunks per tick, dropping to one when smoothed tick time reaches 40 ms. Concurrent scans take turns.
 - The Treasure Compass and NRE (Menu 30) now have Epic rarity and fit the Curios charm and belt slots respectively. Katheryne’s help now groups follow-up questions about gathering, the compass, cooking, deliveries, elemental commissions and shop rules.
 
-Update both client and server. Remove older shop JARs and install only `teyvat_shop-1.3.2.jar`. The Twilight Forest and Curios are optional.
 
 # 1.3.1 · Teyvat Apoth Shop
 

@@ -34,15 +34,19 @@ public final class BlackGoldCard extends Item {
         ShopLockCard::new, new Properties().rarity(Rarity.EPIC));
     public static final DeferredItem<TreasureCompass> COMPASS = ITEMS.registerItem("treasure_compass",
         TreasureCompass::new, new Properties().stacksTo(1).rarity(Rarity.EPIC));
+    public static final DeferredItem<TreasureCompass> ASCENDED = ITEMS.registerItem("ascended_treasure_compass",
+        props -> new TreasureCompass(props, true), new Properties().durability(100).setNoRepair().rarity(Rarity.EPIC));
 
     static void register(IEventBus bus) {
         ITEMS.register(bus);
+        CompassInventory.register();
         bus.addListener((ModifyDefaultComponentsEvent event) ->
             BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("teyvatdelight:portable_nutrition_bag"))
                 .ifPresent(bag -> event.modify(bag, patch -> patch.set(DataComponents.RARITY, Rarity.EPIC))));
         PerfectGemRecipe.register(bus);
         BuriedCardLoot.register(bus);
         bus.addListener(CardEditing::register);
+        bus.addListener(CompassAscension::register);
         bus.addListener((BuildCreativeModeTabContentsEvent event) -> {
             if (event.getTabKey().equals(ModCreativeTabs.TEYVAT_DELIGHT_TAB.getKey())
                     || event.getTabKey().location().equals(ResourceLocation.withDefaultNamespace("ingredients"))) {
@@ -69,11 +73,18 @@ public final class BlackGoldCard extends Item {
         lines.add(Component.translatable(getDescriptionId() + ".tip1").withStyle(ChatFormatting.GOLD));
         lines.add(Component.translatable(getDescriptionId() + ".tip2").withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable(getDescriptionId() + ".tip3").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable(getDescriptionId() + ".tip4").withStyle(ChatFormatting.GOLD));
+        lines.add(Component.translatable(getDescriptionId() + ".tip5").withStyle(ChatFormatting.LIGHT_PURPLE));
+        lines.add(Component.translatable(getDescriptionId() + ".tip6").withStyle(ChatFormatting.RED));
     }
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         var card = player.getItemInHand(hand);
+        if (hand == InteractionHand.MAIN_HAND && player.getOffhandItem().getItem() instanceof TreasureCompass) {
+            if (player instanceof ServerPlayer server) CompassAscension.open(server);
+            return InteractionResultHolder.sidedSuccess(card, level.isClientSide);
+        }
         if (hand != InteractionHand.MAIN_HAND || player.containerMenu != player.inventoryMenu
                 || !player.inventoryMenu.getCarried().isEmpty() || CardAffixes.editable(player.getOffhandItem()).isEmpty()) {
             if (!level.isClientSide) player.displayClientMessage(Component.translatable(getDescriptionId() + ".help"), true);

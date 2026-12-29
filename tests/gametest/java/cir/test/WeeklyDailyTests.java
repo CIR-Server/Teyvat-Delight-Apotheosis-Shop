@@ -112,6 +112,9 @@ final class WeeklyDailyTests {
             && stores.remaining(buyer, shop, compass) == 0 && stores.remaining(other, shop, compass) == 1,
             "Compass payment, output or per-player quota");
         var firstCompass = inventory.items.stream().filter(s -> s.is(instrument)).findFirst().orElseThrow();
+        check(firstCompass.getMaxStackSize() == 1 && !firstCompass.isStackable()
+            && TreasureCompass.rank(firstCompass) == cir.dailyshop.CompassRank.I
+            && TreasureCompass.searches(firstCompass) == 0, "New compass must be unstackable, rank I and unused");
         long firstId = TreasureCompass.number(firstCompass);
         check(firstId > 0 && TreasureCompass.number(firstCompass.copy()) == firstId, "Missing compass ID on delivery");
         check(TreasureCompass.number(stores.row(other, shop, compass).outputs().getFirst().icon()) == 0,
@@ -119,6 +122,11 @@ final class WeeklyDailyTests {
         var secondInventory = other.getInventory();
         secondInventory.add(new ItemStack(mora, 64));
         secondInventory.add(new ItemStack(gems, 64));
+        other.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(instrument));
+        check(cir.dailyshop.CompassInventory.LIMIT.equals(stores.buy(other, shop, compass))
+            && secondInventory.countItem(mora) == 64 && secondInventory.countItem(gems) == 64
+            && stores.remaining(other, shop, compass) == 1, "Duplicate compass charged the player or spent their quota");
+        other.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, ItemStack.EMPTY);
         check(stores.buy(other, shop, compass).isEmpty(), "Second player could not buy the compass");
         var secondCompass = secondInventory.items.stream().filter(s -> s.is(instrument)).findFirst().orElseThrow();
         long secondId = TreasureCompass.number(secondCompass);

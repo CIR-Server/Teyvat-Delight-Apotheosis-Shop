@@ -1,5 +1,7 @@
 package cir.dailyshop.mixin;
 
+import cir.dailyshop.CompassRank;
+import cir.dailyshop.TreasureCompass;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import dev.shadowsoffire.apotheosis.loot.RarityRegistry;
 import dev.shadowsoffire.apotheosis.socket.gem.Purity;
@@ -31,12 +33,13 @@ abstract class CurrencyNameMixin {
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         TextColor color;
         if (cir$primogem.equals(id) || cir$primogemBlock.equals(id) || cir$primogemKnife.equals(id)
-                || cir$blackCard.equals(id)) {
+                || cir$blackCard.equals(id) || TreasureCompass.ascended(stack)) {
             // The same live Placebo GradientColor.RAINBOW that CIR Addition uses.
             color = Purity.PERFECT.getColor();
         } else if (cir$shopRefreshCard.equals(id) || cir$shopLockCard.equals(id)) {
             color = Purity.NORMAL.getColor();
-        } else if (cir$mora.equals(id) || cir$moraBlock.equals(id) || cir$resetCard.equals(id)) {
+        } else if (cir$mora.equals(id) || cir$moraBlock.equals(id) || cir$resetCard.equals(id)
+                || (stack.getItem() instanceof TreasureCompass && TreasureCompass.rank(stack) == CompassRank.II)) {
             // Before rarity sync, FLAWLESS matches the default Mythic gold (#ED7014).
             var rarity = RarityRegistry.INSTANCE.getValue(cir$mythic);
             color = rarity == null ? Purity.FLAWLESS.getColor() : rarity.color();

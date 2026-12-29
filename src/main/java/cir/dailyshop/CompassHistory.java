@@ -3,15 +3,22 @@ package cir.dailyshop;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.BitSet;
 import java.util.HashMap;
+import java.util.Comparator;
+import java.util.PriorityQueue;
 import java.util.Map;
+import java.util.UUID;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
 
 /** Session-only survey results. Neither deadlines nor coverage are written to a world or item. */
 final class CompassHistory {
-    static final int COOLDOWN_TICKS = 10 * 60 * 20;
     private static final int MIN_DISTANCE = 3;
     private final Long2ObjectOpenHashMap<Usage> byNumber = new Long2ObjectOpenHashMap<>();
+
+    // A later scan may finish cooling down first. Keep expiry order independent of scan order.
+    private record Deadline(UUID player, long tick) {}
+    private final Map<UUID, Long> playerDeadlines = new HashMap<>();
+    private final PriorityQueue<Deadline> expiry = new PriorityQueue<>(Comparator.comparingLong(Deadline::tick));
 
     private static final class Usage {
         long readyAt;
@@ -49,9 +56,14 @@ final class CompassHistory {
         }
     }
 
-    long remaining(long number, long now) {
+    long remaining(UUID player, long number, long now) {
+        while (!expiry.isEmpty() && expiry.peek().tick <= now) {
+            Deadline due = expiry.remove();
+            playerDeadlines.remove(due.player, due.tick);
+        }
         Usage usage = byNumber.get(number);
-        return usage == null ? 0 : Math.max(0, usage.readyAt - now);
+        long until = Math.max(playerDeadlines.getOrDefault(player, 0L), usage == null ? 0 : usage.readyAt);
+        return Math.max(0, until - now);
     }
 
     Coverage surveyed(long number, ResourceLocation dimension) {
@@ -72,19 +84,23 @@ final class CompassHistory {
         return false;
     }
 
-    void complete(long number, ResourceLocation dimension, Coverage scanned, long now) {
+    void complete(UUID player, long number, ResourceLocation dimension, Coverage scanned, long now, CompassRank rank) {
         if (scanned.isEmpty()) return;
         Usage usage = byNumber.get(number);
         if (usage == null) {
             usage = new Usage();
             byNumber.put(number, usage);
         }
-        usage.readyAt = now + COOLDOWN_TICKS;
+        usage.readyAt = now + rank.cooldownTicks();
+        playerDeadlines.put(player, usage.readyAt);
+        expiry.add(new Deadline(player, usage.readyAt));
         var previous = usage.dimensions.putIfAbsent(dimension, scanned);
         if (previous != null) previous.merge(scanned);
     }
 
     void clear() {
         byNumber.clear();
+        playerDeadlines.clear();
+        expiry.clear();
     }
 }

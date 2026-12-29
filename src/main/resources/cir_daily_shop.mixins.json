@@ -50,6 +50,8 @@
     "defaultRequire": 1
   },
   "client": [
+    "CompassGlowMixin",
+    "CompassGlowColorMixin",
     "CommissionNamesMixin",
     "KatheryneSkinMixin",
     "GachaSkinMixin",

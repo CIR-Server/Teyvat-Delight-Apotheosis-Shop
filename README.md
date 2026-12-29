@@ -6,19 +6,23 @@
 <h1 align="center">提瓦特乐事-神化商店 · Teyvat Apoth Shop</h1>
 
 <p align="center">
-  <strong>Minecraft Java 1.21.1 · NeoForge · 1.3.2</strong><br>
+  <strong>Minecraft Java 1.21.1 · NeoForge · 1.4.0</strong><br>
   <a href="#简体中文"><kbd>　简体中文　</kbd></a> &nbsp; <a href="#english"><kbd>　English　</kbd></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/releases/tag/v1.3.2"><strong>下载正式版 / Download 1.3.2</strong></a> ·
+  <a href="https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/releases/latest"><strong>下载最新正式版 / Latest release</strong></a> ·
   <a href="https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/releases">历史版本 / All releases</a> ·
   <a href="https://www.curseforge.com/minecraft/mc-mods/teyvat-delight-apotheosis-shop">CurseForge</a> ·
   <a href="CHANGELOG.md">更新日志 / Changelog</a> ·
   <a href="https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/issues">反馈 / Issues</a>
 </p>
 
+**1.4.0 · 寻宝罗盘**　地表采集特产，深入洞穴寻找宝箱和珍矿。完成 5 次有效搜索，罗盘自动升级，冷却减半。
+
 在冒险家协会找凯瑟琳接委托，派两支队伍去采集特产，或追踪神化入侵者。攒下的原石与摩拉，可以用来换神化宝石和神话装备。
+
+**New in 1.4.0 · Treasure Compass**　Find specialties on the surface or hunt for buried treasure underground. Five successful searches upgrade your compass and halve its cooldown.
 
 **Teyvat Apoth Shop** connects Teyvat’s Delight with Apotheosis. Visit Katheryne to pick up commissions, send out two expedition teams or track an invader. Spend the Primogems and Mora you earn on gems and Mythic gear.
 
@@ -37,7 +41,7 @@
 <a name="install"></a>
 ### 安装与升级
 
-本页介绍 **1.3.2 正式版**。请在客户端和服务端移除旧版商店（包括测试版和旧名 `cir_daily_shop`），安装同一份 `teyvat_shop-1.3.2.jar` 后重启。
+本页介绍 **1.4.0**。请在客户端和服务端移除旧版商店（包括测试版和旧名 `cir_daily_shop`），安装同一份 `teyvat_shop-1.4.0.jar` 后重启。
 
 | 必需项 | 版本 |
 | --- | --- |
@@ -61,9 +65,30 @@
 
 ### 寻宝罗盘
 
-在常规商店花 **64 原石和 64 摩拉**购买，每个商店日限购 1 个。手持罗盘，在露天处右键。动作栏会显示已扫描的区块数。听到两声提示后，你能隔墙看到物产标记，青色代表石珀、珊瑚珍珠等方块，金色代表星螺等生物。标记仅自己可见，持续 60 秒。想查采集方法，可在「询问凯瑟琳」中展开对应的子问题。
+| 寻宝等级 | 名称颜色 | 扫描冷却 | 升级条件 |
+| --- | --- | --- | --- |
+| I 级 | 史诗紫 | 10 分钟（12,000 游戏刻） | 初始等级 |
+| II 级 | 神话金 | 5 分钟（6,000 游戏刻） | 同一只罗盘累计完成 5 次有效搜索 |
+| 位格超越 | 完美彩虹色 | 2 分 30 秒（3,000 游戏刻） | II 级罗盘与 1 张大伟黑金卡，持续 7 个现实日 |
 
-每只罗盘的编号都显示在物品提示中。扫描完成后冷却 **12,000 游戏刻**，正常速度下为 10 分钟。冷却结束后，当前区块与这只罗盘在本维度扫过的每个区块都要相距至少 3 个区块，按 X 和 Z 方向的区块距离之和计算。扫描会跳过重叠的旧区块。服务器重启或退出单人存档会清除冷却和扫描记录，编号保留。
+完整搜索至少找到一个目标才算有效。地表和洞穴都计入进度，一次找到多个目标也只计 1 次。第 5 次结算时自动升级，当次就享受 5 分钟冷却。搜索结果为空时仍会消耗正常冷却。
+
+常规商店售价为 **64 原石和 64 摩拉**，每个商店日限购 1 个。**每人最多携带 1 个**，背包、副手、鼠标拿起的物品和 Curios 护符槽合并计算。已有罗盘时无法再次购买或拾取。手持罗盘右键，动作栏显示模式和扫描进度。两声轻响后，标记默认持续 60 秒，只有你能隔墙看到目标轮廓。
+
+- **地表采集（青色）**　在主世界 Y ≥ 63、头顶没有遮挡时，扫描已加载范围内的提瓦特物产。树叶、树干不算遮挡。青色轮廓勾勒石珀、珊瑚珍珠等方块，星螺、空羽蛾等生物会亮起黄色描边。超出实体显示范围时，黄色方框暂时标出最后已知的位置。
+- **洞穴寻宝（金色）**　低于 Y=63、头顶有其他遮挡，或身处其他维度，满足任一条件就会进入洞穴模式。以使用时所在区块为中心，I、II 级在 5×5 个区块内只标记最近的一个未开启宝箱（金色）。找不到时，才标记最近的一块钻石矿或远古残骸（青色）。距离按三维直线计算。已生成战利品的箱子和普通储物箱不参与。
+- 两种模式共用冷却和区块记录。打开「询问凯瑟琳」→「寻宝罗盘有什么用？」查看采集与寻宝说明。选择「II级之后还能升级吗？」可继续询问超越、天罚和存放规则。
+
+罗盘不可堆叠。悬停可查看寻宝等级、升级提示和独立编号。扫描完成后，玩家和罗盘同时进入冷却。两者的冷却均结束后才能再次扫描，换罗盘、转交他人或重连服务器都无法跳过。冷却结束后，当前区块与这只罗盘在本维度扫过的每个区块都要相距至少 3 个区块，按 X 和 Z 方向的区块距离之和计算。扫描会跳过重叠的旧区块。服务器重启或退出单人存档会清除冷却和扫描区域记录，保留编号、等级和升级进度。
+
+#### 位格超越-寻宝罗盘
+
+主手拿大伟黑金卡，副手拿 II 级寻宝罗盘，对空右键打开「位格超越」。确认后消耗 1 张卡，取消或按 Esc 不消耗。罗盘保留原编号，变为独立物品 `teyvatshop:ascended_treasure_compass`，名称呈完美宝石的彩虹色，带附魔光晕和耐久条。
+
+- **冷却缩短至 2 分 30 秒**。洞穴搜索优先标记最近的两个未开启战利品箱。若只有一个，就只标记它。没有宝箱时，找到最近的目标矿石，标记它所在区块的全部钻石矿和远古残骸。
+- **地表物产和矿石标记持续 2 分钟**，宝箱标记仍为 1 分钟。
+- **每次启动搜索有 30% 概率引来落雷**。雷击锁定使用者，避雷针无法转移。罗盘每次损失 10 点耐久。总耐久 100 点，不能附魔或修复，可承受 9 次雷击，第 10 次直接损毁。
+- **超越持续 7 个现实日**。随身携带时，红色「终焉计时」显示剩余天数和小时。放进容器会显示「已停止计时（但是天空岛不这么认为）」。离线和存放时间照常计入期限，取出时补算。到期仍完好的罗盘恢复为原编号的 II 级。
 
 ### 每日委托与每周任务
 
@@ -92,7 +117,7 @@
 | **锁定卡** | 常规商店每轮限购 1 张，售价 10 摩拉。点击每日商店商品旁的小锁并确认，消耗 1 张卡，保留该商品和剩余购买次数 **24 小时（现实时间，含离线）**。在此期间，换日、商店刷新卡和重置卡都不会换掉该商品。 |
 | **商店刷新卡** | 主手持卡右键凯瑟琳，刷新两类商店并保留任务进度。右键流浪商人则补满已售罄的非神化宝石交易。没有可补货的交易时不消耗卡。 |
 | **重置卡** | **请先领完奖励。** 主手持卡右键凯瑟琳，重抽每日委托，个人周任务推进到下一周，同时刷新商店、清除购买记录及待领奖励。每人每个自然周限用 1 张，不影响派遣和其他玩家。 |
-| **大伟黑金卡** | 与一颗未达完美的神化宝石无序合成，升级为同种完美宝石。也可主手持卡、副手拿装备，对空右键，修改一条数值型词缀。 |
+| **大伟黑金卡** | 与一颗未达完美的神化宝石无序合成，升级为同种完美宝石。也可主手持卡、副手拿装备，对空右键，修改一条数值型词缀。副手换成 II 级寻宝罗盘可进行位格超越。 |
 
 在黑金卡界面中，「调整数值」用滑杆调整原属性，「修改属性」在最多两个适配该装备的候选和原属性之间循环。候选数值固定在当前品质的 40%–100% 档位。武器不会抽到幸运值，弓也不会抽到移动速度。只有神化识别为纯挖掘工具的物品（如锹和镐），在没有其他合法工具词缀时才可能抽到幸运值。确认有效修改后才扣卡。
 
@@ -165,7 +190,7 @@
 
 在窗口高度足够时，常规商店和每日商店每页显示 6 行，底部预留交易反馈和倒计时。换日时，服务端在刷新当刻收到的有效交易按原商品和原价格结算。留在页面查看时，刷新中的货架会显示一秒的加载动画，已锁定的商品和仍在独立计时的完美宝石继续显示。
 
-寻宝罗盘和叁零式·便携营养袋均为史诗品质。安装 Curios 后，罗盘可以放入护符槽，扫描时需手持。营养袋的默认售价为 **42 摩拉 + 36 原石**，每个商店日限购 1 个。营养袋可放入 Curios 腰带槽，取用食物仍需手持。
+新购罗盘和叁零式·便携营养袋均为史诗品质。安装 Curios 后，罗盘可以放入护符槽，扫描时需手持。营养袋的默认售价为 **42 摩拉 + 36 原石**，每个商店日限购 1 个。营养袋可放入 Curios 腰带槽，取用食物仍需手持。
 
 下列商品每个商店日每项限购 10 份，山羊角限购 1 份，细雪桶限购 2 份。括号中为每份所需的摩拉数。
 
@@ -241,7 +266,8 @@
 
 - `minecraft:custom` → `cir_daily_shop:online_time` 该统计按秒保存累计活跃时长，每刻最多采样两人，通常每人每 20 刻一次。
 - `data/teyvatshop_expeditions.dat` 按玩家 UUID 保存每日路线、返回时间和未领取的派遣结果。
-- `data/teyvatshop_compass_numbers.dat` 只保存最后发放的罗盘编号。扫描范围限于已发送给玩家的区块，不会主动加载新区块。全服轮流处理扫描任务，每刻最多扫描 2 个区块，平滑 MSPT 达到 40 时降至 1 个。
+- `data/teyvatshop_compass_numbers.dat` 保存发号记录、等级、有效搜索次数、超越到期时间和耐久损耗。物品组件也保存编号、等级和进度。机械动力列表过滤器开启「匹配物品属性」后会比较这些数据，关闭时 I、II 级共用同一物品 ID，位格超越使用独立 ID。
+- 扫描范围限于已发送给玩家的区块，不会主动加载新区块。全服轮流处理扫描任务，每刻最多扫描 2 个区块，平滑 MSPT 达到 40 时降至 1 个。洞穴模式每刻最多占用其中 1 个名额。
 - `data/cir_daily_shop_weekly.dat` 按玩家 UUID 保存周任务进度和抽取结果。
 - `data/cir_daily_shop_farmer_dishes.dat` 只登记已有本附属料理交易的专家和大师农民。
 - 将 [`cir_online_time.py`](integrations/mcdr/README.md) 放入 MCDR 的 `plugins` 文件夹，游戏的 `mods` 文件夹只需安装附属 JAR。
@@ -258,7 +284,7 @@
 <details>
 <summary>构建与测试</summary>
 
-使用 Python 3.11 及以上版本和 JDK 21。类路径文件写入一行含 MixinExtras 的 NeoForge 1.21.1 开发环境类路径，使用系统分隔符。模组目录需含提瓦特乐事、神化、神化附魔和 Placebo。离线检查还需机械动力 6.0.10，可选传入 `--kubejs` 读取本地宝石覆盖配置。
+使用 Python 3.11 及以上版本和 JDK 21。类路径文件写入一行含 MixinExtras 的 NeoForge 1.21.1 开发环境类路径，使用系统分隔符。模组目录需含提瓦特乐事、神化、神化附魔、Placebo 和神化属性。编译时请把 Curios API 加入开发类路径，运行时 Curios 仍可选。离线检查还需机械动力 6.0.10，可选传入 `--kubejs` 读取本地宝石覆盖配置。
 
 ```sh
 python build.py --mods /path/to/mods --jdk /path/to/jdk-21 --classpath-file /path/to/classpath.txt
@@ -286,7 +312,7 @@ python tests/check.py --mods /path/to/mods --jdk /path/to/jdk-21 --gson /path/to
 <a name="install-en"></a>
 ### Installation
 
-This guide covers **1.3.2**. Remove previous shop JARs, including beta builds and the old `cir_daily_shop` mod. Install `teyvat_shop-1.3.2.jar` on both the client and the server, then restart both.
+This guide covers **1.4.0**. Remove previous shop JARs, including beta builds and the old `cir_daily_shop` mod. Install `teyvat_shop-1.4.0.jar` on both the client and the server, then restart both.
 
 | Required | Version |
 | --- | --- |
@@ -310,9 +336,30 @@ The **?** speech bubble opens **Ask Katheryne**. Her guides explain how to cool 
 
 ### Treasure Compass
 
-Buy one per shop day for **64 Primogems and 64 Mora** in the regular shop. Hold it and right-click under open sky. Watch the action bar for progress. After two chimes, look for cyan markers over blocks such as Cor Lapis and Sango Pearls, and gold markers over creatures such as Starconches. Only you can see the markers, even through walls. They last 60 seconds. Open **Ask Katheryne** for gathering tips and follow-up questions.
+| Level | Name color | Cooldown | How to unlock |
+| --- | --- | --- | --- |
+| I | Epic purple | 10 min (12,000 game ticks) | Starting level |
+| II | Mythic gold | 5 min (6,000 game ticks) | Complete 5 successful searches with the same compass |
+| Ascended | Perfect rainbow | 2 min 30 s (3,000 game ticks) | Use Dawei’s Black Gold Card on a Level II compass for 7 real days |
 
-The tooltip shows your compass number. Each compass needs **12,000 game ticks** to recharge after a scan, or 10 minutes at normal speed. Your chunk must then be at least three chunks away from every chunk that compass surveyed in the current dimension. Add the distances along X and Z to check. Scans skip previously surveyed chunks. Restarting the server or leaving a single-player world clears cooldowns and survey history. Each compass keeps its number.
+A completed search counts once if it finds at least one target. Both modes contribute. The fifth success automatically upgrades the compass and starts the shorter cooldown. Empty searches still trigger the normal cooldown.
+
+Buy one per shop day for **64 Primogems and 64 Mora** in the regular shop. **Carry only one at a time** across your inventory, offhand, cursor and Curios charm slot. While carrying one, you cannot buy or pick up a second. Hold it and right-click to see the mode and progress in the action bar. After two chimes, only you can see the target outlines through walls for 60 seconds by default.
+
+- **Surface Survey (aqua)** searches for Teyvat resources in loaded chunks at Y ≥ 63 under open sky in the Overworld. Leaves and logs do not count as cover. Cyan outlines trace blocks such as Cor Lapis and Sango Pearls. Creatures such as Starconches glow with a yellow outline. Beyond entity render range, a yellow box marks the last known location.
+- **Cave Treasure Hunt (gold)** activates below Y=63, under other overhead cover or outside the Overworld. Levels I and II mark only the nearest unopened loot chest in gold within a 5×5 chunk square centered on your starting chunk. If none remain, it marks the nearest block of diamond ore or ancient debris in cyan. Distance includes height. Storage chests and chests with generated loot are skipped.
+- Both modes share the same cooldown and survey history. Open **Ask Katheryne → What can a Treasure Compass find? → Can I go beyond Level II?** for details on ascension, lightning and storage.
+
+Compasses do not stack. Hover over yours to see its level, upgrade hint and unique ID. Both you and the compass enter cooldown after a scan. Both cooldowns must expire, even if you switch compasses, trade one or reconnect to the server. Your chunk must then be at least three chunks away from every chunk that compass surveyed in the current dimension. Add the distances along X and Z to check. Scans skip previously surveyed chunks. Restarting the server or leaving a single-player world clears cooldowns and survey history. Each compass keeps its ID, level and upgrade progress.
+
+#### Authority Transcendence - Treasure Compass
+
+Hold Dawei’s Black Gold Card in your main hand and a Level II compass in your offhand. Right-click the air and confirm to spend one card. Cancel or press Esc to keep it. The compass keeps its number and becomes a separate item, `teyvatshop:ascended_treasure_compass`, with a rainbow name, an enchantment glint and a durability bar.
+
+- **Cooldown drops to 2 minutes 30 seconds.** Cave searches mark up to two of the nearest unopened loot chests. Even a single chest takes priority. If none are found, the compass locates the nearest qualifying ore and marks all diamond ore and ancient debris in that chunk.
+- **Surface resources and ores stay highlighted for 2 minutes.** Chest outlines last 1 minute.
+- **Each search has a 30% chance of lightning striking the user.** Lightning rods cannot divert the strike. Each strike costs 10 of the compass’s 100 durability. It cannot be enchanted or repaired and breaks permanently on the tenth strike.
+- **Transcendence lasts 7 real days.** A red Countdown to the End shows days and hours left while you carry it. Storage pauses the display. Time in containers and time offline still count. Once the deadline passes, any surviving compass returns to Level II with its original number when carried again.
 
 ### Commissions and weekly rewards
 
@@ -341,7 +388,7 @@ The Daily Shop rolls a gem, a mystery Mythic item, a material or diamond gear of
 | **Shop Lock Card** | Buy one per regular shop refresh for 10 Mora. Click the lock beside a Daily Shop offer and confirm to spend one card. The offer and its remaining stock stay in place for **24 real hours, including time offline**, even through day changes, Shop Refresh Cards and Reset Cards. |
 | **Shop Refresh Card** | Hold it in your main hand and right-click Katheryne to refresh both shops while keeping your quests. On a Wandering Trader, it restocks sold-out trades except Apotheosis gems. No eligible trade means no card spent. |
 | **Reset Card** | **Claim pending rewards first.** Right-click Katheryne with the card in your main hand to redraw commissions, advance your personal weekly board and reset shopping records. Unclaimed rewards are lost. Limited to once per player per server week. Expeditions and other players are unaffected. |
-| **Dawei’s Black Gold Card** | Craft it with a non-Perfect gem to upgrade that gem to Perfect. To edit one numeric affix instead, hold the card in your main hand, put the gear in your offhand and right-click the air. |
+| **Dawei’s Black Gold Card** | Craft it with a non-Perfect gem to upgrade that gem to Perfect. To edit one numeric affix instead, hold the card in your main hand, put the gear in your offhand and right-click the air. Put a Level II compass in your offhand for Authority Transcendence. |
 
 In the editor, adjust the original value with the slider or cycle through up to two compatible replacements and back to the original. Replacements have a fixed roll within 40%–100% of the current rarity’s range. Weapons exclude Luck, and bows also exclude movement speed. Only dedicated digging tools recognized by Apotheosis, such as shovels and pickaxes, can roll Luck when no other compatible tool stat remains. Only a confirmed change costs a card.
 
@@ -414,7 +461,7 @@ Each chest below can roll at most one card. Positive Luck only increases the cha
 
 Both shops show six rows when the window is tall enough, with a separate space for feedback and the countdown. Valid purchases received on the server tick of the daily restock use the previous offer and price. If you are browsing, a one-second spinner appears while new stock loads. Locked offers and protected Perfect gems stay visible.
 
-The Treasure Compass and NRE (Menu 30) have Epic rarity. The compass fits the Curios charm slot. Hold it in your hand to scan. The regular shop sells **NRE (Menu 30)** for **42 Mora + 36 Primogems** by default, limited to one per shop day. With Curios installed, you can equip the bag in the belt slot. Hold it in your hand to use it.
+New compasses and the NRE (Menu 30) have Epic rarity. The compass fits the Curios charm slot. Hold it in your hand to scan. The regular shop sells **NRE (Menu 30)** for **42 Mora + 36 Primogems** by default, limited to one per shop day. With Curios installed, you can equip the bag in the belt slot. Hold it in your hand to use it.
 
 Each entry below has a limit of 10 batches per shop day, except the Goat Horn (1) and Powder Snow Bucket (2). The number in parentheses is the Mora price per batch.
 
@@ -490,7 +537,8 @@ Create the objective below to count new active seconds. For historical rankings 
 
 - `minecraft:custom` → `cir_daily_shop:online_time` holds lifetime active seconds. The server samples up to two players per tick, normally once per player every 20 ticks.
 - `data/teyvatshop_expeditions.dat` stores daily routes, return times and unclaimed results by player UUID.
-- `data/teyvatshop_compass_numbers.dat` stores only the last issued compass number. Scans cover chunks already sent to the player and never request new ones. Players share a round-robin budget of two chunks per tick, reduced to one when smoothed tick time reaches 40 ms.
+- `data/teyvatshop_compass_numbers.dat` stores issued IDs, levels, successful search counts, ascension deadlines and durability loss. Item components carry the ID, level and search progress. Create list filters with matching data enabled compare all three, while item-only mode matches both Levels I and II. The ascended form has a separate item ID.
+- Scans cover chunks already sent to the player and never request new ones. Players share a round-robin budget of two chunks per tick, reduced to one when smoothed tick time reaches 40 ms. Cave scans collectively use at most one of those slots per tick.
 - `data/cir_daily_shop_weekly.dat` stores weekly progress and rolls by player UUID.
 - `data/cir_daily_shop_farmer_dishes.dat` tracks only expert and master farmers with a dish offer.
 - `cir_online_time.py` is an optional [MCDR plugin](integrations/mcdr/README.md).
@@ -507,7 +555,7 @@ The daily shop checks for enabled gold, iron, and diamond equipment pools in tha
 <details>
 <summary>Build and tests</summary>
 
-Use Python 3.11+ and JDK 21. Supply a single-line, platform-separated development classpath for mapped, NeoForge-patched Minecraft 1.21.1 including MixinExtras. The mod directory must include Teyvat’s Delight, Apotheosis, Apothic Enchanting, and Placebo. Offline checks also inspect Create 6.0.10. Pass `--kubejs` to include local gem overrides.
+Use Python 3.11+ and JDK 21. Supply a single-line, platform-separated development classpath for mapped, NeoForge-patched Minecraft 1.21.1 including MixinExtras. The mod directory must include Teyvat’s Delight, Apotheosis, Apothic Enchanting, Placebo and Apothic Attributes. Include the Curios API on the development classpath for compilation. Curios is optional at runtime. Offline checks also inspect Create 6.0.10. Pass `--kubejs` to include local gem overrides.
 
 ```sh
 python build.py --mods /path/to/mods --jdk /path/to/jdk-21 --classpath-file /path/to/classpath.txt

@@ -35,7 +35,7 @@ import org.lwjgl.glfw.GLFW;
 /** A single dialogue layer over the live, server-owned Katheryne menu. */
 public final class GuildDialog extends Screen {
     private enum Page {
-        MAIN, ASK, HARVEST, PLANTING, FIELDS, FOOD, ELEMENTS, BEGINNER, COMMISSIONS, SHOP_RULES,
+        MAIN, ASK, COMPASS, ASCENSION, HARVEST, PLANTING, FIELDS, FOOD, ELEMENTS, BEGINNER, COMMISSIONS, SHOP_RULES,
         TRIPS, CONFIRM, SCOUT, TRACK, FAREWELL
     }
 
@@ -51,16 +51,33 @@ public final class GuildDialog extends Screen {
         return Component.translatable("gui.teyvatshop.faq." + id + "." + part);
     }
 
+    private static Question compassGuide() {
+        return new Question("compass_guide", BlackGoldCard.COMPASS.get(), Page.COMPASS);
+    }
+
     private static List<Question> questions(Page page) {
         return switch (page) {
             case ASK -> List.of(
                 new Question("specialty", GuildView.item("starconch"), Page.HARVEST),
                 new Question("planting", Items.IRON_HOE, Page.PLANTING),
+                compassGuide(),
                 new Question("food", Items.MUSHROOM_STEW, Page.FOOD),
                 new Question("elements", Items.TRIDENT, Page.ELEMENTS),
                 new Question("beginner", Items.KNOWLEDGE_BOOK, Page.BEGINNER),
                 new Question("commissions", Items.CLOCK, Page.COMMISSIONS),
                 new Question("shop_rules", Items.EMERALD, Page.SHOP_RULES));
+            case COMPASS -> List.of(
+                new Question("compass", BlackGoldCard.COMPASS.get()),
+                new Question("cave_compass", Items.CHEST),
+                new Question("compass_upgrade", Items.EXPERIENCE_BOTTLE),
+                new Question("compass_rules", Items.CLOCK),
+                new Question("ascension", BlackGoldCard.ASCENDED.get(), Page.ASCENSION));
+            case ASCENSION -> List.of(
+                new Question("ascend_card", BlackGoldCard.CARD.get()),
+                new Question("ascend_search", Items.DIAMOND_ORE),
+                new Question("ascend_strike", Items.LIGHTNING_ROD),
+                new Question("ascend_damage", Items.ANVIL),
+                new Question("ascend_time", Items.CLOCK));
             case FOOD -> List.of(
                 new Question("cooking", "farmersdelight:cooking_pot", Items.CAULDRON),
                 new Question("recipes", Items.KNOWLEDGE_BOOK),
@@ -72,8 +89,7 @@ public final class GuildDialog extends Screen {
                 new Question("reactions", Items.BLAZE_POWDER),
                 new Question("recipes", Items.KNOWLEDGE_BOOK),
                 new Question("recognize_specialty", "starconch"),
-                new Question("compass", BlackGoldCard.COMPASS.get()),
-                new Question("compass_rules", Items.CLOCK),
+                compassGuide(),
                 new Question("expeditions", Items.MAP));
             case COMMISSIONS -> List.of(
                 new Question("objectives", Items.WRITABLE_BOOK),
@@ -90,8 +106,7 @@ public final class GuildDialog extends Screen {
                 new Question("earn_cards", Items.WRITABLE_BOOK),
                 new Question("reset_card", BlackGoldCard.RESET.get()));
             case HARVEST -> List.of(
-                new Question("compass", BlackGoldCard.COMPASS.get()),
-                new Question("compass_rules", Items.CLOCK),
+                compassGuide(),
                 new Question("cooling", "jinxin_flower"),
                 new Question("fuel", "jinxin_flower_bud"),
                 new Question("dandelion", "dandelion_seeds"),
@@ -124,6 +139,7 @@ public final class GuildDialog extends Screen {
     private final Consumer<String> openPage;
     private final List<Choice> routes = new ArrayList<>();
     private Page page = Page.MAIN;
+    private Page compassParent = Page.ASK;
     private Component speech, teamStatus;
     private List<FormattedCharSequence> lines = List.of();
     private KatheryneSnapshot source;
@@ -251,6 +267,7 @@ public final class GuildDialog extends Screen {
     }
 
     private void change(Page next, Component message) {
+        if (next == Page.COMPASS && page != Page.ASCENSION) compassParent = page;
         page = next;
         pageIndex = 0;
         say(message);
@@ -293,6 +310,12 @@ public final class GuildDialog extends Screen {
                 dirty = true;
             }
             case HARVEST, PLANTING, FOOD, ELEMENTS, BEGINNER, COMMISSIONS, SHOP_RULES -> change(Page.ASK, text("ask_info"));
+            case ASCENSION -> change(Page.COMPASS, faq("compass_guide", "a"));
+            case COMPASS -> change(compassParent, switch (compassParent) {
+                case HARVEST -> faq("specialty", "a");
+                case BEGINNER -> faq("beginner", "a");
+                default -> text("ask_info");
+            });
             case FIELDS -> change(Page.PLANTING, faq("planting", "a"));
             default -> change(Page.MAIN, text("more"));
         }
@@ -386,7 +409,7 @@ public final class GuildDialog extends Screen {
                 addQuestionMenu("ask");
                 farewell();
             }
-            case ASK, HARVEST, PLANTING, FIELDS, FOOD, ELEMENTS, BEGINNER, COMMISSIONS, SHOP_RULES -> {
+            case ASK, COMPASS, ASCENSION, HARVEST, PLANTING, FIELDS, FOOD, ELEMENTS, BEGINNER, COMMISSIONS, SHOP_RULES -> {
                 for (Question topic : topics) {
                     add(faq(topic.id(), "q"), topic.icon(), () -> {
                         Component answer = faq(topic.id(), "a");
