@@ -5,13 +5,13 @@ issueTrackerURL="https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/is
 
 [[mods]]
 modId="teyvat_shop"
-version="1.3.1"
+version="1.3.2"
 displayName="Teyvat Apoth Shop"
 authors="Real_Infinistar"
 logoFile="shop-cover.png"
 displayURL="https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop"
 modUrl="https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/releases/latest"
-description="Teyvat Apoth Shop. Guild dialogue, expeditions, enemy scouting, daily commissions, weekly missions, cards and merchant trades, with optional Create, AE2, ExtendedAE and ExtendedAE Plus integrations."
+description="Teyvat Apoth Shop. Guild dialogue, treasure compasses, expeditions, enemy scouting, daily commissions, weekly missions, cards and merchant trades, with optional Create, AE2, ExtendedAE and ExtendedAE Plus integrations."
 
 # Optional source and release buttons for Better ModList.
 [modproperties.modmenu]
@@ -20,6 +20,10 @@ links=["Releases=https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/re
 
 [[mixins]]
 config="cir_daily_shop.mixins.json"
+
+[[mixins]]
+config="cir_daily_shop.twilight.mixins.json"
+requiredMods=["twilightforest"]
 
 [[dependencies.teyvat_shop]]
 modId="minecraft"

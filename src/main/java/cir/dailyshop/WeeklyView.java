@@ -10,7 +10,7 @@ import java.util.Set;
 public record WeeklyView(long week, int bonusClaims, int pots, boolean materialPaid, boolean specialtyPaid,
                          int invaders, int minutes, String specialty, String material, int materialCount, int specialtyCount,
                          boolean claimed, int hoursLeft, String prize, Integer earnedMask, long cycleWeek,
-                         Boolean specialtyRerolled) {
+                         Boolean specialtyRerolled, long weekEndsAt) {
     public static final String TAB = "cir_daily_shop:weekly";
     public static final int ACTION = 214;
     public static final int BONUS = 0, MATERIAL = 2, SPECIALTY = 3, INVADERS = 4, TWO_HOURS = 5, SIX_HOURS = 6;
@@ -127,10 +127,9 @@ public record WeeklyView(long week, int bonusClaims, int pots, boolean materialP
         if (guild != null) root.add("cirGuild", JSON.toJsonTree(guild));
         root.add("cirWeekly", JSON.toJsonTree(this));
         root.add("cirShopLocks", JSON.toJsonTree(locks));
-        if (!deadlines.isEmpty()) {
-            root.add("cirLockDeadlines", JSON.toJsonTree(deadlines));
-            root.addProperty("cirLockTime", lockTime);
-        }
+        if (!deadlines.isEmpty()) root.add("cirLockDeadlines", JSON.toJsonTree(deadlines));
+        // Share the clock sampled on send with the weekly timer, even when no offer is locked.
+        if (lockTime > 0) root.addProperty("cirLockTime", lockTime);
         if (refresh != null) root.add("cirDailyRefresh", JSON.toJsonTree(refresh));
         if (!notice.isEmpty()) root.addProperty("cirWeeklyNotice", notice);
         return gson.toJson(root);

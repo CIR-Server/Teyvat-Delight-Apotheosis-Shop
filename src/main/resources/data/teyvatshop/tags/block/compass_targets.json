@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "#teyvatdelight:crops",
+    "#teyvatdelight:teyvat_mineral_blocks",
+    "teyvatdelight:growing_coral_shell",
+    "teyvatdelight:natural_coral_pearl",
+    "teyvatdelight:pearl_bearing_coral_shell"
+  ]
+}

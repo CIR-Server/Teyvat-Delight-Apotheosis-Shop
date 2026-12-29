@@ -167,7 +167,11 @@ final class WeeklyClockTests {
         b.sendSnapshot();
         String json = (String) field(a, "lastCommissions");
         check(new Gson().fromJson(json, CommissionBook.Snapshot.class) != null, "Parent commission snapshot");
-        var aa = WeeklyView.read(json).cirWeekly();
+        var snapshot = WeeklyView.read(json);
+        var aa = snapshot.cirWeekly();
+        check(snapshot.cirLockTime() > 0 && aa.weekEndsAt() == reset(
+            LocalDate.ofEpochDay(aa.week()).plusWeeks(1), ZoneId.systemDefault()),
+            "Missing server clock or weekly deadline on the missions page");
         var bb = WeeklyView.read((String) field(b, "lastCommissions")).cirWeekly();
         check(aa.materialCount() == 16 && bb.materialCount() == 0, "Shared NPC leaked weekly data");
         long revision = (long) field(a, "frame");
@@ -186,7 +190,10 @@ final class WeeklyClockTests {
         var oldSnapshot = JsonParser.parseString(readySnapshot).getAsJsonObject();
         oldSnapshot.getAsJsonObject("cirWeekly").remove("earnedMask");
         oldSnapshot.getAsJsonObject("cirWeekly").remove("specialtyRerolled");
+        oldSnapshot.getAsJsonObject("cirWeekly").remove("weekEndsAt");
+        oldSnapshot.remove("cirLockTime");
         var compat = WeeklyView.read(oldSnapshot.toString()).cirWeekly();
+        check(compat.weekEndsAt() == 0 && compat.hoursLeft() == ready.hoursLeft(), "Legacy weekly timer");
         check(compat.rewardClaimed(WeeklyView.MATERIAL) && !compat.rewardClaimed(WeeklyView.SPECIALTY),
             "Wrong claim state when connected to the previous build");
         check(!compat.canRerollSpecialty() && compat.actionId().equals(ready.actionId()),

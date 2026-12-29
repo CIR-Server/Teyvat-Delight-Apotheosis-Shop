@@ -6,12 +6,12 @@
 <h1 align="center">提瓦特乐事-神化商店 · Teyvat Apoth Shop</h1>
 
 <p align="center">
-  <strong>Minecraft Java 1.21.1 · NeoForge · 1.3.1</strong><br>
+  <strong>Minecraft Java 1.21.1 · NeoForge · 1.3.2</strong><br>
   <a href="#简体中文"><kbd>　简体中文　</kbd></a> &nbsp; <a href="#english"><kbd>　English　</kbd></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/releases/tag/v1.3.1"><strong>下载正式版 / Download 1.3.1</strong></a> ·
+  <a href="https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/releases/tag/v1.3.2"><strong>下载正式版 / Download 1.3.2</strong></a> ·
   <a href="https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/releases">历史版本 / All releases</a> ·
   <a href="https://www.curseforge.com/minecraft/mc-mods/teyvat-delight-apotheosis-shop">CurseForge</a> ·
   <a href="CHANGELOG.md">更新日志 / Changelog</a> ·
@@ -37,7 +37,7 @@
 <a name="install"></a>
 ### 安装与升级
 
-本页介绍 **1.3.1 正式版**。请在客户端和服务端移除旧版商店（包括测试版和旧名 `cir_daily_shop`），安装同一份 `teyvat_shop-1.3.1.jar` 后重启。
+本页介绍 **1.3.2 正式版**。请在客户端和服务端移除旧版商店（包括测试版和旧名 `cir_daily_shop`），安装同一份 `teyvat_shop-1.3.2.jar` 后重启。
 
 | 必需项 | 版本 |
 | --- | --- |
@@ -46,7 +46,7 @@
 | [提瓦特乐事](https://www.curseforge.com/minecraft/mc-mods/teyvats-delight/files/10050362) | 指定 **1.2.1**，另需农夫乐事 1.3.2 或更高版本 |
 | [神化](https://www.curseforge.com/minecraft/mc-mods/apotheosis) | 8.x 系列，最低 8.9.0，另需安装其前置模组 |
 
-**可选联动**　机械动力、应用能源 2（AE2）、ExtendedAE、ExtendedAE Plus、KubeJS<br>
+**可选联动**　机械动力、应用能源 2（AE2）、ExtendedAE、ExtendedAE Plus、KubeJS、Curios、暮色森林<br>
 **游戏语言**　简体中文、繁体中文、英文
 
 > [!WARNING]
@@ -59,13 +59,19 @@
 
 不知道怎么采集烬芯花、怎么潜行采蒲公英籽？点 **「？」气泡** 进入「询问凯瑟琳」。这里还能查到特产留种、种矿方法、四种专用田的合成配方，以及烹饪和元素委托的完成条件。
 
+### 寻宝罗盘
+
+在常规商店花 **64 原石和 64 摩拉**购买，每个商店日限购 1 个。手持罗盘，在露天处右键。动作栏会显示已扫描的区块数。听到两声提示后，你能隔墙看到物产标记，青色代表石珀、珊瑚珍珠等方块，金色代表星螺等生物。标记仅自己可见，持续 60 秒。想查采集方法，可在「询问凯瑟琳」中展开对应的子问题。
+
+每只罗盘的编号都显示在物品提示中。扫描完成后冷却 **12,000 游戏刻**，正常速度下为 10 分钟。冷却结束后，当前区块与这只罗盘在本维度扫过的每个区块都要相距至少 3 个区块，按 X 和 Z 方向的区块距离之和计算。扫描会跳过重叠的旧区块。服务器重启或退出单人存档会清除冷却和扫描记录，编号保留。
+
 ### 每日委托与每周任务
 
 - **每个游戏日**默认有 4 条委托。悬停在标题上读完整故事，移到右侧「未完成」上看目标、进度和奖励。欢迎任务和当天已结算的委托都占名额。完成并结算 4 条后，点击顶部奖励栏，额外领取 **10 原石**。领取只计入每周全清次数。
 - **想换一条委托**，点提交键左侧的循环箭头。每个每日商店周期免费换 **2 次**，同一条限 **1 次**，只清空被换掉那条的进度。重要、紧急、已提交、已完成或进度受保护的委托不能换。没有合适的新委托时不扣次数。
 - **[完整委托表](COMMISSIONS.zh-CN.md)** 收录了本附属新增的 34 条委托，涵盖交付、耕种、战斗和收集。机械动力与 AE2 相关委托随模组启用。提交装备时会从背包和快捷栏扣除匹配物品，保留身上穿戴的护甲和副手物品。贵重的同类装备请先存好。
 - **冰、火、雷**各自要求累计造成 50 点对应元素伤害。引雷三叉戟召来的同一道闪电对每个目标只计一次，自然雷击和三叉戟直击不计。**风元素**要求用风爆附魔的气浪或自己投出的风弹击退 5 名不同敌人，重锤本身的击退不计。
-- **每周一凌晨 4 点**按服务端当地时间重置。达标即计分，需在每周任务页逐项领取，每分奖励 **10 原石**。累计 **10 分**可再领 **160 原石、100 摩拉、10 个同种随机特产和 1 张大伟黑金卡**。领取周奖后仍可继续做剩下的任务，全部完成共得 330 原石。[查看七项周任务](#weekly)
+- **每周一凌晨 4 点**按服务端当地时间重置。达标即计分，需在每周任务页逐项领取，每分奖励 **10 原石**。累计 **10 分**可再领 **160 原石、100 摩拉、10 个同种随机特产和 1 张大伟黑金卡**。领取周奖后仍可继续做剩下的任务，全部完成共得 330 原石。悬停积分条可查看距重置的时间，不足一天时精确到分钟。[查看七项周任务](#weekly)
 
 ### 探索派遣与强敌侦查
 
@@ -159,7 +165,7 @@
 
 在窗口高度足够时，常规商店和每日商店每页显示 6 行，底部预留交易反馈和倒计时。换日时，服务端在刷新当刻收到的有效交易按原商品和原价格结算。留在页面查看时，刷新中的货架会显示一秒的加载动画，已锁定的商品和仍在独立计时的完美宝石继续显示。
 
-叁零式·便携营养袋的默认售价为 **42 摩拉 + 36 原石**，每个商店日限购 1 个。安装 Curios 后可放入腰带槽，取用食物仍需手持。
+寻宝罗盘和叁零式·便携营养袋均为史诗品质。安装 Curios 后，罗盘可以放入护符槽，扫描时需手持。营养袋的默认售价为 **42 摩拉 + 36 原石**，每个商店日限购 1 个。营养袋可放入 Curios 腰带槽，取用食物仍需手持。
 
 下列商品每个商店日每项限购 10 份，山羊角限购 1 份，细雪桶限购 2 份。括号中为每份所需的摩拉数。
 
@@ -235,6 +241,7 @@
 
 - `minecraft:custom` → `cir_daily_shop:online_time` 该统计按秒保存累计活跃时长，每刻最多采样两人，通常每人每 20 刻一次。
 - `data/teyvatshop_expeditions.dat` 按玩家 UUID 保存每日路线、返回时间和未领取的派遣结果。
+- `data/teyvatshop_compass_numbers.dat` 只保存最后发放的罗盘编号。扫描范围限于已发送给玩家的区块，不会主动加载新区块。全服轮流处理扫描任务，每刻最多扫描 2 个区块，平滑 MSPT 达到 40 时降至 1 个。
 - `data/cir_daily_shop_weekly.dat` 按玩家 UUID 保存周任务进度和抽取结果。
 - `data/cir_daily_shop_farmer_dishes.dat` 只登记已有本附属料理交易的专家和大师农民。
 - 将 [`cir_online_time.py`](integrations/mcdr/README.md) 放入 MCDR 的 `plugins` 文件夹，游戏的 `mods` 文件夹只需安装附属 JAR。
@@ -279,7 +286,7 @@ python tests/check.py --mods /path/to/mods --jdk /path/to/jdk-21 --gson /path/to
 <a name="install-en"></a>
 ### Installation
 
-This guide covers **1.3.1**. Remove previous shop JARs, including beta builds and the old `cir_daily_shop` mod. Install `teyvat_shop-1.3.1.jar` on both the client and the server, then restart both.
+This guide covers **1.3.2**. Remove previous shop JARs, including beta builds and the old `cir_daily_shop` mod. Install `teyvat_shop-1.3.2.jar` on both the client and the server, then restart both.
 
 | Required | Version |
 | --- | --- |
@@ -288,7 +295,7 @@ This guide covers **1.3.1**. Remove previous shop JARs, including beta builds an
 | [Teyvat’s Delight](https://www.curseforge.com/minecraft/mc-mods/teyvats-delight/files/10050362) | **1.2.1** with Farmer’s Delight 1.3.2+ |
 | [Apotheosis](https://www.curseforge.com/minecraft/mc-mods/apotheosis) | 8.9.0 or later in the 8.x series, with its dependencies |
 
-**Optional integrations**　Create · Applied Energistics 2 · ExtendedAE · ExtendedAE Plus · KubeJS<br>
+**Optional integrations**　Create · Applied Energistics 2 · ExtendedAE · ExtendedAE Plus · KubeJS · Curios · The Twilight Forest<br>
 **Languages**　English · Simplified Chinese · Traditional Chinese
 
 > [!WARNING]
@@ -301,13 +308,19 @@ Right-click Katheryne with an empty main hand. **Daily Commissions** and **Weekl
 
 The **?** speech bubble opens **Ask Katheryne**. Her guides explain how to cool an Embercore Flower, collect Dandelion Seeds, plant specialties, craft the four fields, cook and complete elemental objectives.
 
+### Treasure Compass
+
+Buy one per shop day for **64 Primogems and 64 Mora** in the regular shop. Hold it and right-click under open sky. Watch the action bar for progress. After two chimes, look for cyan markers over blocks such as Cor Lapis and Sango Pearls, and gold markers over creatures such as Starconches. Only you can see the markers, even through walls. They last 60 seconds. Open **Ask Katheryne** for gathering tips and follow-up questions.
+
+The tooltip shows your compass number. Each compass needs **12,000 game ticks** to recharge after a scan, or 10 minutes at normal speed. Your chunk must then be at least three chunks away from every chunk that compass surveyed in the current dimension. Add the distances along X and Z to check. Scans skip previously surveyed chunks. Restarting the server or leaving a single-player world clears cooldowns and survey history. Each compass keeps its number.
+
 ### Commissions and weekly rewards
 
 - **Each game day**, the default board has four commissions. Hover over a title for the story or the status button for the objective, progress and reward. The welcome quest and finished rows count toward the four slots. Settle all four and click the reward bar at the top for **10 extra Primogems**.
 - **Need a different task?** Click the circular arrows beside Submit. You get two free rerolls per Daily Shop cycle, once per eligible row. You lose progress on that row only. Important, urgent, submitted, completed and protected rows stay put. If there is no replacement, you keep the reroll.
 - **Up to 34 extra commissions** cover deliveries, farming, combat and exploration. Create and AE2 deliveries appear when their mods are present. Gear deliveries can take matching items from your hotbar and inventory. Stash valuables first. Worn armor and offhand items are safe. [Full commission list in Simplified Chinese](COMMISSIONS.zh-CN.md)
 - **Elemental objectives** count 50 points of credited Cryo, Pyro or Electro damage. A Channeling bolt counts once per target. Natural lightning and the trident impact give no credit. For Anemo, knock back five different enemies with Wind Burst or your own Wind Charges. A normal mace hit does not count.
-- **Every Monday at 04:00** in the server’s time zone, weekly missions reset. Points count as soon as you finish a mission. Open the board to claim **10 Primogems per point**. At **10 points**, claim **160 Primogems, 100 Mora, 10 of one random local specialty and Dawei’s Black Gold Card**. You can still finish the other missions for a total of 330 weekly Primogems. [See all seven missions](#weekly-en).
+- **Every Monday at 04:00** in the server’s time zone, weekly missions reset. Points count as soon as you finish a mission. Open the board to claim **10 Primogems per point**. At **10 points**, claim **160 Primogems, 100 Mora, 10 of one random local specialty and Dawei’s Black Gold Card**. You can still finish the other missions for a total of 330 weekly Primogems. Hover over the points bar to see the time until reset, shown in hours and minutes on the final day. [See all seven missions](#weekly-en).
 
 ### Expeditions and scouting
 
@@ -401,7 +414,7 @@ Each chest below can roll at most one card. Positive Luck only increases the cha
 
 Both shops show six rows when the window is tall enough, with a separate space for feedback and the countdown. Valid purchases received on the server tick of the daily restock use the previous offer and price. If you are browsing, a one-second spinner appears while new stock loads. Locked offers and protected Perfect gems stay visible.
 
-The regular shop sells **NRE (Menu 30)** for **42 Mora + 36 Primogems** by default, limited to one per shop day. With Curios installed, you can equip the bag in the belt slot. Hold it in your hand to use it.
+The Treasure Compass and NRE (Menu 30) have Epic rarity. The compass fits the Curios charm slot. Hold it in your hand to scan. The regular shop sells **NRE (Menu 30)** for **42 Mora + 36 Primogems** by default, limited to one per shop day. With Curios installed, you can equip the bag in the belt slot. Hold it in your hand to use it.
 
 Each entry below has a limit of 10 batches per shop day, except the Goat Horn (1) and Powder Snow Bucket (2). The number in parentheses is the Mora price per batch.
 
@@ -477,6 +490,7 @@ Create the objective below to count new active seconds. For historical rankings 
 
 - `minecraft:custom` → `cir_daily_shop:online_time` holds lifetime active seconds. The server samples up to two players per tick, normally once per player every 20 ticks.
 - `data/teyvatshop_expeditions.dat` stores daily routes, return times and unclaimed results by player UUID.
+- `data/teyvatshop_compass_numbers.dat` stores only the last issued compass number. Scans cover chunks already sent to the player and never request new ones. Players share a round-robin budget of two chunks per tick, reduced to one when smoothed tick time reaches 40 ms.
 - `data/cir_daily_shop_weekly.dat` stores weekly progress and rolls by player UUID.
 - `data/cir_daily_shop_farmer_dishes.dat` tracks only expert and master farmers with a dish offer.
 - `cir_online_time.py` is an optional [MCDR plugin](integrations/mcdr/README.md).

@@ -60,6 +60,7 @@ public final class ShopDefaults {
                 material(regular, "create:rose_quartz", 4, 2);
                 material(regular, "create:andesite_alloy", 8, 2);
                 material(regular, "teyvatshop:shop_lock_card", 1, 10, 1);
+                material(regular, "teyvatshop:treasure_compass", 1, 64, 1, 64);
             }
             return shop;
         }
@@ -138,6 +139,10 @@ public final class ShopDefaults {
     }
 
     private static void material(JsonArray offers, String item, int count, int mora, int limit) {
+        material(offers, item, count, mora, limit, 0);
+    }
+
+    private static void material(JsonArray offers, String item, int count, int mora, int limit, int primogems) {
         if (!present(item)) return;
         for (var element : offers) {
             var entry = element.getAsJsonObject();
@@ -159,6 +164,7 @@ public final class ShopDefaults {
         offer.add("sell", goods);
         JsonArray price = new JsonArray();
         price.add(cost("teyvatdelight:mora", mora));
+        if (primogems > 0) price.add(cost("teyvatdelight:primogem", primogems));
         offer.add("cost", price);
         offer.addProperty("dailyLimit", limit);
         offers.add(offer);

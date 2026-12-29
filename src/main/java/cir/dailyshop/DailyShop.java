@@ -56,6 +56,7 @@ public final class DailyShop {
         WeeklyStats.register(bus);
         BlackGoldCard.register(bus);
         bus.addListener(ScoutTracking::register);
+        bus.addListener(CompassScan::register);
     }
 
     public static boolean manages(String id) {

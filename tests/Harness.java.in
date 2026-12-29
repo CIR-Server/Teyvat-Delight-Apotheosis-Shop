@@ -123,6 +123,7 @@ class WanderingTrader extends ServerPlayer {
 
 interface IEventBus {<T> void addListener(Consumer<T> listener);}
 class ScoutTracking {static void register(Object event){}}
+class CompassScan {static void register(Object event){}}
 class BlackGoldCard {static void register(IEventBus bus){}}
 class WeeklyStats {static void register(IEventBus bus){}}
 class MythicMace {
@@ -310,6 +311,21 @@ class Harness {
   gemsCost.addProperty("count",21);
   assert ShopDefaults.prepare("shop",expectedShop.deepCopy()).equals(expectedShop);
   System.out.println("NRE: 42 Mora + 36 Primogems, limit 1, reload and custom prices passed");
+  String compass="teyvatshop:treasure_compass";
+  BuiltInRegistries.ITEM.present.add(compass);
+  var withCompass=ShopDefaults.prepare("shop",regular.deepCopy());
+  var compassOffers=withCompass.getAsJsonArray("offers").asList().stream().map(JsonElement::getAsJsonObject)
+          .filter(o -> compass.equals(o.get("id").getAsString())).toList();
+  assert compassOffers.size()==1;
+  var compassOffer=compassOffers.getFirst();
+  assert compassOffer.get("dailyLimit").getAsInt()==1;
+  assert compassOffer.getAsJsonArray("sell").equals(JsonParser.parseString(
+      "[{\"item\":\"teyvatshop:treasure_compass\",\"count\":1}]"));
+  assert compassOffer.getAsJsonArray("cost").equals(JsonParser.parseString(
+      "[{\"item\":\"teyvatdelight:mora\",\"count\":64},{\"item\":\"teyvatdelight:primogem\",\"count\":64}]"));
+  assert ShopDefaults.prepare("shop",withCompass.deepCopy()).equals(withCompass);
+  assert ShopDefaults.prepare("custom:shop",regular.deepCopy()).equals(regular);
+  System.out.println("Treasure Compass: 64 + 64, limit 1, reload and shop scope passed");
   JsonObject vanilla=load(args[2]), configured=load(args[3]);
   for(int mask=0;mask<4;mask++){
    Set<String> items=BuiltInRegistries.ITEM.present;items.clear();

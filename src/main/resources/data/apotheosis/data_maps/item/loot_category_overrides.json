@@ -1,9 +1,12 @@
 {
-  "neoforge:conditions": [
-    { "type": "neoforge:mod_loaded", "modid": "twilightforest" },
-    { "type": "neoforge:not", "value": { "type": "neoforge:mod_loaded", "modid": "apothic_category_compat" } }
-  ],
   "values": {
-    "twilightforest:block_and_chain": "apotheosis:bow"
+    "twilightforest:block_and_chain": {
+      "neoforge:conditions": [
+        { "type": "neoforge:mod_loaded", "modid": "twilightforest" },
+        { "type": "neoforge:item_exists", "item": "twilightforest:block_and_chain" },
+        { "type": "neoforge:not", "value": { "type": "neoforge:mod_loaded", "modid": "apothic_category_compat" } }
+      ],
+      "neoforge:value": "apotheosis:bow"
+    }
   }
 }

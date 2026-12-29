@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+import tomllib
 import zipfile
 
 parser = argparse.ArgumentParser()
@@ -26,6 +27,23 @@ def mod(mask):
     files = list(args.mods.glob(mask))
     assert len(files)==1, mask
     return files[0]
+
+# Missing optional targets only produce log messages, so a successful world load is insufficient.
+resources = app / "src/main/resources"
+configs = tomllib.loads(read(resources / "META-INF/neoforge.mods.toml"))["mixins"]
+for hook in ("TwilightFrostMixin", "TwilightArmorMixin"):
+    owners = [cfg for cfg in configs if hook in json.loads(read(resources / cfg["config"]))["mixins"]]
+    assert len(owners) == 1 and owners[0].get("requiredMods") == ["twilightforest"], hook
+
+# NeoForge 21.1 evaluates data map conditions per entry, not at the root.
+chain = "twilightforest:block_and_chain"
+mapping = json.loads(read(resources / "data/apotheosis/data_maps/item/loot_category_overrides.json"))["values"][chain]
+conditions = mapping["neoforge:conditions"]
+assert {"type": "neoforge:mod_loaded", "modid": "twilightforest"} in conditions
+assert {"type": "neoforge:item_exists", "item": chain} in conditions
+assert {"type": "neoforge:not", "value": {"type": "neoforge:mod_loaded", "modid": "apothic_category_compat"}} in conditions
+assert mapping["neoforge:value"] == "apotheosis:bow"
+
 create = mod("*create-1.21.1-6.0.10.jar")
 teyvat = mod("*teyvatdelight-1.2.1.jar")
 apoth = mod("*Apotheosis-1.21.1-8.9.0.jar")

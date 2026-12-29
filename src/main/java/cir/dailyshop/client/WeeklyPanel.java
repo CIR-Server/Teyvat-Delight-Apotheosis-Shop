@@ -6,6 +6,7 @@ import com.guoche.teyvatdelight.client.katheryne.KatheryneItemHitMap;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -25,6 +26,8 @@ public final class WeeklyPanel {
     private static final int ROW_TOP = 49;
     public static final int ROW_HEIGHT = 19;
     private final WeeklyView data;
+    private final long resetAt;
+    private final Component rewardsLabel = text("rewards");
     private final String notice;
     private final ItemStack[] icons;
     private final ItemStack[] rewards;
@@ -33,6 +36,9 @@ public final class WeeklyPanel {
 
     public WeeklyPanel(WeeklyView.Envelope value) {
         data = value.cirWeekly();
+        // Translate the server deadline to monotonic time. Older snapshots only carry whole hours.
+        resetAt = data.weekEndsAt() > 0 && value.cirLockTime() > 0
+            ? Util.getMillis() + (data.weekEndsAt() - value.cirLockTime()) : 0;
         notice = value.cirWeeklyNotice();
         icons = new ItemStack[]{item("minecraft:writable_book"), item("farmersdelight:cooking_pot"),
             item("teyvatdelight:" + data.material()), item("teyvatdelight:" + data.specialty()), item("minecraft:iron_sword"),
@@ -71,17 +77,31 @@ public final class WeeklyPanel {
         }
     }
 
+    private int barEnd(Font font) {
+        return PRIZE_X - 8 - font.width(rewardsLabel);
+    }
+
+    private Component countdown(boolean tooltip) {
+        long left = resetAt == 0 ? data.hoursLeft() * 3_600_000L : Math.max(0, resetAt - Util.getMillis());
+        if (left < 86_400_000L) {
+            long minutes = left == 0 ? 0 : Math.max(1, left / 60_000L);
+            return tooltip ? text("progress_tip_short", WeeklyView.REQUIRED, minutes / 60, minutes % 60)
+                : text("reset_short", minutes / 60, minutes % 60);
+        }
+        long hours = left / 3_600_000L;
+        return tooltip ? text("progress_tip", WeeklyView.REQUIRED, hours / 24, hours % 24)
+            : text("reset", hours / 24, hours % 24);
+    }
+
     public void draw(GuiGraphics g, Font font, Component name, KatheryneItemHitMap hits, int left, int screenTop) {
         g.blit(PORTRAIT, 9, 5, 16, 16, 16f, 14f, 32, 32, 64, 64);
         g.drawString(font, font.plainSubstrByWidth(name.getString(), 49), 29, 9, TEXT, false);
         int points = data.points();
-        Component label = text("rewards");
-        int labelX = PRIZE_X - 3 - font.width(label);
-        int barEnd = labelX - 5;
+        int barEnd = barEnd(font);
         GuildSkin.progress(g, 82, barEnd - 82, (barEnd - 82) * Math.min(WeeklyView.REQUIRED, points)
             / WeeklyView.REQUIRED, points >= WeeklyView.REQUIRED);
         g.drawCenteredString(font, points + "/" + WeeklyView.REQUIRED, (82 + barEnd) / 2, 9, TEXT);
-        g.drawString(font, label, labelX, 9, TEXT, false);
+        g.drawString(font, rewardsLabel, barEnd + 5, 9, TEXT, false);
         for (int i = 0; i < rewards.length; i++) {
             int x = PRIZE_X + i * PRIZE_STEP;
             g.renderItem(rewards[i], x, 5);
@@ -117,7 +137,7 @@ public final class WeeklyPanel {
             }
         }
         boolean message = notice != null && !notice.isEmpty();
-        Component line = message ? text(notice) : text("reset", data.hoursLeft() / 24, data.hoursLeft() % 24);
+        Component line = message ? text(notice) : countdown(false);
         boolean success = "success".equals(notice) || "rerolled".equals(notice);
         g.drawString(font, font.plainSubstrByWidth(line.getString(), 204), 12, 190,
             message ? (success ? GREEN : 0xffff9485) : MUTED, false);
@@ -128,7 +148,9 @@ public final class WeeklyPanel {
         if (x < 8 || x >= 312) return;
         List<FormattedCharSequence> lines = new ArrayList<>();
         boolean header = y >= 4 && y < 23 && x >= 82;
-        if (header || x >= 219 && x < 310 && y >= 185 && y < 204) {
+        if (header && x < barEnd(font)) {
+            lines.addAll(font.split(countdown(true), 220));
+        } else if (header || x >= 219 && x < 310 && y >= 185 && y < 204) {
             if (header && x >= PRIZE_X) {
                 int index = (x - PRIZE_X) / PRIZE_STEP;
                 if (index < rewards.length) lines.add(rewards[index].getHoverName().getVisualOrderText());

@@ -2,6 +2,8 @@ package cir.dailyshop;
 
 import java.util.List;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -16,6 +18,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.event.ModifyDefaultComponentsEvent;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -29,9 +32,14 @@ public final class BlackGoldCard extends Item {
         ShopRefreshCard::new, new Properties().rarity(Rarity.EPIC));
     public static final DeferredItem<ShopLockCard> SHOP_LOCK = ITEMS.registerItem("shop_lock_card",
         ShopLockCard::new, new Properties().rarity(Rarity.EPIC));
+    public static final DeferredItem<TreasureCompass> COMPASS = ITEMS.registerItem("treasure_compass",
+        TreasureCompass::new, new Properties().stacksTo(1).rarity(Rarity.EPIC));
 
     static void register(IEventBus bus) {
         ITEMS.register(bus);
+        bus.addListener((ModifyDefaultComponentsEvent event) ->
+            BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("teyvatdelight:portable_nutrition_bag"))
+                .ifPresent(bag -> event.modify(bag, patch -> patch.set(DataComponents.RARITY, Rarity.EPIC))));
         PerfectGemRecipe.register(bus);
         BuriedCardLoot.register(bus);
         bus.addListener(CardEditing::register);
@@ -42,6 +50,7 @@ public final class BlackGoldCard extends Item {
                 event.accept(RESET.get());
                 event.accept(SHOP_REFRESH.get());
                 event.accept(SHOP_LOCK.get());
+                event.accept(COMPASS.get());
             }
         });
     }

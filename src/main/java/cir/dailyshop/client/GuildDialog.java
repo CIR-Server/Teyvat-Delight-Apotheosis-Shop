@@ -34,11 +34,17 @@ import org.lwjgl.glfw.GLFW;
 
 /** A single dialogue layer over the live, server-owned Katheryne menu. */
 public final class GuildDialog extends Screen {
-    private enum Page { MAIN, ASK, HARVEST, PLANTING, FIELDS, ELEMENTS, SHOP_RULES, TRIPS, CONFIRM, SCOUT, TRACK, FAREWELL }
+    private enum Page {
+        MAIN, ASK, HARVEST, PLANTING, FIELDS, FOOD, ELEMENTS, BEGINNER, COMMISSIONS, SHOP_RULES,
+        TRIPS, CONFIRM, SCOUT, TRACK, FAREWELL
+    }
 
     private record Question(String id, Item icon, Page followUp) {
         Question(String id, String item) { this(id, GuildView.item(item), null); }
         Question(String id, Item icon) { this(id, icon, null); }
+        Question(String id, String itemId, Item fallback) {
+            this(id, BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(itemId)).orElse(fallback));
+        }
     }
 
     private static Component faq(String id, String part) {
@@ -50,11 +56,32 @@ public final class GuildDialog extends Screen {
             case ASK -> List.of(
                 new Question("specialty", GuildView.item("starconch"), Page.HARVEST),
                 new Question("planting", Items.IRON_HOE, Page.PLANTING),
-                new Question("cooking", Items.MUSHROOM_STEW),
+                new Question("food", Items.MUSHROOM_STEW, Page.FOOD),
                 new Question("elements", Items.TRIDENT, Page.ELEMENTS),
-                new Question("beginner", Items.KNOWLEDGE_BOOK),
-                new Question("refresh", Items.CLOCK),
+                new Question("beginner", Items.KNOWLEDGE_BOOK, Page.BEGINNER),
+                new Question("commissions", Items.CLOCK, Page.COMMISSIONS),
                 new Question("shop_rules", Items.EMERALD, Page.SHOP_RULES));
+            case FOOD -> List.of(
+                new Question("cooking", "farmersdelight:cooking_pot", Items.CAULDRON),
+                new Question("recipes", Items.KNOWLEDGE_BOOK),
+                new Question("create_bakes", "create:sweet_roll", Items.BREAD),
+                new Question("builders_tea", "create:builders_tea", Items.GLASS_BOTTLE),
+                new Question("deliver_food", "sweet_madame"),
+                new Question("pot_progress", Items.BOWL));
+            case BEGINNER -> List.of(
+                new Question("reactions", Items.BLAZE_POWDER),
+                new Question("recipes", Items.KNOWLEDGE_BOOK),
+                new Question("recognize_specialty", "starconch"),
+                new Question("compass", BlackGoldCard.COMPASS.get()),
+                new Question("compass_rules", Items.CLOCK),
+                new Question("expeditions", Items.MAP));
+            case COMMISSIONS -> List.of(
+                new Question("objectives", Items.WRITABLE_BOOK),
+                new Question("refresh", Items.CLOCK),
+                new Question("refresh_blocked", Items.BARRIER),
+                new Question("daily_bonus", "primogem"),
+                new Question("weekly_specialty", "coral_pearl"),
+                new Question("weekly_points", Items.BOOK));
             case SHOP_RULES -> List.of(
                 new Question("restock", Items.CLOCK),
                 new Question("lock", BlackGoldCard.SHOP_LOCK.get()),
@@ -63,6 +90,8 @@ public final class GuildDialog extends Screen {
                 new Question("earn_cards", Items.WRITABLE_BOOK),
                 new Question("reset_card", BlackGoldCard.RESET.get()));
             case HARVEST -> List.of(
+                new Question("compass", BlackGoldCard.COMPASS.get()),
+                new Question("compass_rules", Items.CLOCK),
                 new Question("cooling", "jinxin_flower"),
                 new Question("fuel", "jinxin_flower_bud"),
                 new Question("dandelion", "dandelion_seeds"),
@@ -263,7 +292,7 @@ public final class GuildDialog extends Screen {
                 page = Page.SCOUT;
                 dirty = true;
             }
-            case HARVEST, PLANTING, ELEMENTS, SHOP_RULES -> change(Page.ASK, text("ask_info"));
+            case HARVEST, PLANTING, FOOD, ELEMENTS, BEGINNER, COMMISSIONS, SHOP_RULES -> change(Page.ASK, text("ask_info"));
             case FIELDS -> change(Page.PLANTING, faq("planting", "a"));
             default -> change(Page.MAIN, text("more"));
         }
@@ -357,7 +386,7 @@ public final class GuildDialog extends Screen {
                 addQuestionMenu("ask");
                 farewell();
             }
-            case ASK, HARVEST, PLANTING, FIELDS, ELEMENTS, SHOP_RULES -> {
+            case ASK, HARVEST, PLANTING, FIELDS, FOOD, ELEMENTS, BEGINNER, COMMISSIONS, SHOP_RULES -> {
                 for (Question topic : topics) {
                     add(faq(topic.id(), "q"), topic.icon(), () -> {
                         Component answer = faq(topic.id(), "a");

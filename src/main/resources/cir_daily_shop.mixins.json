@@ -35,8 +35,6 @@
     "IgniteMixin",
     "CataclysmRetaliationMixin",
     "FlameArrowMixin",
-    "TwilightFrostMixin",
-    "TwilightArmorMixin",
     "WeeklyDailyCompletionMixin",
     "WeeklyCookingPotMixin",
     "WeeklyCookingPotResultMixin",

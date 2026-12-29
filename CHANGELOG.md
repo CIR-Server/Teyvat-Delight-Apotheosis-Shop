@@ -1,3 +1,27 @@
+# 1.3.2 · Teyvat Apoth Shop
+
+## 简体中文
+
+- 修复未安装暮色森林时的神化物品分类错误和两条霜冻联动警告。安装暮色森林时，链锤分类和霜冻伤害判定继续生效。
+- 修复每周任务操作提示遮住倒计时后难以查看剩余时间的问题。悬停积分进度条即可查看领奖门槛和距重置的时间，不足一天时显示小时和分钟。
+- 凯瑟琳的常规商店新增**寻宝罗盘**，默认售价为 64 原石和 64 摩拉，每个商店日限购 1 个。手持罗盘在露天处右键，扫描自己已加载范围内的提瓦特物产。动作栏显示进度，双响后以青色标记方块、金色标记生物，持续 60 秒。
+- 每只罗盘都有独立编号和 12,000 游戏刻冷却。冷却结束后，所在区块与该罗盘在当前维度扫过的任一区块须相距至少 3 个区块，横纵距离相加。服务器重启会清除冷却和扫描记录，保留编号。
+- 全服每刻最多扫描 2 个区块，平滑 MSPT 达到 40 时降至 1 个。多个玩家同时扫描时轮流处理。
+- 寻宝罗盘和叁零式·便携营养袋均为史诗品质。安装 Curios 后可分别佩戴在护符槽和腰带槽。凯瑟琳的问答新增分级指引，涵盖罗盘、采集、食物制作与提交、元素委托和商店规则。
+
+请同步更新客户端和服务端。移除旧版商店 JAR，只保留 `teyvat_shop-1.3.2.jar`。暮色森林和 Curios 均为可选联动。
+
+## English
+
+- Fixed an Apotheosis item category error and two frost integration warnings when The Twilight Forest is absent. The Block and Chain category and frost damage tracking still work when the mod is installed.
+- Hover over the weekly points bar to see the reward threshold and time until reset, even while a status message covers the timer. The final day shows hours and minutes.
+- Added the **Treasure Compass** to Katheryne’s regular shop for 64 Primogems and 64 Mora by default, limited to one per shop day. Right-click under open sky to search chunks already loaded for you. The action bar shows progress. After two chimes, cyan markers highlight blocks and gold markers highlight creatures for 60 seconds.
+- Each compass has a unique number and a 12,000-tick cooldown. Once ready, it requires a distance of at least three chunks from every chunk it has surveyed in the current dimension. Add the distances along X and Z. Restarting the server clears cooldowns and survey history while preserving compass numbers.
+- Scans share a server-wide budget of two chunks per tick, dropping to one when smoothed tick time reaches 40 ms. Concurrent scans take turns.
+- The Treasure Compass and NRE (Menu 30) now have Epic rarity and fit the Curios charm and belt slots respectively. Katheryne’s help now groups follow-up questions about gathering, the compass, cooking, deliveries, elemental commissions and shop rules.
+
+Update both client and server. Remove older shop JARs and install only `teyvat_shop-1.3.2.jar`. The Twilight Forest and Curios are optional.
+
 # 1.3.1 · Teyvat Apoth Shop
 
 ## 简体中文

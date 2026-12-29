@@ -8,6 +8,7 @@ import cir.dailyshop.RegionalShop;
 import cir.dailyshop.ShopDefaults;
 import cir.dailyshop.ShopLockView;
 import cir.dailyshop.ShopEnchanting;
+import cir.dailyshop.TreasureCompass;
 import com.guoche.teyvatdelight.entity.katheryne.CommissionConfig;
 import com.guoche.teyvatdelight.entity.katheryne.KatheryneShopConfig;
 import com.guoche.teyvatdelight.entity.katheryne.KatheryneSnapshot;
@@ -288,6 +289,15 @@ public abstract class ShopBookMixin implements PerfectGemStock {
             if ("cir_mythic_gear".equals(offer.id()) && !ShopEnchanting.valid(stack)) return null;
         }
         return rolled;
+    }
+
+    // Number each paid shipment, including a full-inventory drop, never the reusable display stack.
+    @ModifyExpressionValue(method = "buy", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/world/item/ItemStack;copy()Lnet/minecraft/world/item/ItemStack;"),
+        require = 1, allow = 1, remap = false)
+    private ItemStack cir$numberCompass(ItemStack shipment, ServerPlayer player) {
+        TreasureCompass.issue(player.server, shipment);
+        return shipment;
     }
 
     @Inject(method = "buy", at = @At("HEAD"), cancellable = true)

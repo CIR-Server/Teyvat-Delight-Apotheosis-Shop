@@ -1,5 +1,7 @@
 package cir.test;
 
+import cir.dailyshop.CompassScan;
+import cir.dailyshop.TreasureCompass;
 import cir.dailyshop.WeeklyTasks;
 import com.guoche.teyvatdelight.entity.katheryne.CommissionBook;
 import com.guoche.teyvatdelight.entity.katheryne.KatheryneData;
@@ -14,6 +16,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
 final class WeeklyDailyTests {
@@ -91,6 +94,53 @@ final class WeeklyDailyTests {
         var shop = ShopDefinitions.get("shop");
         var daily = ShopDefinitions.get("daily_shop");
         var mora = BuiltInRegistries.ITEM.get(ResourceLocation.parse("teyvatdelight:mora"));
+        var compass = shop.offer("teyvatshop:treasure_compass");
+        check(compass != null && daily.offer(compass.id()) == null, "Compass must be a regular offer only");
+        var instrument = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(compass.id())).orElseThrow();
+        var bag = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("teyvatdelight:portable_nutrition_bag")).orElseThrow();
+        check(new ItemStack(instrument).getRarity() == Rarity.EPIC && new ItemStack(bag).getRarity() == Rarity.EPIC,
+            "Compass and nutrition bag must both be Epic");
+        var gems = BuiltInRegistries.ITEM.get(ResourceLocation.parse("teyvatdelight:primogem"));
+        var inventory = buyer.getInventory();
+        inventory.add(new ItemStack(mora, 64));
+        inventory.add(new ItemStack(gems, 63));
+        check(!stores.buy(buyer, shop, compass).isEmpty() && inventory.countItem(mora) == 64
+            && inventory.countItem(gems) == 63 && inventory.countItem(instrument) == 0, "Partial compass payment");
+        inventory.add(new ItemStack(gems));
+        check(stores.buy(buyer, shop, compass).isEmpty() && inventory.countItem(instrument) == 1
+            && inventory.countItem(mora) == 0 && inventory.countItem(gems) == 0
+            && stores.remaining(buyer, shop, compass) == 0 && stores.remaining(other, shop, compass) == 1,
+            "Compass payment, output or per-player quota");
+        var firstCompass = inventory.items.stream().filter(s -> s.is(instrument)).findFirst().orElseThrow();
+        long firstId = TreasureCompass.number(firstCompass);
+        check(firstId > 0 && TreasureCompass.number(firstCompass.copy()) == firstId, "Missing compass ID on delivery");
+        check(TreasureCompass.number(stores.row(other, shop, compass).outputs().getFirst().icon()) == 0,
+            "Shop template inherited buyer's ID");
+        var secondInventory = other.getInventory();
+        secondInventory.add(new ItemStack(mora, 64));
+        secondInventory.add(new ItemStack(gems, 64));
+        check(stores.buy(other, shop, compass).isEmpty(), "Second player could not buy the compass");
+        var secondCompass = secondInventory.items.stream().filter(s -> s.is(instrument)).findFirst().orElseThrow();
+        long secondId = TreasureCompass.number(secondCompass);
+        check(secondId > firstId, "Reused a compass number");
+        instrument.inventoryTick(firstCompass, level, other, 0, true);
+        check(TreasureCompass.number(firstCompass) == firstId, "A transfer renumbered the compass");
+        var legacy = new ItemStack(instrument);
+        instrument.inventoryTick(legacy, level, buyer, 0, true);
+        check(TreasureCompass.number(legacy) > secondId, "Unnumbered compass did not receive a new ID");
+        secondInventory.clearContent();
+        inventory.clearContent();
+        check(CompassScan.budget(39.99F) == 2 && CompassScan.budget(40F) == 1 && CompassScan.budget(85F) == 1,
+            "Global compass scan budget");
+        for (String id : List.of("starconch", "empty_feather_moth")) {
+            check(BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse("teyvatdelight:" + id))
+                .orElseThrow().is(CompassScan.CREATURES), "Missing compass entity " + id);
+        }
+        for (String id : List.of("small_lamp_grass_crop", "natural_shipo", "natural_coral_pearl",
+                "growing_coral_shell", "pearl_bearing_coral_shell")) {
+            check(BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse("teyvatdelight:" + id))
+                .orElseThrow().defaultBlockState().is(CompassScan.BLOCKS), "Missing compass block " + id);
+        }
         int found = 0;
         for (var entry : Map.of("ae2:certus_quartz_crystal", 8, "ae2:fluix_crystal", 4,
                 "extendedae:entro_crystal", 4, "extendedae_plus:lattra_crystal", 2,

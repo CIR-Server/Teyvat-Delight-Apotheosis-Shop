@@ -269,7 +269,7 @@ public final class WeeklyTasks extends SavedData {
         return new WeeklyView(tasks.week, p.bonuses, p.pots, p.materialPaid, p.specialtyPaid, p.invaders,
             (int) (p.onlineMs / 60000), p.specialty, p.material, count(inventory, item(p.material), 16),
             count(inventory, item(p.specialty), 5), p.claimed, (int) ((tasks.period.end() - now + 3599999) / 3600000),
-            p.prize, p.earnedMask, p.cycleWeek, p.specialtyRerolled);
+            p.prize, p.earnedMask, p.cycleWeek, p.specialtyRerolled, tasks.period.end());
     }
 
     private static int count(Inventory inventory, Item wanted, int target) {

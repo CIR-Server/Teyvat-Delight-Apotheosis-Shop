@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "cir.dailyshop.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "TwilightFrostMixin",
+    "TwilightArmorMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
