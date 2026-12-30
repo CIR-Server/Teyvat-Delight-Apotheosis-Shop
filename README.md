@@ -6,7 +6,7 @@
 <h1 align="center">提瓦特乐事-神化商店 · Teyvat Apoth Shop</h1>
 
 <p align="center">
-  <strong>Minecraft Java 1.21.1 · NeoForge · 1.4.0</strong><br>
+  <strong>Minecraft Java 1.21.1 · NeoForge · 1.4.1</strong><br>
   <a href="#简体中文"><kbd>　简体中文　</kbd></a> &nbsp; <a href="#english"><kbd>　English　</kbd></a>
 </p>
 
@@ -18,11 +18,15 @@
   <a href="https://github.com/CIR-Server/Teyvat-Delight-Apotheosis-Shop/issues">反馈 / Issues</a>
 </p>
 
+**1.4.1 · 领奖修复**　服务端必须更新，已安装 1.4.0 的多人游戏客户端无需更新。[查看更新日志](CHANGELOG.md)
+
 **1.4.0 · 寻宝罗盘**　地表采集特产，深入洞穴寻找宝箱和珍矿。完成 5 次有效搜索，罗盘自动升级，冷却减半。
 
 在冒险家协会找凯瑟琳接委托，派两支队伍去采集特产，或追踪神化入侵者。攒下的原石与摩拉，可以用来换神化宝石和神话装备。
 
-**New in 1.4.0 · Treasure Compass**　Find specialties on the surface or hunt for buried treasure underground. Five successful searches upgrade your compass and halve its cooldown.
+**1.4.1 · Reward claim fix**　Servers must update. Multiplayer clients on 1.4.0 do not need to update. [Read the changelog](CHANGELOG.md)
+
+**1.4.0 · Treasure Compass**　Find specialties on the surface or hunt for buried treasure underground. Five successful searches upgrade your compass and halve its cooldown.
 
 **Teyvat Apoth Shop** connects Teyvat’s Delight with Apotheosis. Visit Katheryne to pick up commissions, send out two expedition teams or track an invader. Spend the Primogems and Mora you earn on gems and Mythic gear.
 
@@ -41,7 +45,9 @@
 <a name="install"></a>
 ### 安装与升级
 
-本页介绍 **1.4.0**。请在客户端和服务端移除旧版商店（包括测试版和旧名 `cir_daily_shop`），安装同一份 `teyvat_shop-1.4.0.jar` 后重启。
+**服务端必须更新至 1.4.1。** 正常停服后，用 `teyvat_shop-1.4.1.jar` 替换旧版商店文件，再启动服务器。移除旧名 `cir_daily_shop` 和测试版，确保只保留一个商店 JAR。
+
+已安装 **1.4.0** 的多人游戏客户端无需更新。首次安装和单人游戏请使用 **1.4.1**。
 
 | 必需项 | 版本 |
 | --- | --- |
@@ -312,7 +318,9 @@ python tests/check.py --mods /path/to/mods --jdk /path/to/jdk-21 --gson /path/to
 <a name="install-en"></a>
 ### Installation
 
-This guide covers **1.4.0**. Remove previous shop JARs, including beta builds and the old `cir_daily_shop` mod. Install `teyvat_shop-1.4.0.jar` on both the client and the server, then restart both.
+**Servers must update to 1.4.1.** Stop the server, replace the previous shop JAR with `teyvat_shop-1.4.1.jar`, then start the server. Remove any beta builds and old `cir_daily_shop` files so only one shop JAR remains.
+
+Multiplayer clients running **1.4.0** do not need to update. Use **1.4.1** for new installations and single-player worlds.
 
 | Required | Version |
 | --- | --- |

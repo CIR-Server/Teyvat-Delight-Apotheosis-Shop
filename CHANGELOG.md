@@ -1,3 +1,27 @@
+# 1.4.1 · Teyvat Apoth Shop
+
+## 简体中文
+
+**服务端必须更新至 1.4.1，已安装 1.4.0 的多人游戏客户端无需更新。**
+
+修复凯瑟琳偶尔拒绝发放已完成任务奖励的问题。以前，点击领取后如果背包物品或其他进度恰好同步，界面可能提示“页面已更新”或“任务进度已更新”。现在，只要对应奖励仍然有效，就能正常领取。
+
+- 覆盖每日委托、每日全清奖励、每周任务和每周总奖励，包括钓鱼 5/5 和击败神化入侵者 5/5 的情况。
+- 保留重复领取和过期请求检查。奖励数量、存档格式和网络协议均未改变。
+
+服主请正常停服，用 `teyvat_shop-1.4.1.jar` 替换旧版商店 JAR，再启动服务器。单人游戏由本机运行内置服务端，需要在本机更新才能获得修复。
+
+## English
+
+**Servers must update to 1.4.1. Multiplayer clients running 1.4.0 do not need to update.**
+
+Fixed an issue where Katheryne could reject a valid reward claim if an inventory or progress update arrived while the click was in transit. The menu could ask you to try again even when the task showed 5/5.
+
+- Covers individual daily commissions, the daily completion bonus, weekly missions and the weekly reward bundle. This includes fishing and defeating Apotheosis invaders.
+- Duplicate and expired claims are still rejected. Reward amounts, save data and the network protocol are unchanged.
+
+Stop the server, replace the previous shop JAR with `teyvat_shop-1.4.1.jar`, then start the server. Single-player users need to update locally because the integrated server runs on their machine.
+
 # 1.4.0 · Teyvat Apoth Shop
 
 ## 简体中文

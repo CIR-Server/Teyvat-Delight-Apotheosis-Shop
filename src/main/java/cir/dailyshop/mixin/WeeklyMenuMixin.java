@@ -11,6 +11,8 @@ import cir.dailyshop.ScoutTracking;
 import java.util.UUID;
 import cir.dailyshop.GemTimerView;
 import cir.dailyshop.PerfectGemStock;
+import cir.dailyshop.RewardFrames;
+import com.guoche.teyvatdelight.entity.katheryne.KatheryneRules;
 import cir.dailyshop.ShopLockView;
 import cir.dailyshop.WeeklyTasks;
 import com.guoche.teyvatdelight.entity.katheryne.ShopDefinitions;
@@ -47,6 +49,8 @@ abstract class WeeklyMenuMixin implements GemTimerView, ScoutTracking.Menu, Dail
     @Shadow private long frame;
     @Shadow private long lastRules;
     @Shadow private long lastShopCycle;
+    @Shadow private long lastQuestCycle;
+    @Unique private final RewardFrames cir$rewards = new RewardFrames();
     @Unique private Map<String, Object> cir$previewEntries = Map.of();
     @Unique private long cir$shopFrame;
     @Unique private long cir$lockTime, cir$nextUnlock;
@@ -129,6 +133,32 @@ abstract class WeeklyMenuMixin implements GemTimerView, ScoutTracking.Menu, Dail
     @Inject(method = "send", at = @At("HEAD"))
     private void cir$sampleClock(CallbackInfo ci) {
         cir$lockTime = System.currentTimeMillis();
+    }
+
+    // commissions() also runs during dirty checks. Only bind eligibility to frames actually sent.
+    @Inject(method = "send", at = @At("RETURN"), require = 1, allow = 1)
+    private void cir$rememberRewards(CallbackInfo ci) {
+        var menu = (KatheryneMenu) (Object) this;
+        cir$rewards.sent(frame, lastRules, lastQuestCycle,
+            activeStore.isEmpty() ? menu.commissionView() : null, cir$last);
+    }
+
+    // The parent checks the sender and menu before this read, then resolves the quest by UUID
+    // and performs its normal one-time settlement. Never change the menu's actual frame.
+    @ModifyExpressionValue(method = "handleAction(Lnet/minecraft/server/level/ServerPlayer;IIJLjava/lang/String;)V",
+        at = @At(value = "FIELD", target = "Lcom/guoche/teyvatdelight/entity/katheryne/KatheryneMenu;frame:J"),
+        require = 1, allow = 1)
+    private long cir$dailyClaimFrame(long current, ServerPlayer player, int kind, int index, long revision, String key) {
+        if (revision >= current || (kind != RewardFrames.DAILY_ROW && kind != RewardFrames.DAILY_BONUS)
+                || !activeStore.isEmpty() || !CommissionConfig.runtimeValid || player.isSpectator()
+                || !player.isAlive() || lastRules != CommissionConfig.revision()) return current;
+        int reset = KatheryneRules.questRefreshTime();
+        long cycle = KatheryneRules.cycle(player.server, reset == 0 ? 22000 : reset);
+        var state = KatheryneData.get(player.server).commissions.conditionState(player);
+        if (state == null || !cir$rewards.daily(revision, current, lastRules, cycle, state.revision, kind, key))
+            return current;
+        ActiveInput.mark(player);
+        return revision;
     }
 
     // Keep the parent's existing per-viewer packet, revision checks and inventory sync.
@@ -392,7 +422,8 @@ abstract class WeeklyMenuMixin implements GemTimerView, ScoutTracking.Menu, Dail
         KatheryneMenu menu = (KatheryneMenu) (Object) this;
         if (serverPlayer != player || player.containerMenu != menu || katheryne == null
                 || player.level() != katheryne.level() || !menu.stillValid(player)) return;
-        if (revision != frame || cir$last == null || !cir$last.actionId().equals(key)) {
+        if (cir$last == null || !cir$last.actionId().equals(key)
+                || revision != frame && !cir$rewards.weekly(revision, frame, CommissionConfig.revision(), index, key)) {
             cir$notice = "stale";
         } else {
             ActiveInput.mark(player);
